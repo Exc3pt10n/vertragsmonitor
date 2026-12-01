@@ -31,14 +31,15 @@ Dazu gehören insbesondere:
 
 | Daten | Herkunft | Tabelle |
 |---|---|---|
-| Personalnummer, Name, Vorname, Mitarbeiterart, OE, Kostenstelle, Lieferant, Ein-/Austrittsdatum, Status | manuelle Pflege, ggf. SAP-HR-Export | `tbl_Mitarbeiter` |
-| Zuordnung Person ↔ Vertrag mit Zeitraum und geplanter Auslastung | manuelle Pflege | `tbl_Zuordnung` |
+| Personalnummer, Name, Vorname, Mitarbeiterart, OE, Kostenstelle, Lieferant, Ein-/Austrittsdatum, Status | SAP „Fremdleistungsmanagement Zuordnungen“ (Externe), manuelle Pflege (Interne) | `tbl_Mitarbeiter` |
+| Zuordnung Person ↔ Bestellposition mit Zeitraum; geplante Auslastung | SAP „Fremdleistungsmanagement Zuordnungen“, Auslastung manuell | `tbl_Zuordnung` |
 | Zeitbuchungen: Personalnummer, Datum, Stunden, PSP-Element, Leistungsart, Status | SAP CATS (Export) | `tbl_CATS` |
 | Monatssummen je Person und Vertrag | berechnet | `tbl_CATS_Monat` |
 | Vertrags- und Bestelldaten (ohne Personenbezug) | SAP ZDP90 (Export) + Pflege | `tbl_Vertrag` u. a. |
 | Benutzerkennung bei Änderungen, Importen, Protokolleinträgen | System | `tbl_Aenderung`, `tbl_Import`, `tbl_Log` |
 
 **Nicht verarbeitet werden:**
+- aus der Auswertung „Fremdleistungsmanagement Zuordnungen“: Adresse/Liegenschaft, Telefon, E-Mail, Titel, Paten, BS-Kennung, Angelegt-/Geändert-Informationen,
 - Abwesenheitsgründe (Krankheit, Urlaub o. Ä.),
 - Uhrzeiten (Beginn und Ende),
 - Pausen,

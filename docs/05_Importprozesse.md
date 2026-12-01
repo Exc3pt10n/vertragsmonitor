@@ -115,6 +115,49 @@ zuverlässig in der Bestellung; ein falsches Datum verfälscht alle EUR-Werte r�
 Interne MA aus SAP HR-Export (PERNR, Name, OE, Kostenstelle, Ein-/Austritt), Abgleich über PERNR,
 gleiche Feldhoheitslogik. Externe werden im Tool gepflegt.
 
+### 11.5 Import „Fremdleistungsmanagement Zuordnungen“ (FLM)
+
+Verfügbare SAP-Auswertung, eine Zeile je **Person × Bestellposition**. Die Spalten laut Screenshot:
+Personalnummer, Einkaufsbeleg/Position, Name, Lieferant (GeschPartner), Kurztext, Bestellnettopreis,
+Bestellmenge/BME, Gültigkeiten, OrgEinheit, Kostenstelle, **PSP-Element**, Leistungsart sowie
+Sperr- und Löschkennzeichen der Person.
+
+**Bedeutung:** Diese Auswertung liefert die **Verbindung Person ↔ Bestellposition ↔ PSP-Element**
+direkt aus SAP. Damit gilt:
+- Die Vertragszuordnung (`tbl_Zuordnung`) muss nicht mehr von Hand gepflegt werden. Sie wird importiert;
+  ihre Felder wechseln von Feldhoheit `E` auf `S`.
+- Externe Mitarbeiter (Personalnummer, Name, Lieferant, OE, Kostenstelle) werden angelegt bzw. aktualisiert.
+- Die Hauptregel R2 der CATS-Zuordnung (Person + PSP-Element + Datum) bekommt ihre Daten vollständig aus SAP.
+- Bestellpositionen, die es noch nicht gibt, werden als Vertragsgerüst angelegt
+  (Kurztext, Lieferant, Laufzeit, PSP-Element, Preis, Menge).
+
+**Ein Import, drei Zieltabellen** (Importtyp `ZUORDNUNG`):
+
+| Ziel | Schlüssel | Verarbeitung |
+|---|---|---|
+| `tbl_Mitarbeiter` | Personalnummer | Neu anlegen als `EXTERN`, `CATS_RELEVANT = WAHR`; bestehende: Name, OE, Kostenstelle, Lieferant aktualisieren; Lösch- bzw. Sperrkennzeichen → Status-Vorschlag `AUSGESCHIEDEN`/`INAKTIV` (Bestätigung in der Vorschau) |
+| `tbl_Vertrag` | Einkaufsbeleg + Position | Je Position **einmal** (Zeilen mehrerer Personen werden verdichtet, die Menge wird **nicht** summiert). Neue Positionen als `ENTWURF`; bestehende: nur SAP-Felder aktualisieren |
+| `tbl_Zuordnung` | Personalnummer + Einkaufsbeleg + Position + Gültig ab | Abgleich wie beim Vertragsimport (neu/geändert/unverändert); Zuordnungen, die im Export fehlen, werden markiert, nicht gelöscht |
+
+**Budgetableitung**, solange ZDP90 keinen Bestellwert liefert:
+- `BUDGET_EUR = Bestellmenge × Bestellnettopreis`, Plausibilisierung in der Vorschau.
+- `BUDGET_PT = Bestellmenge`, wenn die BME Tage bzw. PT sind. Sind es Stunden, `Bestellmenge / 8`.
+
+**Datensparsamkeit:** Adresse, Liegenschaft, Telefon, E-Mail, Titel, Paten, BS-Kennung sowie
+Angelegt-/Geändert-Informationen werden **nicht** übernommen. Der Import liest nur die gemappten
+Spalten. Empfehlung: In SAP eine **Layoutvariante** speichern, die nur die benötigten Spalten enthält.
+Dann verlassen die übrigen Daten SAP gar nicht erst; das erleichtert die Abstimmung mit BR und DSB.
+
+**Offene Fragen zur Auswertung:**
+
+| # | Frage | Warum |
+|---|---|---|
+| F1 | Welche Personalnummer steht in CATS: „Personalnr“ oder „PerNr HR“? | Schlüssel für die CATS-Zuordnung |
+| F2 | Bedeuten „GültBeginn/GültigEnde“ die Laufzeit der Position und „Gültig ab/bis“ den Einsatz der Person? | Laufzeit vs. Zuordnungszeitraum |
+| F3 | Welche Einheit hat die BME (Tag, Stunde, Leistungseinheit)? Bezieht sich der Bestellnettopreis auf 1 BME? | Budget PT/EUR |
+| F4 | Steht die Bestellmenge in jeder Personenzeile für die ganze Position, oder ist sie je Person aufgeteilt? | Verdichtung ohne Doppelzählung |
+| F5 | Ist das ZDP90 oder eine andere Transaktion? | Dokumentation der Quelle |
+
 ---
 
 ## 12. Importprozess SAP-CATS

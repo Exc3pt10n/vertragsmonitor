@@ -15,8 +15,16 @@ IMPORT_ZWISCHENFELDER = {
     "VERTRAG": {"LIEFERANT_NAME", "MENGE", "MENGENEINHEIT", "TAGESSATZ", "LOESCHKZ"},
     "CATS": set(),
     "MITARBEITER": set(),
+    # Fremdleistungsmanagement Zuordnungen: Person <-> Bestellposition (docs Kap. 11.5)
+    "ZUORDNUNG": {"PERNR_HR", "LIEFERANT_NAME", "MENGE", "MENGENEINHEIT", "TAGESSATZ", "WAEHRUNG",
+                  "LEISTUNGSART", "PERS_SPERRKZ", "PERS_LOESCHKZ"},
 }
-IMPORT_ZIELTABELLE = {"VERTRAG": "tbl_Vertrag", "CATS": "tbl_CATS", "MITARBEITER": "tbl_Mitarbeiter"}
+IMPORT_ZIELTABELLE = {
+    "VERTRAG": ["tbl_Vertrag"],
+    "CATS": ["tbl_CATS"],
+    "MITARBEITER": ["tbl_Mitarbeiter"],
+    "ZUORDNUNG": ["tbl_Zuordnung", "tbl_Mitarbeiter", "tbl_Vertrag"],
+}
 CONFIG_TYPES = {"NUM", "TEXT", "BOOL", "DATUM"}
 FORMATS = {"TEXT", "DATUM_DE", "DATUM_SAP", "ZAHL_DE", "ZAHL_EN", "ZAHL_SAP"}
 DIRECTIONS = {">=", "<=", ">", "<"}
@@ -148,9 +156,9 @@ def main():
                 if it not in IMPORT_ZIELTABELLE:
                     err(wr, "IMPORT_TYP '%s' unbekannt" % it)
                 else:
-                    zcols = {c["SPALTE"] for c in tables[IMPORT_ZIELTABELLE[it]]["columns"]}
+                    zcols = {c["SPALTE"] for t in IMPORT_ZIELTABELLE[it] for c in tables[t]["columns"]}
                     if r["ZIELFELD"] not in zcols | IMPORT_ZWISCHENFELDER[it]:
-                        err(wr, "ZIELFELD '%s' weder Spalte von %s noch Zwischenfeld" % (r["ZIELFELD"], IMPORT_ZIELTABELLE[it]))
+                        err(wr, "ZIELFELD '%s' weder Spalte von %s noch Zwischenfeld" % (r["ZIELFELD"], ", ".join(IMPORT_ZIELTABELLE[it])))
                 if r["FORMAT"] not in FORMATS:
                     err(wr, "FORMAT '%s' unbekannt" % r["FORMAT"])
 

@@ -1,4 +1,6 @@
 # Vorschläge. VERTRAG (ZDP90) und CATS werden mit den Beispielexporten bestätigt bzw. angepasst.
+# ZUORDNUNG = Auswertung 'Fremdleistungsmanagement Zuordnungen' (Spaltenüberschriften aus Screenshot).
+# Nicht gemappte Spalten (Adresse, Telefon, E-Mail, Paten, Titel ...) werden bewusst NICHT übernommen.
 IMPORT_TYP;ZIELFELD;QUELLSPALTE;PFLICHT;FORMAT;BESCHREIBUNG
 VERTRAG;SAP_EBELN;Einkaufsbeleg|Bestellung|Bestellnummer|Bestell-Nr.|EBELN;TRUE;TEXT;ZDP90 - Vorschlag, mit Beispielexport bestätigen
 VERTRAG;SAP_EBELP;Position|Bestellposition|Pos.|EBELP;FALSE;TEXT;ZDP90 - Vorschlag
@@ -23,3 +25,26 @@ CATS;SAP_EBELP;Position|EBELP;FALSE;TEXT;CATS - laut K1 voraussichtlich nicht vo
 CATS;LEISTUNGSART;Leistungsart|LSTAR;FALSE;TEXT;CATS - Vorschlag
 CATS;CATS_STATUS;Status|Bearbeitungsstatus|STATUS;FALSE;TEXT;CATS - Vorschlag
 CATS;CATS_KEY;Zähler|COUNTER;FALSE;TEXT;CATS - Vorschlag
+ZUORDNUNG;PERNR;Personalnr;TRUE;TEXT;FLM - Personalnummer (offen: steht diese oder 'PerNr HR' in CATS?)
+ZUORDNUNG;PERNR_HR;PerNr HR;FALSE;TEXT;FLM - alternative Personalnummer
+ZUORDNUNG;SAP_EBELN;Einkaufsbeleg;TRUE;TEXT;FLM - Bestellnummer
+ZUORDNUNG;SAP_EBELP;Position;TRUE;TEXT;FLM - Bestellposition
+ZUORDNUNG;NACHNAME;Nachname;TRUE;TEXT;FLM
+ZUORDNUNG;VORNAME;Vorname;FALSE;TEXT;FLM
+ZUORDNUNG;BEZEICHNUNG;Kurztext;FALSE;TEXT;FLM - Kurztext der Bestellposition
+ZUORDNUNG;LIEFERANT_ID;GeschPartner;FALSE;TEXT;FLM - Lieferant
+ZUORDNUNG;LIEFERANT_NAME;Name des Geschäftspartners;FALSE;TEXT;FLM
+ZUORDNUNG;TAGESSATZ;Bestellnettopreis;FALSE;ZAHL_DE;FLM - Preis je Bestellmengeneinheit (zu bestätigen)
+ZUORDNUNG;WAEHRUNG;Währg|Währung;FALSE;TEXT;FLM
+ZUORDNUNG;MENGE;Bestellmenge;FALSE;ZAHL_DE;FLM - Menge der Position (nicht je Person summieren)
+ZUORDNUNG;MENGENEINHEIT;BME;FALSE;TEXT;FLM - Einheit (TAG/H/...)
+ZUORDNUNG;START;GültBeginn;FALSE;DATUM_DE;FLM - Annahme: Gültigkeit der Bestellposition
+ZUORDNUNG;ENDE;GültigEnde;FALSE;DATUM_DE;FLM - Annahme: Gültigkeit der Bestellposition
+ZUORDNUNG;GUELTIG_AB;Gültig ab;FALSE;DATUM_DE;FLM - Annahme: Gültigkeit der Personenzuordnung
+ZUORDNUNG;GUELTIG_BIS;Gültig bis;FALSE;DATUM_DE;FLM - Annahme: Gültigkeit der Personenzuordnung
+ZUORDNUNG;OE;OrgEinheit;FALSE;TEXT;FLM
+ZUORDNUNG;KOSTENSTELLE;Kostenstelle;FALSE;TEXT;FLM
+ZUORDNUNG;KONTIERUNG;PSP-Element;FALSE;TEXT;FLM - Hauptschlüssel der CATS-Zuordnung (R2)
+ZUORDNUNG;LEISTUNGSART;Leistungsart;FALSE;TEXT;FLM - Abgleich mit CATS-Leistungsart
+ZUORDNUNG;PERS_SPERRKZ;Per.Sperrk;FALSE;TEXT;FLM - Sperrkennzeichen der Person
+ZUORDNUNG;PERS_LOESCHKZ;Per.Löschk;FALSE;TEXT;FLM - Löschkennzeichen der Person

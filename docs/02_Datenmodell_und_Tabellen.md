@@ -237,6 +237,8 @@ Regel: Zeiträume je Vertrag überlappungsfrei und lückenlos über die Laufzeit
 | QUELLE | Text | ✔ | Y | `IMPORT`, `MANUELL` |
 
 #### `tbl_Zuordnung` (Blatt `D_Zuordnung`)
+Wird aus der SAP-Auswertung „Fremdleistungsmanagement Zuordnungen“ importiert (Kap. 11.5). Manuelle Pflege bleibt für interne Mitarbeiter und Sonderfälle möglich.
+
 | Spalte | Typ | P | Q | Beschreibung |
 |---|---|---|---|---|
 | ZUORDNUNG_ID | Text | ✔ | Y | |
