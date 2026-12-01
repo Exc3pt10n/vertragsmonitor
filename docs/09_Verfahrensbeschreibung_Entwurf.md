@@ -77,7 +77,7 @@ Die Voreinstellung wird gemäß Vereinbarung festgelegt: [ ].
 
 | Daten | Frist (Vorschlag) |
 |---|---|
-| CATS-Einzelbuchungen | 24 Monate, danach Verdichtung auf Monatssummen (`AUFBEWAHRUNG_MONATE_EINZEL`) |
+| CATS-Einzelbuchungen | 24 Monate, danach Verdichtung auf Monatssummen (`AUFBEWAHRUNG_MONATE_EINZEL`) – **im POC noch nicht automatisiert**; vor dem Produktivbetrieb umzusetzen oder organisatorisch (Löschung durch den Admin) zu regeln |
 | Monatssummen, Kennzahlen, Snapshots | bis [ ] Monate nach Vertragsende |
 | Mitarbeiterstammdaten | Löschung bzw. Anonymisierung [ ] Monate nach Ende der letzten Zuordnung |
 | Anwendungsprotokoll | rollierend, max. 5.000 Einträge |
