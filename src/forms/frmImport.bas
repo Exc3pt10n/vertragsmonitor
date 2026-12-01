@@ -402,6 +402,11 @@ Private Sub cmdImport_Click()
 EH:
     modErr.Handle "frmImport", "cmdImport_Click"     ' zuerst: Loesen setzt Err zurueck
     If gesperrt Then modSperre.Loesen
+    ' Teilweise geschriebener Import: nicht mit demselben Plan wiederholen (sonst doppelte Datensaetze),
+    ' sondern Datei neu pruefen lassen (Schritt 2) - die Pruefung vergleicht dann mit dem neuen Bestand.
+    Set mPlan = Nothing
+    On Error Resume Next
+    UpdateButtons
 End Sub
 
 '------------------------------------------------------------------------------

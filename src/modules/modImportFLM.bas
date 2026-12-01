@@ -20,6 +20,7 @@ Public Const IMPORT_TYP As String = "ZUORDNUNG"
 Public Const AKT_NEU As String = "NEU"
 Public Const AKT_AENDERN As String = "AENDERN"
 Public Const AKT_GLEICH As String = "GLEICH"
+Public Const OFFEN_AB_JAHR As Long = 2100      ' Vertragsende ab diesem Jahr = unbefristet (SAP 31.12.9999)
 
 '------------------------------------------------------------------------------
 ' Datenbestand
@@ -151,6 +152,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
                    ByVal stdJePT As Double, ByVal mengeJePerson As Boolean)
     Dim lief As Object, ma As Object, maOrder As Collection, vRows As Object, vOrder As Collection
     Dim rec As Object, pk As String, vk As String, lid As String, m As Object, f As Variant, k As Variant
+    Dim seen As Object, dk As String
 
     If stdJePT <= 0 Then stdJePT = 8
     Set lief = NewDict()
@@ -158,6 +160,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
     Set maOrder = New Collection
     Set vRows = NewDict()
     Set vOrder = New Collection
+    Set seen = NewDict()
 
     ' 1. Zeilen nach Lieferant, Person und Bestellposition sammeln
     For Each rec In records
@@ -169,6 +172,14 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
                             modText.T("IMP_ZU_GELOESCHT", CStr(rec.Item(COL_PERNR)), vk)
             GoTo NaechsteZeile
         End If
+        ' doppelte Zeile (Person, Position, Gueltig ab): nur einmal verarbeiten (Menge sonst doppelt)
+        dk = pk & "|" & vk & "|" & IsoDate(rec.Item(COL_GUELTIG_AB))
+        If seen.Exists(dk) Then
+            plan.AddMessage rec.Item("_ROW"), COL_PERNR, CStr(rec.Item(COL_PERNR)), "WARNUNG", _
+                            modText.T("IMP_HINWEIS_DOPPELT", CStr(rec.Item(COL_PERNR)), vk)
+            GoTo NaechsteZeile
+        End If
+        seen.Add dk, True
         lid = CStr(rec.Item(COL_LIEFERANT_ID))
         If Len(lid) > 0 Then
             If Not lief.Exists(lid) Then lief.Add lid, ""
@@ -187,7 +198,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
                 If Len(CStr(rec.Item(f))) > 0 Then m(f) = CStr(rec.Item(f))
             End If
         Next f
-        If Len(CStr(rec.Item("PERS_SPERRKZ"))) > 0 Or Len(CStr(rec.Item("PERS_LOESCHKZ"))) > 0 Then m(COL_STATUS) = "INAKTIV"
+        If IstWahr(rec.Item("PERS_SPERRKZ")) Or IstWahr(rec.Item("PERS_LOESCHKZ")) Then m(COL_STATUS) = "INAKTIV"
         If Not vRows.Exists(vk) Then
             vRows.Add vk, New Collection
             vOrder.Add vk
@@ -236,6 +247,7 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
     Dim price As Variant, unitText As String, isHours As Boolean, unitOk As Boolean, startD As Variant, endD As Variant
     Dim kd As Object, z As Object, pk As String, ab As Variant, bis As Variant, existing As Object, vid As String
     Dim kondInfo As Variant, maId As String, zk As String, f As Variant
+    Dim hasQty As Boolean, endeOffen As Boolean, fremd As String
 
     unitText = UCase$(Trim$(CStr(rows(1).Item("MENGENEINHEIT"))))
     Select Case unitText
@@ -271,14 +283,20 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
             End If
         End If
         If VarType(r.Item(COL_ENDE)) = vbDate Then
-            If IsEmpty(endD) Then
+            If Year(r.Item(COL_ENDE)) >= OFFEN_AB_JAHR Then
+                endeOffen = True            ' SAP 31.12.9999 = unbefristet: Ende bleibt leer
+            ElseIf IsEmpty(endD) Then
                 endD = r.Item(COL_ENDE)
             ElseIf r.Item(COL_ENDE) > endD Then
                 endD = r.Item(COL_ENDE)
             End If
         End If
+        If Len(CStr(r.Item("WAEHRUNG"))) > 0 And UCase$(CStr(r.Item("WAEHRUNG"))) <> "EUR" Then fremd = CStr(r.Item("WAEHRUNG"))
         q = 0
-        If modMaint.IsNumberValue(r.Item("MENGE")) Then q = r.Item("MENGE")
+        If modMaint.IsNumberValue(r.Item("MENGE")) Then
+            q = r.Item("MENGE")
+            hasQty = True
+        End If
         If IsEmpty(firstQty) Then
             firstQty = q
         ElseIf q <> firstQty Then
@@ -295,18 +313,32 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
             modText.T("IMP_HINWEIS_MENGE_GLEICH", vk, CStr(rows.Count), modUI.FormatUserNumber(firstQty))
     End If
 
+    If Len(fremd) > 0 Then
+        plan.AddMessage "", "WAEHRUNG", fremd, "WARNUNG", modText.T("IMP_HINWEIS_WAEHRUNG", vk, fremd)
+    End If
+    If endeOffen Then
+        plan.AddMessage "", COL_ENDE, "", "WARNUNG", modText.T("IMP_HINWEIS_ENDE_OFFEN", vk)
+    End If
+    If Not IsEmpty(startD) And Not IsEmpty(endD) Then
+        If endD < startD Then
+            plan.AddMessage "", COL_ENDE, modUI.FormatUserDate(endD), "WARNUNG", _
+                            modText.T("IMP_HINWEIS_ENDE_VOR_START", vk, modUI.FormatUserDate(startD), modUI.FormatUserDate(endD))
+        End If
+    End If
+
     v(COL_SAP_EBELN) = CStr(rows(1).Item(COL_SAP_EBELN))
     v(COL_SAP_EBELP) = CStr(rows(1).Item(COL_SAP_EBELP))
     If Not IsEmpty(startD) Then v(COL_START) = startD
     If Not IsEmpty(endD) Then v(COL_ENDE) = endD
+    ' ohne jede Menge bleibt das Budget leer (leere Zellen ueberschreiben keine vorhandenen Werte)
     If isHours Then
         v(COL_ABRECH_EINHEIT) = "STUNDE"
-        v(COL_BUDGET_PT) = qty / stdJePT
+        If hasQty Then v(COL_BUDGET_PT) = qty / stdJePT
     Else
         v(COL_ABRECH_EINHEIT) = "TAG"
-        v(COL_BUDGET_PT) = qty
+        If hasQty Then v(COL_BUDGET_PT) = qty
     End If
-    If Not IsEmpty(price) Then v(COL_BUDGET_EUR) = qty * price
+    If Not IsEmpty(price) And hasQty Then v(COL_BUDGET_EUR) = qty * price
 
     ' Vertrag: neu oder Vergleich mit Bestand
     If state("VERTRAG").Exists(vk) Then

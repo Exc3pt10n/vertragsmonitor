@@ -14,6 +14,9 @@ Spaltenueberschriften wie im SAP-Screenshot vom 01.12.2026; zusaetzliche Spalten
   - fehlende Personalnummer, ungueltiges Datum (-> Fehler, Zeile wird uebersprungen)
   - Mengeneinheit TAG statt STD
   - Loeschkz-Zuordnung true (-> Zeile wird nicht importiert, Hinweis), false/leer (-> normal)
+  - Sperrkennzeichen "false" (-> aktiv), doppelte Zeile (-> Hinweis, einmal gezaehlt),
+    Position ohne Menge (-> Budget leer), Ende 31.12.9999 (-> offen, Hinweis), Waehrung CHF (-> Hinweis),
+    ungueltiges optionales Datum "Gueltig bis" (-> Hinweis, Feld leer), 00.00.0000 (-> leer)
 """
 import datetime as dt
 
@@ -49,6 +52,12 @@ ROWS = [
     [90000004, 4500000004, 10, "Tage", "Tim", "Projektleitung", 100003, "Gamma GmbH", 950, "EUR", 50,
      "TAG", D(2026, 1, 1), D(2026, 12, 31), D(2026, 1, 1), D(2026, 12, 31), "OE-3", "P-9999-01", "LA3", "KST3",
      None, None, 1004, None, None, False],
+    [90000006, 4500000005, 10, "Offen", "Olga", "Daueraufgabe", 100003, "Gamma GmbH", 100, "CHF", None,
+     "STD", D(2026, 1, 1), D(9999, 12, 31), D(2026, 1, 1), "31.13.2026", "OE-3", "P-9999-02", "LA3", "KST3",
+     "false", None, 1006, None, None, False],
+    [90000006, 4500000005, 10, "Offen", "Olga", "Daueraufgabe", 100003, "Gamma GmbH", 100, "CHF", None,
+     "STD", D(2026, 1, 1), D(9999, 12, 31), D(2026, 1, 1), "00.00.0000", "OE-3", "P-9999-02", "LA3", "KST3",
+     "false", None, 1006, None, None, False],
     [90000005, 4500000004, 10, "Geloescht", "Gerd", "Projektleitung", 100003, "Gamma GmbH", 950, "EUR", 50,
      "TAG", D(2026, 1, 1), D(2026, 12, 31), D(2026, 1, 1), D(2026, 12, 31), "OE-3", "P-9999-01", "LA3", "KST3",
      None, None, 1005, None, None, True],

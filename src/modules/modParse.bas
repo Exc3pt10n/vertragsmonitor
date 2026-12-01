@@ -208,7 +208,7 @@ Public Function TryParseDate(ByVal v As Variant, ByVal fmt As String, ByRef resu
     result = 0
     If IsError(v) Or IsBlank(v) Then Exit Function
     If VarType(v) = vbDate Then
-        result = v
+        result = Int(v)               ' Uhrzeit abschneiden (sonst ist 31.12. 08:00 "nach" dem 31.12.)
         TryParseDate = True
         Exit Function
     End If

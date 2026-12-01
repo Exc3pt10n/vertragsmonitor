@@ -9,17 +9,20 @@ Aufruf:  python3 tools/reference_import_flm.py [--check]
 Regeln (docs Kap. 11.5):
   Kopfzeile   erste Zeile (max. 30), in der mind. die Haelfte der Pflichtfelder per Spaltenname erkannt wird
   Spalten     Abgleich der Ueberschrift (getrimmt, ohne Gross-/Kleinschreibung) mit den |-Alternativen
-  Zeilen      leere Zeilen werden uebersprungen; fehlendes Pflichtfeld oder unlesbares Datum/Zahl
-              -> FEHLER, Zeile wird nicht verarbeitet
+  Zeilen      leere Zeilen werden uebersprungen; fehlendes oder unlesbares Pflichtfeld -> FEHLER, Zeile wird
+              nicht verarbeitet; unlesbares optionales Feld -> Hinweis, Feld bleibt leer; 00.00.0000 = leer;
+              doppelte Zeile (Person, Position, Gueltig ab) -> Hinweis, nur einmal verarbeitet;
+              Zuordnung geloescht (Loeschkz-Zuordnung wahr) -> Hinweis, nicht verarbeitet
   Einheit     STD/H/STUNDE(N) = Stunden, TAG(E)/PT/T = Tage, leer = Stunden, sonst Hinweis + Stunden
   Vertrag     Schluessel EBELN/EBELP (ohne fuehrende Nullen); erste nicht leere Werte fuer Kurztext,
               Lieferant, PSP; Laufzeit = min(Beginn) .. max(Ende); Preis = erster Preis;
               Menge = Summe der Zeilen (FLM_MENGE_JE_PERSON) sonst Maximum;
               Stunden: Budget PT = Menge / 8, Tagessatz = Preis * 8; Tage: Budget PT = Menge, Tagessatz = Preis;
-              Budget EUR = Menge * Preis. Neu: EXTERN_DL, ENTWURF.
+              Budget EUR = Menge * Preis (ohne jede Menge: Budget bleibt leer). Neu: EXTERN_DL, ENTWURF.
+              Hinweise: Ende ab Jahr 2100 (SAP 31.12.9999) = offen, Ende vor Beginn, Waehrung nicht EUR.
               Hinweis, wenn >= 2 Zeilen und alle Mengen gleich (Menge evtl. je Position statt je Person).
   Mitarbeiter Schluessel Personalnummer ohne fuehrende Nullen; erste nicht leere Werte; Sperr- oder
-              Loeschkennzeichen -> STATUS INAKTIV + Hinweis, sonst AKTIV; neu: EXTERN, CATS-relevant
+              Loeschkennzeichen wahr (true/wahr/x/ja/1) -> STATUS INAKTIV + Hinweis, sonst AKTIV; neu: EXTERN, CATS-relevant
   Lieferant   ID -> erster nicht leerer Name
   Zuordnung   Schluessel Person + Vertrag + Gueltig ab (leer -> Vertragsbeginn); Gueltig bis leer -> Vertragsende;
               Kontingent PT = Zeilenmenge umgerechnet (nur bei FLM_MENGE_JE_PERSON)
@@ -37,6 +40,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDEN = os.path.join(ROOT, "tests", "golden", "import_flm.csv")
 STD_JE_PT = 8.0
 MENGE_JE_PERSON = True
+OFFEN_AB_JAHR = 2100       # Vertragsende ab diesem Jahr = offen (SAP 31.12.9999)
 
 
 def load_mapping(import_typ="ZUORDNUNG"):
@@ -82,6 +86,8 @@ def text_value(v):
 def parse_date(v):
     if v is None or (isinstance(v, str) and not v.strip()):
         return None, True
+    if isinstance(v, str) and v.strip() in ("00.00.0000", "0", "00000000"):
+        return None, True       # SAP-Leerdatum
     if isinstance(v, dt.datetime):
         return v.date(), True
     s = str(v).strip().split(" ")[0]
@@ -141,7 +147,8 @@ def extract(sheet_rows, mapping):
     """-> (records, errors); records: dict field->value plus _ROW (Excel-Zeile)."""
     h = find_header(sheet_rows, mapping)
     cmap = column_map(sheet_rows[h], mapping)
-    records, errors = [], []
+    records, errors, warnings = [], [], []
+    extract.warnings = warnings
     for i in range(h + 1, len(sheet_rows)):
         row = sheet_rows[i]
         if all(c is None or (isinstance(c, str) and not c.strip()) for c in row):
@@ -159,8 +166,11 @@ def extract(sheet_rows, mapping):
             else:
                 val, ok = text_value(raw), True
             if not ok:
-                errors.append((excel_row, field))
-                bad = True
+                if required:
+                    errors.append((excel_row, field))
+                    bad = True
+                else:
+                    warnings.append((excel_row, field))   # optionales Feld unlesbar: Hinweis, Feld leer
                 continue
             if required and (val is None or val == ""):
                 errors.append((excel_row, field))
@@ -190,12 +200,18 @@ def analyze(records):
     hints = 0
     lief, ma, vertr, zu = {}, {}, {}, {}
     order_v = []
+    seen = set()
     for r in records:
         if is_true(r.get("ZU_GELOESCHT")):
             hints += 1          # geloeschte Personenzuordnung: Zeile wird nicht importiert
             continue
         pk = norm_key(r.get("PERNR"))
         vk = norm_key(r.get("SAP_EBELN")) + "/" + norm_key(r.get("SAP_EBELP"))
+        dk = pk + "|" + vk + "|" + (r["GUELTIG_AB"].isoformat() if r.get("GUELTIG_AB") else "")
+        if dk in seen:
+            hints += 1          # doppelte Zeile (Person, Position, Gueltig ab): nur einmal zaehlen
+            continue
+        seen.add(dk)
         lid = r.get("LIEFERANT_ID", "")
         if lid:
             l = lief.setdefault(lid, {"NAME": ""})
@@ -205,7 +221,7 @@ def analyze(records):
         for f in ("NACHNAME", "VORNAME", "OE", "KOSTENSTELLE", "LIEFERANT_ID"):
             if not m.get(f) and r.get(f):
                 m[f] = r[f]
-        if r.get("PERS_SPERRKZ") or r.get("PERS_LOESCHKZ"):
+        if is_true(r.get("PERS_SPERRKZ")) or is_true(r.get("PERS_LOESCHKZ")):
             m["STATUS"] = "INAKTIV"
         if vk not in vertr:
             order_v.append(vk)
@@ -223,23 +239,31 @@ def analyze(records):
         if not ok:
             hints += 1
         qtys = [x.get("MENGE") or 0.0 for x in rows]
+        has_qty = any(x.get("MENGE") is not None for x in rows)
         qty = sum(qtys) if MENGE_JE_PERSON else max(qtys)
         if MENGE_JE_PERSON and len(rows) >= 2 and len(set(qtys)) == 1:
             hints += 1
+        if any((x.get("WAEHRUNG") or "EUR").upper() != "EUR" for x in rows):
+            hints += 1          # Fremdwaehrung: Betraege werden als EUR gelesen
         price = first("PREIS")
         starts = [x["START"] for x in rows if x.get("START")]
-        ends = [x["ENDE"] for x in rows if x.get("ENDE")]
+        ends = [x["ENDE"] for x in rows if x.get("ENDE") and x["ENDE"].year < OFFEN_AB_JAHR]
+        if any(x.get("ENDE") and x["ENDE"].year >= OFFEN_AB_JAHR for x in rows):
+            hints += 1          # offenes SAP-Ende (31.12.9999): Laufzeitende bleibt leer
+        if starts and ends and max(ends) < min(starts):
+            hints += 1          # Ende vor Beginn
         v = {"BEZEICHNUNG": first("BEZEICHNUNG"), "LIEFERANT_ID": first("LIEFERANT_ID"),
              "KONTIERUNG": first("KONTIERUNG"), "START": min(starts) if starts else None,
              "ENDE": max(ends) if ends else None, "VERTRAGSART": "EXTERN_DL", "STATUS": "ENTWURF"}
         if kind == "H":
             v["ABRECH_EINHEIT"] = "STUNDE"
-            v["BUDGET_PT"] = qty / STD_JE_PT
+            v["BUDGET_PT"] = qty / STD_JE_PT if has_qty else None
         else:
             v["ABRECH_EINHEIT"] = "TAG"
-            v["BUDGET_PT"] = qty
+            v["BUDGET_PT"] = qty if has_qty else None
         if price is not None:
-            v["BUDGET_EUR"] = qty * price
+            if has_qty:
+                v["BUDGET_EUR"] = qty * price
             k = {"GUELTIG_AB": v["START"], "GUELTIG_BIS": v["ENDE"],
                  "TAGESSATZ": price * STD_JE_PT if kind == "H" else price}
             if kind == "H":
@@ -253,7 +277,7 @@ def analyze(records):
             z = {"GUELTIG_AB": ab, "GUELTIG_BIS": bis}
             if MENGE_JE_PERSON and x.get("MENGE") is not None:
                 z["KONTINGENT_PT"] = x["MENGE"] / STD_JE_PT if kind == "H" else x["MENGE"]
-            zu.setdefault(pk + "|" + vk + "|" + ab.isoformat(), z)
+            zu.setdefault(pk + "|" + vk + "|" + (ab.isoformat() if ab else ""), z)
     return lief, ma, out_v, out_k, zu, hints
 
 
@@ -279,7 +303,7 @@ def build():
                     ("KONDITION", len(kond)), ("ZUORDNUNG", len(zu))):
         out.append("COUNT;%s;NEU;;%d" % (name, n))
     out.append("COUNT;FEHLER;;;%d" % len(errors))
-    out.append("COUNT;HINWEIS;;;%d" % hints)
+    out.append("COUNT;HINWEIS;;;%d" % (hints + len(extract.warnings)))
     for row, field in errors:
         out.append("FEHLER;;%d;%s;" % (row, field))
     for k, v in lief.items():

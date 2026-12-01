@@ -9,6 +9,7 @@ Public Sub RunTests()
     TestPolicy
     TestMapRows
     TestMerge
+    TestNormWert
 End Sub
 
 Private Sub TestPolicy()
@@ -26,21 +27,25 @@ Private Sub TestPolicy()
 End Sub
 
 Private Sub TestMapRows()
-    Dim hdr() As Variant, src() As Variant, res As Variant, dropped As String
+    Dim hdr() As Variant, src() As Variant, res As Variant, dropped As String, n As Long, fehler As Long
     CaseName "Uebernahme Spaltenzuordnung"
     ReDim hdr(1 To 3)
-    ReDim src(1 To 2, 1 To 3)
+    ReDim src(1 To 4, 1 To 3)
     hdr(1) = "VERTRAG_ID": hdr(2) = "ALT_FELD": hdr(3) = "budget_pt"
     src(1, 1) = "V1": src(1, 2) = "x": src(1, 3) = 10
-    src(2, 1) = "V2": src(2, 2) = "y": src(2, 3) = 20
-    res = modUebernahme.MapRows(hdr, src, 2, Array("VERTRAG_ID", "BUDGET_PT", "NEU_FELD"), dropped)
-    AssertEqual 2, UBound(res, 1), "Zeilen"
+    src(2, 1) = Empty: src(2, 2) = "": src(2, 3) = Empty          ' leere Zeile: entfaellt
+    src(3, 1) = "V2": src(3, 2) = "y": src(3, 3) = 20
+    src(4, 1) = "V3": src(4, 2) = "z": src(4, 3) = CVErr(2042)     ' #NV -> leer
+    res = modUebernahme.MapRows(hdr, src, 4, Array("VERTRAG_ID", "BUDGET_PT", "NEU_FELD"), dropped, n, fehler)
+    AssertEqual 3, n, "Zeilen ohne Leerzeile"
+    AssertEqual 1, fehler, "ein Fehlerwert"
+    AssertTrue IsEmpty(res(3, 2)), "Fehlerwert geleert"
     AssertEqual 3, UBound(res, 2), "Zielspalten"
     AssertEqual "V2", CStr(res(2, 1)), "Spalte per Name"
     AssertEqual 20, res(2, 2), "Gross-/Kleinschreibung egal"
     AssertTrue IsEmpty(res(1, 3)), "neue Spalte leer"
     AssertEqual "ALT_FELD", dropped, "entfallene Spalte gemeldet"
-    res = modUebernahme.MapRows(hdr, Empty, 0, Array("VERTRAG_ID"), dropped)
+    res = modUebernahme.MapRows(hdr, Empty, 0, Array("VERTRAG_ID"), dropped, n)
     AssertEqual 1, UBound(res, 1), "leere Quelle: eine leere Zeile"
 End Sub
 
@@ -67,4 +72,21 @@ Private Sub TestMerge()
     AssertEqual 7, res(1, 2), "Maximum 7 statt 1"
     AssertEqual 11, res(2, 2), "Maximum 11 statt 9"
     AssertEqual "VERALTET", CStr(res(4, 1)), "angehaengte Zeile"
+    src(3, 1) = ""
+    res = modUebernahme.MergeRows(tgt, 3, src, 3, 3, Array(1), Array(2), True, True, "", n)
+    AssertEqual 3, n, "leerer Schluessel wird nicht angehaengt"
+End Sub
+
+Private Sub TestNormWert()
+    Dim ok As Boolean
+    CaseName "Uebernahme Typumwandlung"
+    AssertEqual 1234.5, modUebernahme.NormWert("1.234,5", "ZAHL", ok), "Zahl als Text"
+    AssertTrue ok, "Zahl ok"
+    AssertEqual 17, modUebernahme.NormWert("17", "GANZZAHL", ok), "LETZTE_NR als Text"
+    AssertEqual #3/31/2026#, modUebernahme.NormWert("31.03.2026", "DATUM", ok), "Datum als Text"
+    AssertEqual True, modUebernahme.NormWert("WAHR", "BOOL", ok), "Wahrheitswert als Text"
+    AssertEqual "0012345", modUebernahme.NormWert("0012345", "TEXT", ok), "Text bleibt Text"
+    modUebernahme.NormWert "abc", "ZAHL", ok
+    AssertTrue Not ok, "nicht umwandelbar gemeldet"
+    AssertTrue IsEmpty(modUebernahme.NormWert("  ", "ZAHL", ok)), "Leertext wird leer"
 End Sub

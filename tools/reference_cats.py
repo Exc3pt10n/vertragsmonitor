@@ -10,7 +10,8 @@ Varianten: STANDARD (R4 und R5 aus, Auslieferung) und R4R5 (beide an); Klaerungs
 
 Regeln (docs Kap. 12.4/12.5):
   - Stunden: Einheit STD/H/leer = Stunden, TAG/T/PT = Tage x STD_JE_PT; Status != Filter -> nicht importiert.
-  - Buchungen ausserhalb des Zeitraums werden nicht importiert (ein Hinweis mit Anzahl).
+  - Buchungen ausserhalb des Zeitraums werden nicht importiert (ein Hinweis mit Anzahl); ein Hinweis, wenn die
+    erste/letzte Buchung mehr als 7 Tage nach Beginn/vor Ende des Zeitraums liegt; unlesbare optionale Felder -> Hinweis.
   - Hinweise: > 16 h je Buchung, Datum nach Stichtag, unbekannte Personalnummer (einer je PERNR),
     Monat im Zeitraum ohne Stunden in der Datei, aber mit Stunden im Bestand.
   - Kandidatenvertraege: aktive Zuordnung des MA am Datum (Gueltig ab/bis leer = offen), Vertrag
@@ -298,6 +299,11 @@ def prepare(sheet):
         rows.append(r)
     if counts["AUSSERHALB"]:
         warn += 1
+    if rows:   # Datei deckt den Zeitraum nicht ab (z. B. Wochenexport): Periodenersatz loescht ohne Ersatz
+        lo, hi = min(r["DATUM"] for r in rows), max(r["DATUM"] for r in rows)
+        if (lo - T.PERIODE_VON).days > 7 or (T.PERIODE_BIS - hi).days > 7:
+            warn += 1
+    warn += len(extract.warnings)
     counts["IMPORT"] = len(rows)
     return rows, errors, counts, warn
 

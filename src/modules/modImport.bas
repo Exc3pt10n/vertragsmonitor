@@ -150,6 +150,11 @@ Public Function ParseField(ByVal raw As Variant, ByVal fmt As String, ByRef ok A
         Exit Function
     End If
     If Left$(fmt, 5) = "DATUM" Then
+        Select Case modParse.NormText(raw)
+            Case "00.00.0000", "0", "00000000"      ' SAP-Leerdatum
+                ParseField = Empty
+                Exit Function
+        End Select
         If modParse.TryParseDate(raw, fmt, d) Then ParseField = d Else ok = False
     ElseIf Left$(fmt, 4) = "ZAHL" Then
         If modParse.TryParseNumber(raw, fmt, x) Then ParseField = x Else ok = False
@@ -159,7 +164,8 @@ Public Function ParseField(ByVal raw As Variant, ByVal fmt As String, ByRef ok A
 End Function
 
 ' Liest die Datenzeilen unter der Kopfzeile. firstExcelRow = Excel-Zeile der ersten Arrayzeile.
-' Zeilen mit fehlendem Pflichtfeld oder unlesbarem Wert werden nicht uebernommen (Meldung FEHLER).
+' Zeilen mit fehlendem oder unlesbarem Pflichtfeld werden nicht uebernommen (Meldung FEHLER); ein unlesbares
+' optionales Feld bleibt leer (Meldung WARNUNG). SAP-Leerdatum 00.00.0000 gilt als leer.
 ' Datensaetze sind clsRow (Zugriff ueber .Item) und enthalten zusaetzlich "_ROW" (Excel-Zeile).
 Public Function ExtractRecords(ByVal data As Variant, ByVal headerRow As Long, ByVal firstExcelRow As Long, _
                                ByVal colMap As Object, ByVal mapping As Collection, ByVal plan As clsImportPlan) As Collection
@@ -193,9 +199,13 @@ Public Function ExtractRecords(ByVal data As Variant, ByVal headerRow As Long, B
                 If colMap.Exists(feld) Then
                     raw = data(r, colMap(feld))
                     v = ParseField(raw, CStr(m(3)), ok)
-                    If Not ok Then
+                    If Not ok And m(2) Then
                         plan.AddMessage excelRow, feld, TextValue(raw), "FEHLER", modText.T("IMP_WERT_UNGUELTIG", feld, TextValue(raw))
                         bad = True
+                    ElseIf Not ok Then
+                        ' optionales Feld unlesbar: Zeile bleibt, Feld leer
+                        plan.AddMessage excelRow, feld, TextValue(raw), "WARNUNG", _
+                                        modText.T("IMP_WERT_UNGUELTIG_OPT", feld, TextValue(raw))
                     ElseIf m(2) And (IsEmpty(v) Or CStr(v) = "") Then
                         plan.AddMessage excelRow, feld, "", "FEHLER", modText.T("IMP_PFLICHT_FEHLT", feld)
                         bad = True

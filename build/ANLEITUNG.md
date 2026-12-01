@@ -131,13 +131,14 @@ Spalten-Mapping nicht übernommen. Danach `Build_Run` und `Test_RunAll`.
 2. **Schritt 1:** **Datei…** → `tests\data\flm_sample.xlsx`. Unter dem Dateinamen stehen Größe und Datum.
 3. **Weiter → Schritt 2:** Erwartet „Kopfzeile in Zeile 3“; alle Pflichtfelder haben eine Spalte, daneben ein
    Beispielwert. Die Spalten „Telefon Dienstleister“ und „E-Mail DL“ werden ignoriert.
-4. **Weiter → Schritt 3:** Zusammenfassung 3 Lieferanten, 4 Mitarbeiter, 4 Verträge, 4 Tagessätze,
-   5 Zuordnungen neu; 2 Fehler (Zeile 8 ohne Personalnummer, Zeile 9 mit Datum 31.02.2026) und
-   3 Hinweise (gleiche Menge bei zwei Personen auf 4500000001/10, Person mit Löschkennzeichen, in SAP gelöschte
-   Personenzuordnung in Zeile 11).
-5. **Importieren:** Es kommt die Rückfrage wegen der hohen Fehlerquote (2 von 8 Zeilen) → **Ja**.
+4. **Weiter → Schritt 3:** Zusammenfassung 3 Lieferanten, 6 Mitarbeiter, 6 Verträge, 5 Tagessätze,
+   7 Zuordnungen neu; 1 Fehler (Zeile 8 ohne Personalnummer) und 8 Hinweise: Zeile 9 Datum 31.02.2026 unlesbar
+   (Feld bleibt leer), Zeile 11 „Gültig bis“ unlesbar, Zeile 12 doppelt, gleiche Menge bei zwei Personen auf
+   4500000001/10, Währung CHF und Ende 31.12.9999 (unbefristet) bei 4500000005/10, Person mit Löschkennzeichen,
+   in SAP gelöschte Personenzuordnung in Zeile 13.
+5. **Importieren:** Es kommt die Rückfrage wegen der hohen Fehlerquote (1 von 10 Zeilen) → **Ja**.
    Schritt 4 zeigt die Import-ID und die Zusammenfassung.
-6. Kontrolle: **Liste Verträge** zeigt 4 Verträge im Status Entwurf, **Liste Mitarbeiter** die neuen externen
+6. Kontrolle: **Liste Verträge** zeigt 6 Verträge im Status Entwurf (4500000005/10 ohne Ende und ohne Budget), **Liste Mitarbeiter** die neuen externen
    Mitarbeiter (Test, Tina inaktiv). Einen Vertrag öffnen: Bestellnummer und Position sind gesperrt.
 7. **Idempotenz:** Den Import mit derselben Datei wiederholen. Schritt 1 meldet „bereits importiert“;
    Schritt 3 zeigt nur die Fehler und Hinweise, beim Importieren kommt „Nichts zu importieren“.

@@ -186,7 +186,9 @@ Public Function ReadXlsx(ByVal path As String, Optional ByRef firstRow As Long) 
     On Error GoTo EH
 
     Set wb = Workbooks.Open(Filename:=path, UpdateLinks:=0, ReadOnly:=True, AddToMru:=False, Notify:=False)
-    Set rng = wb.Worksheets(1).UsedRange
+    ' Letzte belegte Zelle statt UsedRange: formatierte Leerspalten koennen UsedRange bis Zeile 1.048.576 aufblaehen
+    Set rng = UsedData(wb.Worksheets(1))
+    If rng Is Nothing Then Set rng = wb.Worksheets(1).Range("A1")
     firstRow = rng.Row
     v = rng.Value
     wb.Close SaveChanges:=False
@@ -302,6 +304,18 @@ Private Sub InitCrc()
 End Sub
 
 '------------------------------------------------------------------------------
+' Bereich von der ersten belegten Zeile/Spalte der UsedRange bis zur letzten Zelle mit Inhalt (Nothing = leer)
+Private Function UsedData(ByVal ws As Worksheet) As Range
+    Dim lastR As Range, lastC As Range, ur As Range
+    Set ur = ws.UsedRange
+    Set lastR = ws.Cells.Find(What:="*", After:=ws.Cells(1, 1), LookIn:=xlFormulas, LookAt:=xlPart, _
+                              SearchOrder:=xlByRows, SearchDirection:=xlPrevious)
+    If lastR Is Nothing Then Exit Function
+    Set lastC = ws.Cells.Find(What:="*", After:=ws.Cells(1, 1), LookIn:=xlFormulas, LookAt:=xlPart, _
+                              SearchOrder:=xlByColumns, SearchDirection:=xlPrevious)
+    Set UsedData = ws.Range(ur.Cells(1, 1), ws.Cells(lastR.Row, lastC.Column))
+End Function
+
 ' Sicherungskopie (docs Kap. 12.6)
 '------------------------------------------------------------------------------
 

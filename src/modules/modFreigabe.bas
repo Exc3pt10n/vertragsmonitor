@@ -70,6 +70,8 @@ Public Function Entscheide(ByVal v As Object, ByVal musterProjekt As String, ByV
         grund = G_KEINE_LAUFZEIT
     ElseIf Not modMaint.IsNumberValue(v.Item(COL_BUDGET_PT)) Or Not modMaint.IsNumberValue(v.Item(COL_BUDGET_EUR)) Then
         grund = G_KEIN_BUDGET
+    ElseIf v.Item(COL_BUDGET_PT) <= 0 Or v.Item(COL_BUDGET_EUR) <= 0 Then
+        grund = G_KEIN_BUDGET
     ElseIf Left$(UCase$(CStr(v.Item(COL_VERTRAGSART))), 6) = "EXTERN" And Len(Trim$(CStr(v.Item(COL_LIEFERANT_ID)))) = 0 Then
         grund = G_KEIN_LIEFERANT
     ElseIf anzSaetze = 0 Then

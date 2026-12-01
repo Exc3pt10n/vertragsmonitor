@@ -690,3 +690,16 @@ UE_SPALTEN_ENTFALLEN;Entfallene Spalten: {0}.
 UE_FERTIG;Datenübernahme abgeschlossen. Bitte die Mappe speichern und stichprobenartig prüfen (Verträge, Jahresziele, letzte Importe).
 UE_FEHLER;Datenübernahme abgebrochen: {0}{n}Die Mappe kann teilweise übernommene Daten enthalten. Bitte schließen ohne zu speichern oder die Sicherung verwenden: {1}
 BTN_UEBERNAHME;Daten aus alter Version
+UE_OHNE_SICHERUNG;Es konnte keine Sicherungskopie angelegt werden (Datei nicht lokal gespeichert oder Ordner nicht beschreibbar).{n}{n}Trotzdem fortfahren? Die Daten dieser Mappe werden ersetzt.
+UE_KEINE_SICHERUNG;(keine Sicherung)
+UE_VERSION_FRAGE;Die gewählte Datei hat die Schemaversion „{0}“, diese Mappe {1}. Die Datei ist neuer, keine Vertragsmonitor-Datei oder die Version ist nicht lesbar – Spalten können verloren gehen.{n}{n}Trotzdem übernehmen?
+UE_FEHLER_OHNE_AENDERUNG;Datenübernahme nicht möglich: {0}{n}In dieser Mappe wurde nichts geändert.
+UE_FEHLER_NACHARBEIT;Die Daten sind vollständig übernommen, aber die Neuberechnung ist fehlgeschlagen: {0}{n}Bitte nach Prüfung der Daten „Neu berechnen“ bzw. „CATS neu zuordnen“ ausführen.
+UE_HINWEIS_ROLLE;Achtung: Die Kennung {0} ist in der übernommenen Benutzerliste nicht als Administrator eingetragen. Vor dem Speichern unter „Benutzer“ prüfen.
+UE_WERTE_PRUEFEN;Bitte prüfen: {0} Fehlerwerte geleert, {1} Werte passen nicht zum Spaltentyp.
+IMP_WERT_UNGUELTIG_OPT;{0}: Wert „{1}“ ist nicht lesbar – das Feld bleibt leer, die Zeile wird übernommen.
+IMP_HINWEIS_DOPPELT;Personalnummer {0} steht für {1} mehrfach mit gleichem Beginn in der Datei – nur einmal übernommen.
+IMP_HINWEIS_WAEHRUNG;{0}: Währung {1} statt EUR – Beträge werden ohne Umrechnung als EUR übernommen.
+IMP_HINWEIS_ENDE_OFFEN;{0}: Ende 31.12.9999 (unbefristet) – das Vertragsende bleibt leer und muss im Vertrag gepflegt werden.
+IMP_HINWEIS_ENDE_VOR_START;{0}: Ende {2} liegt vor dem Beginn {1}.
+IMP_CATS_LUECKE;Die Datei deckt den Zeitraum {0} bis {1} nicht ab (Buchungen nur vom {2} bis {3}). Vorhandene Buchungen im ganzen Zeitraum werden ersetzt – bei einem Teil- oder Wochenexport den Zeitraum in Schritt 2 anpassen.

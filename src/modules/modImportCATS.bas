@@ -16,6 +16,8 @@ Attribute VB_Name = "modImportCATS"
 '==============================================================================
 Option Explicit
 
+Private Const LUECKE_TAGE As Long = 7      ' Warnung, wenn die Datei den Zeitraum am Anfang/Ende so viele Tage nicht abdeckt
+
 Public Const IMPORT_TYP As String = "CATS"
 Public Const MAX_STD_JE_BUCHUNG As Double = 16
 
@@ -67,6 +69,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
                    ByVal r4 As Boolean, ByVal r5 As Boolean, ByVal statusFilter As String, ByVal stichtag As Date)
     Dim filt As Object, x As Variant, rec As Object, kept As Collection, unknown As Object, h As Double
     Dim unitText As String, unitOk As Boolean, isDays As Boolean, pk As String, d As Date
+    Dim lo As Date, hi As Date, first As Boolean
     Dim gefiltert As Long, ausserhalb As Long, ersetzt As Long, n As Long, i As Long, j As Long, nc As Long
     Dim data() As Variant, cD As Long, cSrc As Long, per As Long, stdDefault As Double
     Dim stdNeu As Double, stdZu As Double, offen As Long, m As Variant, vid As String, offene As Object, k As String
@@ -126,6 +129,25 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
     If ausserhalb > 0 Then
         plan.AddMessage "", COL_DATUM, "", "WARNUNG", modText.T("IMP_CATS_AUSSERHALB", CStr(ausserhalb), _
                         modUI.FormatUserDate(von), modUI.FormatUserDate(bis))
+    End If
+    ' Deckt die Datei den Zeitraum ab? Sonst loescht der Periodenersatz Buchungen ohne Ersatz (z. B. Wochenexport)
+    If kept.Count > 0 Then
+        first = True
+        For Each x In kept
+            d = x(0).Item(COL_DATUM)
+            If first Then
+                lo = d
+                hi = d
+                first = False
+            Else
+                If d < lo Then lo = d
+                If d > hi Then hi = d
+            End If
+        Next x
+        If lo - von > LUECKE_TAGE Or bis - hi > LUECKE_TAGE Then
+            plan.AddMessage "", COL_DATUM, "", "WARNUNG", modText.T("IMP_CATS_LUECKE", modUI.FormatUserDate(von), _
+                            modUI.FormatUserDate(bis), modUI.FormatUserDate(lo), modUI.FormatUserDate(hi))
+        End If
     End If
 
     ' 2. Neuer Gesamtbestand: Bestand ausserhalb des Zeitraums + Zeilen der Datei

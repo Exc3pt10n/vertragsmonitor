@@ -204,6 +204,18 @@ nicht importiert und erscheinen als Hinweis; eine bereits vorhandene Zuordnung b
 Anwender im Vertrag beendet (Feldname `ZU_GELOESCHT`, erkannt werden true/wahr/x/ja/1).
 **Personalart** (im Beispiel `1`) und **Endlieferung** (im Beispiel leer) werden vorerst nicht ausgewertet.
 
+**Härtung für Echtdaten (Produktionsreife, 01.12.2026).** Sperr-/Löschkennzeichen der Person zählen nur, wenn sie
+wahr sind (`true`/`wahr`/`X`/`ja`/`1`; `false` = aktiv). Doppelte Zeilen (Person, Position, Gültig ab) werden einmal
+verarbeitet (Hinweis), sonst würde die Menge doppelt ins Budget eingehen. Eine Position ohne jede Bestellmenge
+setzt kein Budget (bestehende Werte bleiben). Ende ab Jahr 2100 (SAP `31.12.9999`) gilt als unbefristet: das
+Vertragsende bleibt leer und wird im Vertrag gepflegt (Hinweis). Ende vor Beginn und eine Währung ungleich EUR
+erzeugen Hinweise. Für beide Importe gilt: ein unlesbarer Wert in einem **optionalen** Feld verwirft die Zeile nicht
+mehr (Hinweis, Feld leer); `00.00.0000` gilt als leer; Datumswerte mit Uhrzeit werden auf den Tag gekürzt.
+CATS: „PSP-Element“ ist kein Pflichtfeld mehr (Buchungen mit Bestellbezug ordnet R1 zu, sonst Klärung); Hinweis,
+wenn die Datei den gewählten Zeitraum am Anfang oder Ende um mehr als 7 Tage nicht abdeckt (Teil-/Wochenexport –
+der Periodenersatz würde sonst Buchungen ohne Ersatz löschen). Schlägt das Schreiben eines Imports fehl, muss die
+Datei neu geprüft werden (kein zweiter Klick auf denselben Plan).
+
 ### 11.5a Automatische Freigabe importierter Verträge (Phase 8c)
 
 Neue Verträge aus dem FLM-Import kommen als ENTWURF. Damit im Normalbetrieb nur noch importiert werden muss,
