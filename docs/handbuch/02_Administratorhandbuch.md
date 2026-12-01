@@ -1,6 +1,6 @@
 # Vertragsmonitor – Administratorhandbuch
 
-Für die Rolle ADMIN. Stand: Version 0.16.
+Für die Rolle ADMIN. Stand: Version 0.17.
 
 ## 1. Einrichtung
 

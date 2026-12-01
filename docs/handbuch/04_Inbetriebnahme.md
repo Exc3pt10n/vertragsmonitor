@@ -1,6 +1,6 @@
 # Vertragsmonitor – Inbetriebnahme (Go-live-Checkliste)
 
-Stand: Version 0.16. Abhaken vor dem produktiven Einsatz; offene Punkte mit Verantwortlichem und Termin versehen.
+Stand: Version 0.17. Abhaken vor dem produktiven Einsatz; offene Punkte mit Verantwortlichem und Termin versehen.
 
 ## A. Technik (erledigt im Repository, unter Windows bestätigt)
 

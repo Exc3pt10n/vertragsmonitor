@@ -156,7 +156,8 @@ Voraussetzung: Der FLM-Handtest aus Phase 4 wurde in dieser Arbeitsmappe ausgef�
 3. **Schritt 3:** Zeitraum ist mit `01.01.2026` bis `31.03.2026` vorbelegt. Erwartet:
    - 9 Zeilen gelesen, 1 nicht übernommen (Statusfilter), 8 Buchungen, 0 ersetzt.
    - Stunden 62, davon zugeordnet 38 (61,3 %), 3 offene Buchungen.
-   - 1 Hinweis: Personalnummer 77777777 unbekannt.
+   - 2 Hinweise: Personalnummer 77777777 unbekannt; die Datei deckt den Zeitraum nicht ab (letzte Buchung
+     02.03.2026 – Hinweis auf Teilexport, seit der Produktionsreife).
    - Monatszeilen 01/2026, 02/2026, 03/2026 und drei Zeilen „Offen“ (unbekannte Personalnummer,
      Buchung vor Zuordnungsbeginn, Kontierung KST1).
 4. **Importieren** → Schritt 4 zeigt die Import-ID. In `D_CATS` stehen 8 Buchungen mit `ZUORD_REGEL`
@@ -437,3 +438,17 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
    Liste Jahresziele, Importhistorie, Maßnahmen, Benutzer; neue Vertrags-ID über „Vertrag anlegen“ setzt die
    Nummerierung fort (kein Duplikat).
 6. Die alte Datei ist unverändert (Änderungsdatum im Explorer).
+
+## Härtung für Echtdaten (Produktionsreife)
+
+`modBootstrap` muss **nicht** neu importiert werden.
+
+1. `Build_Run`, kompilieren, `Test_RunAll` (`modTest_Import` und `modTest_Cats` prüfen die neuen Regeln gegen die
+   Golden Files), `Test_Handtest`, `Test_Performance`.
+2. FLM-Handtest (Phase 4) in einer **neuen Testmappe** wiederholen: geänderte Zahlen siehe dort (6 Verträge,
+   1 Fehler, 8 Hinweise). Vertrag 4500000005/10 öffnen: kein Ende, kein Budget, Status Entwurf.
+3. CATS-Handtest (Phase 5a): jetzt 2 Hinweise (zusätzlich „Datei deckt den Zeitraum nicht ab“).
+4. Mit den echten Exporten (Arbeitsrechner): FLM-Import – Mitarbeiter mit „Per.Sperrkenn.“ = `false` bleiben aktiv;
+   Hinweise lesen (Doppelte, 31.12.9999, Währung). CATS-Import – Zeitraum prüfen, Hinweis „deckt nicht ab“ ernst nehmen.
+5. Handtest **Datenübernahme** (Abschnitt oben) inkl. Bericht; zusätzlich die alte Datei dabei geöffnet lassen
+   (muss funktionieren).
