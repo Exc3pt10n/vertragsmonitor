@@ -123,7 +123,7 @@ End Sub
 
 Private Function IsFalse(ByVal rec As Object, ByVal col As String) As Boolean
     If rec.Exists(col) Then
-        If VarType(rec(col)) = vbBoolean Then IsFalse = (rec(col) = False)
+        If VarType(rec.Item(col)) = vbBoolean Then IsFalse = (rec.Item(col) = False)
     End If
 End Function
 

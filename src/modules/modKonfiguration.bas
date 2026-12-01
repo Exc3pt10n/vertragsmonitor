@@ -248,12 +248,39 @@ Public Function SaveParameter(ByVal offen As Object) As Collection
     If kal Then
         ' Feiertage des (neuen) Bundeslands ergaenzen; vorhandene Zeilen bleiben unveraendert
         modCalendar.EnsureHolidays Year(Date) - 3, Year(Date) + 5
+        SetHalbtagFaktoren offen
         modCalendar.Reset
     End If
     modApp.EndBulk
     modLog.LogInfo "modKonfiguration", "SaveParameter", offen.Count & " Parameter geaendert"
     Set SaveParameter = errs
 End Function
+
+' Geaenderte Faktoren fuer 24.12./31.12. auch in die vorhandenen Feiertagszeilen uebernehmen
+' (EnsureHolidays ergaenzt nur fehlende Zeilen; der Kalender liest den Faktor aus tbl_Feiertag)
+Private Sub SetHalbtagFaktoren(ByVal offen As Object)
+    Dim tb As clsTable, r As Long, d As Variant, tag As Long, n As Long
+    If Not offen.Exists("KAL_FAKTOR_24_12") And Not offen.Exists("KAL_FAKTOR_31_12") Then Exit Sub
+    Set tb = New clsTable
+    tb.Init T_FEIERTAG
+    tb.Load
+    For r = 1 To tb.RowCount
+        d = tb.Value(r, COL_DATUM)
+        If IsDate(d) Then
+            If Month(CDate(d)) = 12 Then
+                tag = Day(CDate(d))
+                If tag = 24 And offen.Exists("KAL_FAKTOR_24_12") Then
+                    tb.SetValue r, COL_FAKTOR, CDbl(offen("KAL_FAKTOR_24_12"))
+                    n = n + 1
+                ElseIf tag = 31 And offen.Exists("KAL_FAKTOR_31_12") Then
+                    tb.SetValue r, COL_FAKTOR, CDbl(offen("KAL_FAKTOR_31_12"))
+                    n = n + 1
+                End If
+            End If
+        End If
+    Next r
+    If n > 0 Then tb.Flush
+End Sub
 
 '------------------------------------------------------------------------------
 ' Schwellwerte

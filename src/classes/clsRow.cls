@@ -49,7 +49,7 @@ Public Property Let Item(ByVal key As Variant, ByVal v As Variant)
     mVals(mIdx(key)) = v
 End Property
 
-Public Property Set Item(ByVal key As Variant, ByVal v As Object)
+Public Property Set Item(ByVal key As Variant, ByVal v As Variant)
     If Not mIdx.Exists(key) Then Err.Raise 5, "clsRow", "Unbekanntes Feld: " & CStr(key)
     Set mVals(mIdx(key)) = v
 End Property

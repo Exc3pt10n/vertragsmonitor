@@ -142,8 +142,8 @@ z. B. Gewichte 0..1, Mindestmonate ganzzahlig, Bundesland-Kürzel, `DATENSTAND_M
 `SCHEMA_VERSION` nicht änderbar) und **Ampel-Schwellwerte** (Aktiv, Gelb ab, Rot ab; Reihenfolge passend zur
 Vergleichsrichtung). Änderungen werden vorgemerkt („Übernehmen“) und gemeinsam gespeichert, damit z. B. die
 Forecastgewichte zusammen geändert werden können (Summe 1). Speichern nur mit Rolle ADMIN, Protokoll in
-`tbl_Aenderung`; danach wird eine Neuberechnung angeboten. Änderung von Bundesland oder Faktoren 24./31.12.
-ergänzt fehlende Feiertage (vorhandene Zeilen in `S_Feiertag` bleiben). Fachlogik: `modKonfiguration`.
+`tbl_Aenderung`; danach wird eine Neuberechnung angeboten. Eine Änderung des Bundeslands ergänzt dessen fehlende
+Feiertage; geänderte Faktoren für 24./31.12. werden in alle vorhandenen Zeilen dieser Tage in `S_Feiertag` übernommen. Fachlogik: `modKonfiguration`.
 Die Reiter Feiertage und Saisonfaktoren folgen später (bis dahin `S_Feiertag`/`S_Saison` bzw.
 `Admin_FeiertageErzeugen`).
 

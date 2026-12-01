@@ -108,9 +108,9 @@ Public Function RisikoListe(ByVal kennzahlen As Variant) As Collection
 End Function
 
 ' Auslauf/Entscheidung eines Vertrags zum Datenstand D; Empty = nicht in L_Auslauf.
-' quote = VERL_HINWEIS_FC_QUOTE (Forecast/Budget, ab der "Verlaengerung vermutlich" gilt)
+' fcQuote = VERL_HINWEIS_FC_QUOTE (Forecast/Budget, ab der "Verlaengerung vermutlich" gilt)
 Public Function AuslaufInfo(ByVal k As Object, ByVal verlBedarf As String, ByVal D As Date, _
-                            ByVal quote As Double) As Variant
+                            ByVal fcQuote As Double) As Variant
     Dim st As String, tE As Long, klE As String, tEnt As Variant, klEnt As String, verl As Boolean
     Dim q As Variant
     st = UCase$(CStr(k.Item(COL_STATUS)))
@@ -126,9 +126,9 @@ Public Function AuslaufInfo(ByVal k As Object, ByVal verlBedarf As String, ByVal
     If Len(klE) = 0 And Len(klEnt) = 0 Then Exit Function
     If Len(klEnt) > 0 Then
         q = Quote(k.Item(COL_FC_PT_ENDE), k.Item(COL_BUDGET_PT))
-        If Not IsEmpty(q) Then verl = (q >= quote)
+        If Not IsEmpty(q) Then verl = (q >= fcQuote)
         q = Quote(k.Item(COL_FC_EUR_ENDE), k.Item(COL_BUDGET_EUR))
-        If Not IsEmpty(q) Then verl = verl Or (q >= quote)
+        If Not IsEmpty(q) Then verl = verl Or (q >= fcQuote)
         verl = verl Or (UCase$(CStr(k.Item(COL_TREND))) = "STEIGEND") Or (UCase$(Trim$(verlBedarf)) = "JA")
     End If
     AuslaufInfo = Array(klE, klEnt, tE, tEnt, verl)
@@ -137,7 +137,7 @@ End Function
 ' Zeilen fuer L_Auslauf: Collection von Array(Kennzahlzeile, AuslaufInfo), nach ENDE und VERTRAG_ID sortiert.
 ' vertraege: VERTRAG_ID -> Vertragszeile (fuer VERL_BEDARF)
 Public Function AuslaufListe(ByVal kennzahlen As Variant, ByVal vertraege As Object, ByVal D As Date, _
-                             ByVal quote As Double) As Collection
+                             ByVal fcQuote As Double) As Collection
     Dim sel As Collection, x As Variant, k As Object, info As Variant, verl As String, vid As String
     Dim n As Long, i As Long, prim() As Double, sec() As String, order() As Long, res As Collection
     Set sel = New Collection
@@ -146,7 +146,7 @@ Public Function AuslaufListe(ByVal kennzahlen As Variant, ByVal vertraege As Obj
         vid = CStr(k.Item(COL_VERTRAG_ID))
         verl = ""
         If vertraege.Exists(vid) Then verl = CStr(vertraege(vid).Item(COL_VERL_BEDARF))
-        info = AuslaufInfo(k, verl, D, quote)
+        info = AuslaufInfo(k, verl, D, fcQuote)
         If Not IsEmpty(info) Then sel.Add Array(k, info)
     Next x
     Set res = New Collection

@@ -124,8 +124,18 @@ def lint(path):
                                 "zaehlt in VBA nicht)" % (rel, n, nm, scope[nm.lower()]))
                 else:
                     scope[nm.lower()] = nm
+    # logische Zeilen: Fortsetzungen mit " _" zusammenfassen (mehrzeilige Prozedurkoepfe)
+    logical, buf, start = [], "", 0
     for n, line in enumerate(lines, 1):
         code = strip_code(line)
+        if not buf:
+            start = n
+        if code.rstrip().endswith(" _"):
+            buf += code.rstrip()[:-2] + " "
+            continue
+        logical.append((start, buf + code))
+        buf = ""
+    for n, code in logical:
         names = []
         m = re.match(r"^\s*(?:Dim|Static|Private|Public)\s+(?!Sub\b|Function\b|Property\b|Const\b|Enum\b|Type\b|Declare\b)(.*)", code, re.I)
         if m:
