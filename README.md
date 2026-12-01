@@ -47,11 +47,11 @@ Analyse-, Forecast- und Steuerungswerkzeug.
 | K4 | Verfügbare SAP-Transaktionen? | ◐ Teilweise: Verträge nur über **ZDP90** (kundeneigen, kein ME2N); CATS-Quelle offen | Import über Spaltenmapping, kein Code an die Transaktion gebunden. Feldbedarf und Rückfallebenen: Kap. 11.2 |
 | K5 | Mengengerüst? | ⏳ offen | Annahme: ≤ 500 MA, ≤ 1.500 Verträge, ≤ 150.000 CATS-Zeilen/Jahr |
 | K6 | BR/DSB eingebunden? | ✅ Ja | Verfahrensbeschreibung (Zweck, Felder, Auswertungen, Zugriffe, Löschfristen) wird in Phase 0 erstellt; Konfiguration richtet sich nach der Vereinbarung |
-| K7 | Makrorichtlinie? | ⏳ Prüfung mit **Makro-Prüftest**: [tools/smoketest/ANLEITUNG.md](tools/smoketest/ANLEITUNG.md) | Je nach Ergebnis: keine Maßnahme / Freigabe der SharePoint-Site / Signatur mit Firmenzertifikat |
+| K7 | Makrorichtlinie? | ◐ **Lokal bestanden** (alle Prüfungen OK); **Test von SharePoint steht aus** – [tools/smoketest/ANLEITUNG.md](tools/smoketest/ANLEITUNG.md), Schritt 2 | Lokal bestätigt: Excel 365 64-bit/Windows, AutoSave per VBA steuerbar, Dictionary/ADODB.Stream/FSO/RegExp verfügbar, dynamische Arrays, deutsches Gebietsschema (Dezimal `,`, Liste `;`), Zugriff auf VBA-Projektobjektmodell erlaubt → automatischer Build auf dem Entwickler-PC möglich. Offen: Verhalten beim Öffnen von SharePoint |
 | K8 | Wer pflegt, wer liest, Browser-Nutzung? | ⏳ offen | Annahme: 1–3 Pflegende, Leser auch im Browser |
 | K9 | Bundesland, übliche Fristen, Beschaffungsvorlauf? | ⏳ offen | Defaults: NW, 42 Tage Vorlauf |
 
-**Nächster sinnvoller Input:** Ergebnis des Makro-Prüftests und je ein anonymisierter Beispielexport
+**Nächster sinnvoller Input:** Makro-Prüftest beim Öffnen **von SharePoint** und je ein anonymisierter Beispielexport
 aus **ZDP90** und CATS (Spaltenüberschriften + ca. 20 Zeilen) – damit klären sich K3, K4 und das Mapping.
 
 Für die Umsetzung mit Claude Code siehe [CLAUDE.md](CLAUDE.md) und Kapitel 20.
