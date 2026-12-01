@@ -11,6 +11,7 @@ L_Klaerung;;Offene CATS-Stunden je Person/Kontierung/Monat (nur Ansicht, Doppelk
 L_Risiken;;Gelbe, rote und graue Verträge nach Risiko-Score (nur Ansicht, Doppelklick öffnet den Vertrag)
 L_Auslauf;;Auslaufende Verträge und fällige Verlängerungsentscheidungen 30/60/90 Tage (nur Ansicht)
 L_ImportHistorie;;Importhistorie, neueste zuerst (nur Ansicht)
+L_Freigabe;;Importierte Vertragsentwürfe, die nicht automatisch freigegeben werden konnten (mit Grund)
 D_Mitarbeiter;tbl_Mitarbeiter;Interne und externe Mitarbeiter
 D_Lieferant;tbl_Lieferant;Lieferanten (SAP-Kreditoren)
 D_Projekt;tbl_Projekt;Projekte

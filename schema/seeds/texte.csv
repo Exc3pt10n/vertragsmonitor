@@ -546,3 +546,14 @@ DB_P_S_REST;Rest bis Budget
 DB_P_S_UEBER;Überschreitung
 DB_P_VERTRAGSLISTE;Verträge des Projekts (nach Risiko)
 DB_P_SP_VERBRAUCH;Verbrauch EUR %
+LISTE_FREIGABE;Offene Freigaben (importierte Vertragsentwürfe)
+BTN_FREIGABE;Offene Freigaben
+FG_ERGEBNIS;Automatische Freigabe: {0} Vertrag/Verträge freigegeben, {1} Entwurf/Entwürfe offen (siehe „Offene Freigaben“).
+FG_NEU_BERECHNEN;Bitte „Kennzahlen berechnen“, damit die freigegebenen Verträge voll bewertet werden.
+FG_KEIN_PROJEKT;Kein Projekt: Vertrag ohne Kontierung
+FG_KEIN_PROJEKT_KONT;Kein Projekt: Kontierung {0} passt zu keinem Kontierungsmuster
+FG_KEIN_VERANTW;Projekt ohne Verantwortlichen – im Projekt oder im Vertrag ergänzen
+FG_KEINE_LAUFZEIT;Beginn oder Ende fehlt
+FG_KEIN_SATZ;Kein Tagessatz
+FG_MANUELL;Status wurde von Hand gesetzt – keine automatische Freigabe
+FG_NICHT_IMPORTIERT;Von Hand angelegt – Freigabe in der Maske

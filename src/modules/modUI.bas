@@ -121,6 +121,20 @@ EH:
     modErr.Handle "modUI", "Btn_ListeProjekte"
 End Sub
 
+' Offene Entwuerfe: Freigabe erneut pruefen und Liste zeigen
+Public Sub Btn_Freigabe()
+    On Error GoTo EH
+    If modSecurity.CanEdit() Then modFreigabe.Ausfuehren
+    modApp.BeginBulk
+    modListen.RefreshFreigabe
+    If modFreigabe.LetzteFreigaben() > 0 Then modListen.RefreshVertraege
+    modApp.EndBulk
+    GotoSheet modListen.SHEET_L_FREIGABE
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Freigabe"
+End Sub
+
 Public Sub Btn_ListeRisiken()
     On Error GoTo EH
     GotoSheet modListen.SHEET_L_RISIKEN
@@ -270,11 +284,19 @@ EH:
 End Sub
 
 Public Sub Btn_PdfVertrag()
+    On Error GoTo EH
     PdfExport modDashboard.SHEET_DB_VERTRAG, modDashboard.Auswahl(modDashboard.NAME_V_SEL)
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_PdfVertrag"
 End Sub
 
 Public Sub Btn_PdfProjekt()
+    On Error GoTo EH
     PdfExport modDashboard.SHEET_DB_PROJEKT, modDashboard.Auswahl(modDashboard.NAME_P_SEL)
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_PdfProjekt"
 End Sub
 
 Private Sub PdfExport(ByVal sheetName As String, ByVal zusatz As String)
@@ -410,12 +432,21 @@ End Sub
 
 ' Oeffnet die Projektmaske (leere ID = neu); ohne Schreibrecht nur zur Ansicht.
 Public Sub OpenProjekt(ByVal projektId As String)
-    Dim f As frmProjekt, saved As Boolean
+    Dim f As frmProjekt, saved As Boolean, msg As String
     Set f = New frmProjekt
     f.OpenFor projektId, Not modSecurity.CanEdit()
     saved = f.Saved
     Unload f
-    If saved Then modListen.RefreshProjekte
+    If saved Then
+        modListen.RefreshProjekte
+        ' neue Kontierungsmuster koennen Entwuerfe freigeben
+        msg = modFreigabe.Ausfuehren()
+        modListen.RefreshFreigabe
+        If modFreigabe.LetzteFreigaben() > 0 Then
+            modListen.RefreshVertraege
+            MsgBox msg & vbLf & vbLf & modText.T("FG_NEU_BERECHNEN"), vbInformation, modText.T("APP_TITEL")
+        End If
+    End If
 End Sub
 
 ' Oeffnet den Vertragsassistenten (leere ID = neu); ohne Schreibrecht nur zur Ansicht.
@@ -555,6 +586,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnVertragNeu", modText.T("BTN_VERTRAG_NEU"), "modUI.Btn_VertragNeu", x0, ws.Range("A17").Top
     AddButton ws, "btnVertragBearbeiten", modText.T("BTN_VERTRAG_BEARBEITEN"), "modUI.Btn_VertragBearbeiten", _
               x1, ws.Range("A17").Top
+    AddButton ws, "btnFreigabe", modText.T("BTN_FREIGABE"), "modUI.Btn_Freigabe", x2, ws.Range("A17").Top
 
     SectionLabel ws, "A21", modText.T("START_BEREICH_SUCHE")
     AddButton ws, "btnSuche", modText.T("BTN_SUCHE"), "modUI.Btn_Suche", x0, ws.Range("A22").Top
@@ -583,14 +615,14 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
               ws.Range("A39").Top
     AddButton ws, "btnVertragDashboard", modText.T("BTN_VERTRAG_DASHBOARD"), "modUI.Btn_VertragDashboard", x2, _
               ws.Range("A39").Top
-    AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x0, ws.Range("A41").Top
+    AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x0, ws.Range("A42").Top
 
-    SectionLabel ws, "A43", modText.T("START_BEREICH_VERWALTUNG")
-    AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A44").Top
+    SectionLabel ws, "A45", modText.T("START_BEREICH_VERWALTUNG")
+    AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A46").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A48", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A49").Top
+        SectionLabel ws, "A50", modText.T("START_BEREICH_ENTWICKLUNG")
+        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A51").Top
     End If
 End Sub
 

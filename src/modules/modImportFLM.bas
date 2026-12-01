@@ -555,7 +555,8 @@ Public Function Commit(ByVal plan As clsImportPlan, ByVal importId As String, By
     modApp.EndBulk
     modLog.LogInfo "modImportFLM", "Commit", "Import " & importId & ": " & plan.CountAll(AKT_NEU) & " neu, " & _
                    plan.CountAll(AKT_AENDERN) & " geaendert"
-    Commit = Summary(plan)
+    ' Automatische Freigabe der Entwuerfe (Projekt ueber Kontierungsmuster, Verantwortlicher, Status)
+    Commit = Summary(plan) & vbLf & modFreigabe.Ausfuehren()
 End Function
 
 Private Function OpenTable(ByVal tableName As String, ByVal keyCol As String) As clsTable

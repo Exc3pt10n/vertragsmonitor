@@ -38,6 +38,8 @@ Public Const SHEET_L_AUSLAUF As String = "L_Auslauf"
 Public Const LIST_AUSLAUF As String = "lstAuslauf"
 Public Const SHEET_L_IMPORT As String = "L_ImportHistorie"
 Public Const LIST_IMPORT As String = "lstImportHistorie"
+Public Const SHEET_L_FREIGABE As String = "L_Freigabe"
+Public Const LIST_FREIGABE As String = "lstFreigabe"
 Private Const HEADER_ROW As Long = 4
 
 ' Felder von AuslaufInfo (Array, 0-basiert)
@@ -61,6 +63,36 @@ Public Sub RefreshAll()
     RefreshProjekte
     RefreshAuswertungen
     RefreshImportHistorie
+    RefreshFreigabe
+End Sub
+
+' Importierte Entwuerfe, die die automatische Freigabe nicht freigeben konnte (mit Grund)
+Public Sub RefreshFreigabe()
+    Dim lst As Collection, x As Variant, v As Object, a() As Variant, r As Long, n As Long
+    Set lst = modFreigabe.OffeneEntwuerfe()
+    n = lst.Count
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 10)
+        For Each x In lst
+            Set v = x(0)
+            r = r + 1
+            a(r, 1) = CStr(v(COL_VERTRAG_ID))
+            a(r, 2) = modFreigabe.GrundText(CStr(x(1)), CStr(v(COL_KONTIERUNG)))
+            a(r, 3) = CStr(v(COL_BEZEICHNUNG))
+            a(r, 4) = CStr(v(COL_KONTIERUNG))
+            a(r, 5) = CStr(v(COL_PROJEKT_ID))
+            a(r, 6) = CStr(v(COL_VERTRAGSVERANTW))
+            a(r, 7) = CStr(v(COL_LIEFERANT_ID))
+            a(r, 8) = v(COL_START)
+            a(r, 9) = v(COL_ENDE)
+            a(r, 10) = CStr(v(COL_SAP_EBELN)) & IIf(Len(CStr(v(COL_SAP_EBELP))) > 0, "/" & v(COL_SAP_EBELP), "")
+        Next x
+    End If
+    WriteList SHEET_L_FREIGABE, LIST_FREIGABE, modText.T("LISTE_FREIGABE"), _
+              Array("SP_ID", "SP_GRUND", "SP_BEZEICHNUNG", "SP_KONTIERUNG", "SP_PROJEKT", "SP_VERANTWORTLICH", _
+                    "SP_LIEFERANT", "SP_START", "SP_ENDE", "SP_SAP_BESTELLUNG"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_DATUM, FMT_DATUM, FMT_TEXT), _
+              a, n
 End Sub
 
 ' Listen, die auf den Kennzahlen beruhen (nach jeder Neuberechnung)

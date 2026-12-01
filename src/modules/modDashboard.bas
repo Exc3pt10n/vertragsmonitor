@@ -612,6 +612,11 @@ Private Function ZahlV(ByVal col As String) As String
     ZahlV = "XLOOKUP(" & NAME_V_SEL & "," & K(COL_VERTRAG_ID) & "," & K(col) & ",0)"
 End Function
 
+' Rohwert der Auswahl (Bezug; leere Zelle ergibt ="" wahr), fuer Pruefungen auf fehlende Werte
+Private Function RohV(ByVal col As String) As String
+    RohV = "XLOOKUP(" & NAME_V_SEL & "," & K(COL_VERTRAG_ID) & "," & K(col) & ","""")"
+End Function
+
 Private Function JaNein(ByVal f As String) As String
     JaNein = "LET(o_," & f & ",IF(o_=TRUE," & Q(modText.T("LST_JA")) & ",IF(o_=FALSE," & Q(modText.T("LST_NEIN")) & _
              ",o_&"""")))"
@@ -803,9 +808,9 @@ Private Sub VertragHelpers(ByVal ws As Worksheet)
     AddSpillName ws, PFX_V & "C_MIN", "S5"
     SetF ws, "T5", FMS(Korridor(anschluss, COL_FC_PT_MAX))
     AddSpillName ws, PFX_V & "C_MAX", "T5"
-    SetF ws, "U5", FMS("LET(b_,XLOOKUP(" & NAME_V_SEL & "," & K(COL_VERTRAG_ID) & "," & K(COL_BUDGET_PT) & ",""""),s_," & _
-                       ZahlV(COL_START) & ",e_," & ZahlV(COL_ENDE) & ",m_," & me_ & ",x_,(IF(m_<e_,m_,e_)-s_+1)/(e_-s_+1)," & _
-                       "IF(b_="""",NA(),b_*IF(x_>1,1,IF(x_<0,0,x_))))")
+    SetF ws, "U5", FMS("LET(b_," & RohV(COL_BUDGET_PT) & ",s_," & RohV(COL_START) & ",e_," & RohV(COL_ENDE) & _
+                       ",m_," & me_ & ",IF(OR(b_="""",s_="""",e_=""""),NA(),LET(x_,(IF(m_<e_,m_,e_)-s_+1)/(e_-s_+1)," & _
+                       "b_*IF(x_>1,1,IF(x_<0,0,x_)))))")
     AddSpillName ws, PFX_V & "C_SOLL", "U5"
     SetF ws, "V5", FMS("LET(b_,XLOOKUP(" & NAME_V_SEL & "," & K(COL_VERTRAG_ID) & "," & K(COL_BUDGET_PT) & ",""""),IF(b_="""",NA()," & _
                        FM(COL_PERIODE) & "*0+b_))")
@@ -833,8 +838,9 @@ End Sub
 
 ' Korridor: i + (KUM_PT - i) x (Grenze - i) / (FC_PT_ENDE - i), nur an Forecast-Punkten
 Private Function Korridor(ByVal anschluss As String, ByVal grenzeCol As String) As String
-    Korridor = "LET(i_," & ZahlV(COL_IST_PT) & ",e_," & ZahlV(COL_FC_PT_ENDE) & ",g_," & ZahlV(grenzeCol) & _
-               ",IF(" & anschluss & ",IF(e_=i_," & FM(COL_KUM_PT) & ",i_+(" & FM(COL_KUM_PT) & "-i_)*(g_-i_)/(e_-i_)),NA()))"
+    Korridor = "LET(i_," & ZahlV(COL_IST_PT) & ",e_," & RohV(COL_FC_PT_ENDE) & ",g_," & RohV(grenzeCol) & _
+               ",IF(OR(e_="""",g_=""""),NA(),IF(" & anschluss & ",IF(e_=i_," & FM(COL_KUM_PT) & ",i_+(" & FM(COL_KUM_PT) & _
+               "-i_)*(g_-i_)/(e_-i_)),NA())))"
 End Function
 
 Private Sub VertragDiagramme(ByVal ws As Worksheet)
@@ -916,17 +922,20 @@ Private Sub VertragTabellen(ByVal ws As Worksheet)
     Ueberschrift ws, "B69", modText.T("DB_V_KONDITIONEN")
     Kopfzeile ws, ws.Range("B70"), Array("DB_V_SP_AB", "DB_V_SP_BIS", "DB_V_SP_TAGESSATZ")
     m = TC(T_KONDITION, COL_VERTRAG_ID) & "=" & sel
-    SetF ws, "B71", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",SORTBY(FILTER(HSTACK(" & _
+    ' neueste 6 Tagessaetze (Platz bis zur naechsten Ueberschrift)
+    SetF ws, "B71", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",TAKE(SORTBY(FILTER(HSTACK(" & _
          TC(T_KONDITION, COL_GUELTIG_AB) & "," & Blank(TC(T_KONDITION, COL_GUELTIG_BIS)) & "," & _
-         TC(T_KONDITION, COL_TAGESSATZ) & "),m_),FILTER(" & TC(T_KONDITION, COL_GUELTIG_AB) & ",m_),1)))", PFX_V & "TAB_KOND"
+         TC(T_KONDITION, COL_TAGESSATZ) & "),m_),FILTER(" & TC(T_KONDITION, COL_GUELTIG_AB) & ",m_),-1),6)))", _
+         PFX_V & "TAB_KOND"
     ws.Range("B71").Resize(6, 2).NumberFormat = "dd.mm.yyyy"
     ws.Range("D71").Resize(6, 1).NumberFormat = "#,##0.00"
     Ueberschrift ws, "F69", modText.T("DB_V_MASSNAHMEN")
     Kopfzeile ws, ws.Range("F70"), Array("DB_V_SP_TITEL", "DB_V_VERANTWORTLICH", "DB_V_SP_FAELLIG", "SP_STATUS")
     m = TC(T_MASSNAHME, COL_VERTRAG_ID) & "=" & sel
-    SetF ws, "F71", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",FILTER(HSTACK(" & TC(T_MASSNAHME, COL_TITEL) & _
+    ' hoechstens 6 Massnahmen, naechste Faelligkeit zuerst
+    SetF ws, "F71", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",TAKE(SORTBY(FILTER(HSTACK(" & TC(T_MASSNAHME, COL_TITEL) & _
          "&""""," & TC(T_MASSNAHME, COL_VERANTWORTLICH) & "&""""," & Blank(TC(T_MASSNAHME, COL_FAELLIG)) & "," & _
-         TC(T_MASSNAHME, COL_STATUS) & "&""""),m_)))"
+         TC(T_MASSNAHME, COL_STATUS) & "&""""),m_),FILTER(" & TC(T_MASSNAHME, COL_FAELLIG) & ",m_),1),6)))"
     ws.Range("H71").Resize(6, 1).NumberFormat = "dd.mm.yyyy"
 
     ' Aenderungshistorie (letzte 10)
@@ -955,7 +964,7 @@ Public Sub BuildProjekt()
     mSchritt = "Hilfsbereiche": ProjektHelpers ws
     mSchritt = "Diagramme": ProjektDiagramme ws
     mSchritt = "Vertragsliste": ProjektVertraege ws
-    mSchritt = "Druck": Druck ws, 80, modText.T("DB_P_TITEL"), 30
+    mSchritt = "Druck": Druck ws, 332, modText.T("DB_P_TITEL"), 30
     mSchritt = "Schutz": Schutz ws
     mSchritt = ""
 End Sub
@@ -1061,7 +1070,7 @@ Private Sub ProjektVertraege(ByVal ws As Worksheet)
         K(COL_MA_NAMEN) & "&""""," & Blank(K(COL_ENDE)) & "," & Blank(K(COL_ENTSCHEIDUNG_BIS)) & "," & _
         Blank(K(COL_VERBRAUCH_EUR_PCT)) & ",IF(" & K(COL_FC_EUR_ENDE) & "="""",""""," & "IFERROR(" & K(COL_FC_EUR_ENDE) & _
         "/" & K(COL_BUDGET_EUR) & ",""""))," & Blank(K(COL_EXPOSURE_EUR)) & "," & K(COL_AMPEL_GRUND) & "&"""")"
-    SetF ws, "B32", TopFormel("1", x, K(COL_RISIKO_SCORE), 0, "(" & K(COL_PROJEKT_ID) & "=" & NAME_P_SEL & ")"), _
+    SetF ws, "B32", TopFormel("1", x, K(COL_RISIKO_SCORE), 0, "(" & NAME_P_SEL & "<>"""")*(" & K(COL_PROJEKT_ID) & "=" & NAME_P_SEL & ")"), _
          PFX_P & "TAB_VERTRAG"
     ws.Range("F32").Resize(300, 2).NumberFormat = "dd.mm.yyyy"
     ws.Range("H32").Resize(300, 2).NumberFormat = "0.0%"

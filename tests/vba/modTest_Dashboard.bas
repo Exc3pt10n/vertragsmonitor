@@ -52,6 +52,8 @@ Private Sub LadeTestdaten()
     Set det = modAmpel.Apply(inp, res, D_STAND, modTest_Ampel.Schwellen(), True)
     ErsetzeTabelle T_VERTRAG, modTest_Calc.Records("vertrag")
     ErsetzeTabelle T_SNAPSHOT, modTest_Calc.Records("snapshot")
+    ErsetzeTabelle T_KONDITION, modTest_Calc.Records("kondition")
+    ErsetzeTabelle T_FORECASTOVERRIDE, modTest_Calc.Records("fcoverride")
     modCalc.WriteAll res, det, D_STAND
     AssertEqual res("VERTRAG").Count, RowCountOf(T_KENNZAHL), "Kennzahlen geschrieben"
 End Sub
