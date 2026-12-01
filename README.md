@@ -4,8 +4,8 @@ Excel-VBA-Anwendung zur Vertrags-, Budget- und Forecastüberwachung für interne
 Mitarbeiter auf Basis von SAP-Exporten (Bestellungen, CATS). SAP bleibt führend, Excel ist das
 Analyse-, Forecast- und Steuerungswerkzeug.
 
-**Status:** Phasen 0–4 und 5a abgenommen. Phase 5b (Klärungsliste, manuelle Zuordnungsregeln,
-Mitarbeiter aus CATS anlegen, Sicherungskopie vor Importen) umgesetzt – Abnahme unter Windows steht aus.
+**Status:** Phasen 0–5 abgenommen (Stammdaten, FLM-Import, CATS-Import mit Regelkaskade und Klärung).
+Als Nächstes Phase 6: Berechnung der Kennzahlen und Forecast.
 Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
 
 ## Repository-Struktur

@@ -224,7 +224,7 @@ Aufgeteilt, damit der riskante Masken-Generator früh unter Windows geprüft wir
 - **Mensch:** Test mit realem (anonymisiertem) Export.
 - **Abnahme:** Kriterium 17.3-1 für Verträge; erneuter Import = keine Änderung.
 
-#### Phase 5 – CATS-Import & Zuordnung (5–6 PT) – umgesetzt
+#### Phase 5 – CATS-Import & Zuordnung (5–6 PT) – abgenommen
 Aufgeteilt wie Phase 3, damit die Zuordnungslogik früh unter Windows geprüft wird:
 - **5a ✅ umgesetzt:** `modImportCATS` (Periodenersatz, Statusfilter, Plausibilitätshinweise, Commit),
   `modCatsZuord` (Regelkaskade R0–R5, Bewertung mit Tagessatz am Buchungstag, Verdichtung nach
@@ -232,7 +232,7 @@ Aufgeteilt wie Phase 3, damit die Zuordnungslogik früh unter Windows geprüft w
   `tools/reference_cats.py` + Golden File für zwei Konfigurationen (R4/R5 aus bzw. an).
   *Abweichung:* Module statt `clsImpCats`/`clsMappingService`, aus demselben Grund wie in Phase 4.
 - **5a ✅ abgenommen** (Handtest 01.12.2026).
-- **5b ✅ umgesetzt:** `L_Klaerung` (offene Stunden je Person/Kontierung/Monat/Grund mit Vorschlag),
+- **5b ✅ abgenommen** (Handtest 01.12.2026): `L_Klaerung` (offene Stunden je Person/Kontierung/Monat/Grund mit Vorschlag),
   `frmKlaerung` (Vertrag zuweisen bzw. ignorieren als manuelle Regel R0, Regeln anzeigen/löschen, Mitarbeiter
   aus unbekannter Personalnummer anlegen), automatische Neuzuordnung, Sicherungskopie vor jedem Import.
   Schema 4: Spalte `tbl_CATS.MA_NAME`. *Abweichung:* „Kontierungsmuster anlegen“ aus der Klärung entfällt –

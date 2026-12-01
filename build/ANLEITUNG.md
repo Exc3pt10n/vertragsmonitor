@@ -42,6 +42,12 @@ Das Protokoll liegt unter `tests\results\build_JJJJMMTT_HHMMSS.txt` im Repositor
 - Datei schließen und wieder öffnen: Es darf keine Meldung erscheinen (Prüfung der Schemaversion),
   Excel springt auf die Startseite.
 
+## Nach jedem Build: alles kompilieren
+
+Im VBA-Editor (`Alt+F11`) **Debuggen → Kompilieren von VBAProject**. VBA übersetzt den Code einer Maske sonst
+erst, wenn sie geöffnet wird; Fehler darin zeigen weder Build noch `Test_RunAll` (Erfahrung 01.12.2026).
+Erscheint eine Meldung, bitte Text und markierte Zeile schicken. Ist der Menüpunkt grau, ist alles übersetzt.
+
 ## Tests ausführen (ab Phase 2)
 
 1. Nach dem Build `Alt+F8` → `Test_RunAll` → **Ausführen**.
