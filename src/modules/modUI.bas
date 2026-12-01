@@ -207,10 +207,16 @@ Public Sub EnsureNavButtons()
                     y = ws.Range("L1").Top
                 End If
                 AddButton ws, NAV_BUTTON, modText.T("BTN_STARTSEITE"), "modUI.Btn_Startseite", x, y, 120, 20, 9
-                ws.Shapes(NAV_BUTTON).PrintObject = False   ' nicht im Ausdruck/PDF
+                NichtDrucken ws.Shapes(NAV_BUTTON)
                 If wasProt Then modApp.ProtectSheet ws
         End Select
     Next ws
+End Sub
+
+' Schaltflaeche nicht drucken (PrintObject gibt es nur am DrawingObject, nicht am Shape)
+Private Sub NichtDrucken(ByVal shp As Shape)
+    On Error Resume Next
+    shp.DrawingObject.PrintObject = False
 End Sub
 
 Private Sub GotoSheet(ByVal sheetName As String)

@@ -26,6 +26,8 @@ Private Const C_F_LIEF As String = "I3"
 Private Const ROW_TOP_RISIKO As Long = 50
 Private Const ROW_TOP_KLEIN As Long = 64
 
+Private mSchritt As String    ' aktueller Aufbauschritt (fuer Fehlermeldungen im Build-Protokoll)
+
 '------------------------------------------------------------------------------
 ' Aufbau
 '------------------------------------------------------------------------------
@@ -37,7 +39,8 @@ Public Function BuildAll() As String
     BuildAll = "OK: Dashboard " & SHEET_DB_MANAGEMENT & " aufgebaut" & vbLf
     Exit Function
 EH:
-    BuildAll = "FEHLER: Dashboard " & SHEET_DB_MANAGEMENT & ": " & Err.Number & " - " & Err.Description & vbLf
+    BuildAll = "FEHLER: Dashboard " & SHEET_DB_MANAGEMENT & " (Schritt " & mSchritt & "): " & Err.Number & " - " & _
+               Err.Description & vbLf
 End Function
 
 ' Admin-Makro (Alt+F8): Dashboards neu aufbauen (Filter werden zurueckgesetzt)
@@ -56,20 +59,22 @@ End Sub
 Public Sub BuildManagement()
     Dim ws As Worksheet
     Set ws = ThisWorkbook.Worksheets(SHEET_DB_MANAGEMENT)
-    modApp.UnprotectSheet ws
-    ClearSheet ws
-    LayoutBasics ws
-    Helpers ws
-    Header ws
-    Kacheln ws
-    Termine ws
-    Toplisten ws
-    Diagramme ws
-    Druck ws
+    mSchritt = "Blattschutz": modApp.UnprotectSheet ws
+    mSchritt = "Leeren": ClearSheet ws
+    mSchritt = "Layout": LayoutBasics ws
+    mSchritt = "Hilfsbereiche": Helpers ws
+    mSchritt = "Kopf": Header ws
+    mSchritt = "Kacheln": Kacheln ws
+    mSchritt = "Termine": Termine ws
+    mSchritt = "Toplisten": Toplisten ws
+    mSchritt = "Diagramme": Diagramme ws
+    mSchritt = "Druck": Druck ws
+    mSchritt = "Schutz"
     ws.Cells.Locked = True
     ws.Range(C_F_ART & "," & C_F_VERANTW & "," & C_F_LIEF).Locked = False
     If Not modConfig.GetBool("DEV_MODUS", False) Then modApp.ProtectSheet ws
-    modUI.EnsureNavButtons
+    mSchritt = "Navigation": modUI.EnsureNavButtons
+    mSchritt = ""
 End Sub
 
 Private Sub ClearSheet(ByVal ws As Worksheet)
