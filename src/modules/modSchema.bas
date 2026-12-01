@@ -5,7 +5,7 @@ Attribute VB_Name = "modSchema"
 '==============================================================================
 Option Explicit
 
-Public Const SCHEMA_VERSION As Long = 1
+Public Const SCHEMA_VERSION As Long = 2
 
 ' --- Tabellen ---
 Public Const T_MITARBEITER As String = "tbl_Mitarbeiter"

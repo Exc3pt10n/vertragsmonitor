@@ -1,0 +1,138 @@
+Attribute VB_Name = "modListen"
+'==============================================================================
+' modListen - Listenblaetter L_* (docs Kap. 6.3, Variante B)
+'
+' VBA schreibt die Listen als Excel-Tabelle mit Werten (keine Formeln). Damit
+' funktionieren Filtern, Sortieren und Kopieren - auch spaeter in Excel im Browser.
+' Die Listen sind Ansichten: Sie werden nach jedem Speichern und bei jedem Build
+' neu geschrieben; Aenderungen darin gehen verloren. Doppelklick oeffnet die Maske
+' (modNavigation). Listenblaetter werden nicht geschuetzt, damit Sortieren und
+' Filtern uneingeschraenkt funktionieren.
+'==============================================================================
+Option Explicit
+
+Public Const SHEET_L_MA As String = "L_Mitarbeiter"
+Public Const SHEET_L_PROJEKT As String = "L_Projekte"
+Public Const LIST_MA As String = "lstMitarbeiter"
+Public Const LIST_PROJEKT As String = "lstProjekte"
+Private Const HEADER_ROW As Long = 4
+
+Public Sub RefreshAll()
+    RefreshMitarbeiter
+    RefreshProjekte
+End Sub
+
+Public Sub RefreshMitarbeiter()
+    Dim tb As clsTable, r As Long, a() As Variant, n As Long
+    Set tb = New clsTable
+    tb.Init T_MITARBEITER
+    tb.Load
+    n = tb.RowCount
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 12)
+        For r = 1 To n
+            a(r, 1) = CStr(tb.Value(r, COL_MA_ID))
+            a(r, 2) = CStr(tb.Value(r, COL_PERNR))
+            a(r, 3) = CStr(tb.Value(r, COL_NACHNAME))
+            a(r, 4) = CStr(tb.Value(r, COL_VORNAME))
+            a(r, 5) = CStr(tb.Value(r, COL_MA_ART))
+            a(r, 6) = CStr(tb.Value(r, COL_OE))
+            a(r, 7) = CStr(tb.Value(r, COL_KOSTENSTELLE))
+            a(r, 8) = CStr(tb.Value(r, COL_LIEFERANT_ID))
+            a(r, 9) = tb.Value(r, COL_EINTRITT)
+            a(r, 10) = tb.Value(r, COL_AUSTRITT)
+            a(r, 11) = CStr(tb.Value(r, COL_STATUS))
+            a(r, 12) = IIf(tb.Value(r, COL_CATS_RELEVANT) = True, "ja", "nein")
+        Next r
+    End If
+    WriteList SHEET_L_MA, LIST_MA, modText.T("LISTE_MITARBEITER"), _
+              Array("SP_ID", "SP_PERNR", "SP_NAME", "SP_VORNAME", "SP_ART", "SP_OE", "SP_KST", "SP_LIEFERANT", _
+                    "SP_EINTRITT", "SP_AUSTRITT", "SP_STATUS", "SP_CATS"), _
+              Array("@", "@", "@", "@", "@", "@", "@", "@", "dd.mm.yyyy", "dd.mm.yyyy", "@", "@"), a, n
+End Sub
+
+Public Sub RefreshProjekte()
+    Dim tb As clsTable, tbK As clsTable, r As Long, a() As Variant, n As Long, kont As Object, id As String
+    Set kont = CreateObject("Scripting.Dictionary")
+    kont.CompareMode = vbTextCompare
+    Set tbK = New clsTable
+    tbK.Init T_KONTIERUNG
+    tbK.Load
+    For r = 1 To tbK.RowCount
+        id = CStr(tbK.Value(r, COL_PROJEKT_ID))
+        kont(id) = kont(id) & IIf(Len(kont(id)) > 0, ", ", "") & tbK.Value(r, COL_KONTIERUNG)
+    Next r
+
+    Set tb = New clsTable
+    tb.Init T_PROJEKT
+    tb.Load
+    n = tb.RowCount
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 6)
+        For r = 1 To n
+            id = CStr(tb.Value(r, COL_PROJEKT_ID))
+            a(r, 1) = id
+            a(r, 2) = CStr(tb.Value(r, COL_PROJEKTNAME))
+            a(r, 3) = CStr(tb.Value(r, COL_VERANTWORTLICHER))
+            a(r, 4) = tb.Value(r, COL_BUDGET_EUR)
+            a(r, 5) = CStr(tb.Value(r, COL_STATUS))
+            a(r, 6) = CStr(kont(id))
+        Next r
+    End If
+    WriteList SHEET_L_PROJEKT, LIST_PROJEKT, modText.T("LISTE_PROJEKTE"), _
+              Array("SP_ID", "SP_PROJEKTNAME", "SP_VERANTWORTLICH", "SP_BUDGET", "SP_STATUS", "SP_KONTIERUNGEN"), _
+              Array("@", "@", "@", "#,##0.00", "@", "@"), a, n
+End Sub
+
+' Schreibt Titel, Hinweis und Tabelle auf ein Listenblatt (vorhandener Inhalt wird ersetzt).
+Private Sub WriteList(ByVal sheetName As String, ByVal listName As String, ByVal title As String, _
+                      ByVal headerKeys As Variant, ByVal formats As Variant, ByRef data() As Variant, ByVal rowCount As Long)
+    Dim ws As Worksheet, tbl As ListObject, n As Long, j As Long, hdr() As Variant, rng As Range
+
+    Set ws = ThisWorkbook.Worksheets(sheetName)
+    modApp.UnprotectSheet ws
+    Do While ws.ListObjects.Count > 0
+        ws.ListObjects(1).Delete
+    Loop
+    ws.Cells.Clear
+
+    n = UBound(headerKeys) - LBound(headerKeys) + 1
+    ReDim hdr(1 To 1, 1 To n)
+    For j = 1 To n
+        hdr(1, j) = modText.T(CStr(headerKeys(LBound(headerKeys) + j - 1)))
+        ws.Columns(j).NumberFormat = formats(LBound(formats) + j - 1)
+    Next j
+
+    With ws.Range("A1")
+        .Value = title
+        .Font.Size = 14
+        .Font.Bold = True
+    End With
+    With ws.Range("A2")
+        .Value = modText.T("LISTE_HINWEIS", Format$(Now, "dd.mm.yyyy hh:nn"))
+        .Font.Italic = True
+        .NumberFormat = "@"
+    End With
+    ws.Rows(HEADER_ROW).NumberFormat = "@"
+    ws.Cells(HEADER_ROW, 1).Resize(1, n).Value = hdr
+
+    If rowCount > 0 Then
+        ws.Cells(HEADER_ROW + 1, 1).Resize(rowCount, n).Value = data
+        Set rng = ws.Cells(HEADER_ROW, 1).Resize(rowCount + 1, n)
+    Else
+        Set rng = ws.Cells(HEADER_ROW, 1).Resize(1, n)
+    End If
+    Set tbl = ws.ListObjects.Add(xlSrcRange, rng, , xlYes)
+    tbl.Name = listName
+    tbl.TableStyle = "TableStyleMedium2"
+    If rowCount = 0 Then
+        Do While tbl.ListRows.Count > 0
+            tbl.ListRows(1).Delete
+        Loop
+    End If
+    tbl.Range.Columns.AutoFit
+    For j = 1 To n
+        If ws.Columns(j).ColumnWidth > 50 Then ws.Columns(j).ColumnWidth = 50
+        If ws.Columns(j).ColumnWidth < 10 Then ws.Columns(j).ColumnWidth = 10
+    Next j
+End Sub

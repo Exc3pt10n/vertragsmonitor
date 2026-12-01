@@ -1,0 +1,14 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmSuche;;;;580;400;Suche;StartUpPosition=1
+LABEL;lblSuche;;12;14;80;14;Suchbegriff:;
+TEXTBOX;txtSuche;;95;12;345;18;;
+COMMANDBUTTON;cmdSuchen;;450;9;110;24;Suchen;Default=True
+CHECKBOX;chkMitarbeiter;;95;36;100;18;Mitarbeiter;Value=True
+CHECKBOX;chkProjekte;;200;36;100;18;Projekte;Value=True
+CHECKBOX;chkInaktive;;305;36;130;18;auch inaktive;Value=False
+LISTBOX;lstErgebnis;;12;62;548;250;;"ColumnCount=5|ColumnWidths=0 pt;70 pt;90 pt;220 pt;150 pt"
+LABEL;lblAnzahl;;12;322;250;14;;
+LABEL;lblHinweis;;12;338;300;14;Doppelklick oder „Öffnen“ öffnet die Maske.;FontSize=8
+COMMANDBUTTON;cmdOeffnen;;370;326;90;24;Öffnen;
+COMMANDBUTTON;cmdSchliessen;;470;326;90;24;Schließen;Cancel=True

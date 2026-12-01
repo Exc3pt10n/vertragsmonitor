@@ -13,13 +13,22 @@ Private mId As String
 Private mKont As Collection      ' Array(KONTIERUNG, KONT_TYP, PRIORITAET)
 Private mDirty As Boolean
 Private mLoading As Boolean
+Private mReadOnly As Boolean
+Private mSaved As Boolean
 
-Public Sub OpenFor(ByVal projektId As String)
+' True, wenn gespeichert wurde (fuer das Aktualisieren der Listen)
+Public Property Get Saved() As Boolean
+    Saved = mSaved
+End Property
+
+Public Sub OpenFor(ByVal projektId As String, Optional ByVal readOnly As Boolean = False)
     mId = projektId
     mIsNew = (Len(projektId) = 0)
+    mReadOnly = readOnly
     mLoading = True
     InitControls
     If Not mIsNew Then LoadData
+    If mReadOnly Then ApplyReadOnly
     mLoading = False
     mDirty = False
     Me.Show
@@ -40,6 +49,19 @@ Private Sub InitControls()
         txtId.Enabled = False
     End If
     RefreshKontList
+End Sub
+
+Private Sub ApplyReadOnly()
+    Dim c As Object
+    For Each c In Me.Controls
+        Select Case TypeName(c)
+            Case "TextBox", "ComboBox", "CheckBox", "OptionButton": c.Enabled = False
+        End Select
+    Next c
+    cmdKontAdd.Enabled = False
+    cmdKontDel.Enabled = False
+    cmdSave.Enabled = False
+    lblInfo.Caption = modText.T("INFO_NUR_LESEN")
 End Sub
 
 Private Sub LoadData()
@@ -157,6 +179,7 @@ Private Sub cmdSave_Click()
     End If
     MsgBox modText.T("MSG_GESPEICHERT", modText.T("LBL_PROJEKT"), rec(COL_PROJEKT_ID)), vbInformation, modText.T("APP_TITEL")
     mDirty = False
+    mSaved = True
     Me.Hide
     Exit Sub
 EH:

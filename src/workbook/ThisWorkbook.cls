@@ -17,3 +17,7 @@ Option Explicit
 Private Sub Workbook_Open()
     modApp.App_Init
 End Sub
+
+Private Sub Workbook_SheetBeforeDoubleClick(ByVal Sh As Object, ByVal Target As Range, Cancel As Boolean)
+    modNavigation.OnDoubleClick Sh, Target, Cancel
+End Sub

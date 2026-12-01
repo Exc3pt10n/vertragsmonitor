@@ -8,7 +8,7 @@ Attribute VB_Name = "modApp"
 '==============================================================================
 Option Explicit
 
-Public Const APP_VERSION As String = "0.3.1"
+Public Const APP_VERSION As String = "0.3.2"
 
 ' Blattschutz verhindert versehentliche Eingaben. Er ist KEINE Sicherheitsgrenze
 ' (siehe docs Kap. 19, R3). Muss identisch mit SHEET_PWD in modBootstrap sein.
@@ -133,7 +133,7 @@ Public Sub ApplySheetSettings()
                 Case "S_", "X_": ws.Visible = xlSheetVeryHidden
             End Select
             Select Case SheetPrefix(ws.Name)
-                Case "UI_", "DB_", "L_", "D_", "R_", "S_": ProtectSheet ws
+                Case "UI_", "DB_", "D_", "R_", "S_": ProtectSheet ws   ' L_ bleibt frei (Sortieren/Filtern)
             End Select
         End If
     Next ws
@@ -181,6 +181,8 @@ Public Function App_AfterBuild() As String
     res = "INFO: Feiertag-Datum vor dem Abgleich gelesen als " & modCalendar.HolidayDateDiagnosis() & vbLf
     nNeu = modCalendar.EnsureHolidays(Year(Date) - 3, Year(Date) + 5, "", nDup)
     res = res & "OK: Feiertage ergaenzt: " & nNeu & ", Dubletten entfernt: " & nDup & vbLf
+    modSecurity.Reset
+    modListen.RefreshAll
     res = res & SelfCheck()
     ApplySheetSettings
     GotoStart

@@ -1,0 +1,34 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmMitarbeiter;;;;480;446;Mitarbeiter;StartUpPosition=1
+LABEL;lblArt;;12;14;110;14;Mitarbeiterart *;
+OPTIONBUTTON;optIntern;;125;10;70;20;Intern;
+OPTIONBUTTON;optExtern;;200;10;70;20;Extern;
+LABEL;lblId;;290;14;60;14;ID;
+TEXTBOX;txtId;;330;12;125;18;;Enabled=False
+LABEL;lblPernr;;12;40;110;14;Personalnummer;
+TEXTBOX;txtPernr;;125;38;150;18;;MaxLength=20
+CHECKBOX;chkCats;;290;38;170;20;Bucht in CATS;
+LABEL;lblNachname;;12;66;110;14;Nachname *;
+TEXTBOX;txtNachname;;125;64;330;18;;MaxLength=80
+LABEL;lblVorname;;12;90;110;14;Vorname *;
+TEXTBOX;txtVorname;;125;88;330;18;;MaxLength=80
+LABEL;lblOe;;12;114;110;14;Organisationseinheit;
+TEXTBOX;txtOe;;125;112;150;18;;MaxLength=40
+LABEL;lblKst;;290;114;60;14;Kostenstelle;
+TEXTBOX;txtKst;;355;112;100;18;;MaxLength=20
+LABEL;lblLieferant;;12;138;110;14;Lieferant;
+COMBOBOX;cboLieferant;;125;136;330;18;;Style=0
+LABEL;lblEintritt;;12;162;110;14;Eintritt;
+TEXTBOX;txtEintritt;;125;160;90;18;;
+LABEL;lblAustritt;;230;162;50;14;Austritt;
+TEXTBOX;txtAustritt;;285;160;90;18;;
+LABEL;lblDatumHinweis;;125;180;330;14;Datum als TT.MM.JJJJ, „heute“ oder +/- Tage (z. B. +30);FontSize=8
+LABEL;lblStatus;;12;202;110;14;Status *;
+COMBOBOX;cboStatus;;125;200;150;18;;Style=2
+LABEL;lblBemerkung;;12;228;110;14;Bemerkung;
+TEXTBOX;txtBemerkung;;125;226;330;60;;MultiLine=True|WordWrap=True|EnterKeyBehavior=True|MaxLength=500
+LABEL;lblPernrHinweis;;125;292;330;28;;WordWrap=True|FontSize=8
+LABEL;lblInfo;;12;356;270;40;;WordWrap=True
+COMMANDBUTTON;cmdSave;;290;360;80;24;Speichern;
+COMMANDBUTTON;cmdCancel;;377;360;80;24;Abbrechen;Cancel=True

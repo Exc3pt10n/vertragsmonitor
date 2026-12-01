@@ -15,6 +15,7 @@ Private Const BTN_PREFIX As String = "btn"
 
 Public Sub Btn_ProjektNeu()
     On Error GoTo EH
+    If Not modSecurity.RequireEdit() Then Exit Sub
     OpenProjekt ""
     Exit Sub
 EH:
@@ -36,6 +37,64 @@ EH:
     modErr.Handle "modUI", "Btn_ProjektBearbeiten"
 End Sub
 
+Public Sub Btn_MitarbeiterNeu()
+    On Error GoTo EH
+    If Not modSecurity.RequireEdit() Then Exit Sub
+    OpenMitarbeiter ""
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_MitarbeiterNeu"
+End Sub
+
+Public Sub Btn_MitarbeiterBearbeiten()
+    Dim items As Variant, id As String
+    On Error GoTo EH
+    items = modMitarbeiter.ListMitarbeiter(True)
+    If IsEmpty(items) Then
+        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LBL_MITARBEITER")), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    id = PickFromList(modText.T("FRM_AUSWAHL_MITARBEITER"), items, "65 pt;160 pt;70 pt;55 pt;70 pt")
+    If Len(id) > 0 Then OpenMitarbeiter id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_MitarbeiterBearbeiten"
+End Sub
+
+Public Sub Btn_Suche()
+    Dim f As frmSuche
+    On Error GoTo EH
+    Set f = New frmSuche
+    f.OpenSearch
+    Unload f
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Suche"
+End Sub
+
+Public Sub Btn_ListeMitarbeiter()
+    On Error GoTo EH
+    GotoSheet modListen.SHEET_L_MA
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeMitarbeiter"
+End Sub
+
+Public Sub Btn_ListeProjekte()
+    On Error GoTo EH
+    GotoSheet modListen.SHEET_L_PROJEKT
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeProjekte"
+End Sub
+
+Private Sub GotoSheet(ByVal sheetName As String)
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets(sheetName)
+    If ws.Visible <> xlSheetVisible Then ws.Visible = xlSheetVisible
+    Application.Goto ws.Range("A1"), True
+End Sub
+
 Public Sub Btn_Tests()
     On Error GoTo EH
     Application.Run "'" & ThisWorkbook.Name & "'!modTestRunner.Test_RunAll"
@@ -44,11 +103,24 @@ EH:
     modErr.Handle "modUI", "Btn_Tests"
 End Sub
 
-Private Sub OpenProjekt(ByVal projektId As String)
-    Dim f As frmProjekt
+' Oeffnet die Projektmaske (leere ID = neu); ohne Schreibrecht nur zur Ansicht.
+Public Sub OpenProjekt(ByVal projektId As String)
+    Dim f As frmProjekt, saved As Boolean
     Set f = New frmProjekt
-    f.OpenFor projektId
+    f.OpenFor projektId, Not modSecurity.CanEdit()
+    saved = f.Saved
     Unload f
+    If saved Then modListen.RefreshProjekte
+End Sub
+
+' Oeffnet die Mitarbeitermaske (leere ID = neu); ohne Schreibrecht nur zur Ansicht.
+Public Sub OpenMitarbeiter(ByVal maId As String)
+    Dim f As frmMitarbeiter, saved As Boolean
+    Set f = New frmMitarbeiter
+    f.OpenFor maId, Not modSecurity.CanEdit()
+    saved = f.Saved
+    Unload f
+    If saved Then modListen.RefreshMitarbeiter
 End Sub
 
 '------------------------------------------------------------------------------
@@ -103,6 +175,34 @@ Public Function FormatUserNumber(ByVal v As Variant, Optional ByVal decimals As 
     End If
 End Function
 
+' Datum aus einer Benutzereingabe: TT.MM.JJJJ (auch T.M.JJ), "heute", +N / -N Tage ab heute.
+' Leere Eingabe -> Empty und ok = True; ungueltige Eingabe -> ok = False.
+Public Function ParseUserDate(ByVal text As String, ByRef ok As Boolean) As Variant
+    Dim s As String, d As Date
+    ok = True
+    s = LCase$(Trim$(text))
+    If Len(s) = 0 Then
+        ParseUserDate = Empty
+    ElseIf s = "heute" Or s = "h" Then
+        ParseUserDate = Date
+    ElseIf (Left$(s, 1) = "+" Or Left$(s, 1) = "-") And IsAllDigits(Mid$(s, 2)) Then
+        ParseUserDate = Date + CLng(Mid$(s, 2)) * IIf(Left$(s, 1) = "-", -1, 1)
+    ElseIf modParse.TryParseDate(s, "", d) Then
+        ParseUserDate = d
+    Else
+        ok = False
+    End If
+End Function
+
+Private Function IsAllDigits(ByVal s As String) As Boolean
+    Dim i As Long
+    If Len(s) = 0 Or Len(s) > 5 Then Exit Function
+    For i = 1 To Len(s)
+        If Not Mid$(s, i, 1) Like "#" Then Exit Function
+    Next i
+    IsAllDigits = True
+End Function
+
 Public Function FormatUserDate(ByVal v As Variant) As String
     If IsDate(v) And Not IsEmpty(v) Then FormatUserDate = Format$(v, "dd.mm.yyyy")
 End Function
@@ -113,18 +213,35 @@ End Function
 
 ' Legt die Schaltflaechen auf der Startseite neu an (Blatt muss ungeschuetzt sein).
 Public Sub BuildStartButtons(ByVal ws As Worksheet)
-    Dim i As Long
+    Dim i As Long, x0 As Double, x1 As Double, x2 As Double
     For i = ws.Shapes.Count To 1 Step -1
         If Left$(ws.Shapes(i).Name, Len(BTN_PREFIX)) = BTN_PREFIX Then ws.Shapes(i).Delete
     Next i
+    x0 = 2
+    x1 = 192
+    x2 = 382
 
+    ws.Range("A7").Value = modText.T("START_BENUTZER", modApp.CurrentUser(), _
+                                     modSecurity.RoleText(modSecurity.CurrentRole()))
     SectionLabel ws, "A10", modText.T("START_BEREICH_STAMMDATEN")
-    AddButton ws, "btnProjektNeu", modText.T("BTN_PROJEKT_NEU"), "modUI.Btn_ProjektNeu", ws.Range("A11")
+    AddButton ws, "btnProjektNeu", modText.T("BTN_PROJEKT_NEU"), "modUI.Btn_ProjektNeu", x0, ws.Range("A11").Top
     AddButton ws, "btnProjektBearbeiten", modText.T("BTN_PROJEKT_BEARBEITEN"), "modUI.Btn_ProjektBearbeiten", _
-              ws.Range("C11")
+              x1, ws.Range("A11").Top
+    AddButton ws, "btnMitarbeiterNeu", modText.T("BTN_MITARBEITER_NEU"), "modUI.Btn_MitarbeiterNeu", _
+              x0, ws.Range("A14").Top
+    AddButton ws, "btnMitarbeiterBearbeiten", modText.T("BTN_MITARBEITER_BEARBEITEN"), _
+              "modUI.Btn_MitarbeiterBearbeiten", x1, ws.Range("A14").Top
+
+    SectionLabel ws, "A18", modText.T("START_BEREICH_SUCHE")
+    AddButton ws, "btnSuche", modText.T("BTN_SUCHE"), "modUI.Btn_Suche", x0, ws.Range("A19").Top
+    AddButton ws, "btnListeMitarbeiter", modText.T("BTN_LISTE_MITARBEITER"), "modUI.Btn_ListeMitarbeiter", _
+              x1, ws.Range("A19").Top
+    AddButton ws, "btnListeProjekte", modText.T("BTN_LISTE_PROJEKTE"), "modUI.Btn_ListeProjekte", _
+              x2, ws.Range("A19").Top
+
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A15", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", ws.Range("A16")
+        SectionLabel ws, "A23", modText.T("START_BEREICH_ENTWICKLUNG")
+        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A24").Top
     End If
 End Sub
 
@@ -137,9 +254,9 @@ Private Sub SectionLabel(ByVal ws As Worksheet, ByVal addr As String, ByVal capt
 End Sub
 
 Private Sub AddButton(ByVal ws As Worksheet, ByVal nm As String, ByVal caption As String, _
-                      ByVal macroName As String, ByVal anchor As Range)
+                      ByVal macroName As String, ByVal x As Double, ByVal y As Double)
     Dim shp As Shape
-    Set shp = ws.Shapes.AddShape(5, anchor.Left, anchor.Top + 2, 170, 30)   ' msoShapeRoundedRectangle
+    Set shp = ws.Shapes.AddShape(5, x, y + 2, 180, 30)   ' msoShapeRoundedRectangle
     shp.Name = nm
     shp.OnAction = macroName   ' ohne Dateinamen: bleibt nach Umbenennen/Kopieren gueltig
     shp.Placement = xlFreeFloating

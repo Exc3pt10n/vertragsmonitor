@@ -69,3 +69,57 @@ BTN_PROJEKT_BEARBEITEN;Projekt bearbeiten
 BTN_TESTS;Tests ausführen
 START_BEREICH_STAMMDATEN;Stammdaten
 START_BEREICH_ENTWICKLUNG;Entwicklung
+LBL_MITARBEITER;Mitarbeiter
+LBL_NACHNAME;Nachname
+LBL_VORNAME;Vorname
+LBL_PERNR;Personalnummer
+LBL_MA_ART;Mitarbeiterart
+LBL_EINTRITT;Eintritt
+LBL_AUSTRITT;Austritt
+LBL_LIEFERANT;Lieferant
+VAL_PERNR_CATS;Für CATS-relevante Mitarbeiter ist die Personalnummer Pflicht (sie verbindet die CATS-Buchungen mit der Person).
+VAL_PERNR_DOPPELT;Die Personalnummer „{0}“ ist bereits {1} zugeordnet.
+VAL_AUSTRITT_VOR_EINTRITT;Der Austritt liegt vor dem Eintritt.
+VAL_AUSGESCHIEDEN_OHNE_AUSTRITT;Für den Status AUSGESCHIEDEN bitte ein Austrittsdatum angeben.
+VAL_LIEFERANT_INTERN;Interne Mitarbeiter haben keinen Lieferanten.
+WARN_NAME_DOPPELT;Es gibt bereits {0} mit diesem Namen:{n}{1}{n}{n}Trotzdem speichern?
+FRM_MITARBEITER_NEU;Mitarbeiter anlegen
+FRM_MITARBEITER_BEARBEITEN;Mitarbeiter bearbeiten: {0}
+FRM_AUSWAHL_MITARBEITER;Mitarbeiter auswählen
+INFO_ID_NEU;(wird beim Speichern vergeben)
+INFO_PERNR_GESPERRT;Die Personalnummer ist gesetzt und kann nur über einen SAP-Import geändert werden.
+SUCHE_TYP_MA;Mitarbeiter
+SUCHE_TYP_PROJEKT;Projekt
+SUCHE_ANZAHL;{0} Treffer
+SUCHE_MIN_ZEICHEN;Bitte mindestens 2 Zeichen eingeben.
+LISTE_MITARBEITER;Mitarbeiter
+LISTE_PROJEKTE;Projekte
+LISTE_HINWEIS;Nur Ansicht – Stand {0}. Filtern und Sortieren über die Spaltenköpfe. Doppelklick auf eine Zeile öffnet die Maske.
+SP_ID;ID
+SP_PERNR;Personalnr.
+SP_NAME;Name
+SP_VORNAME;Vorname
+SP_ART;Art
+SP_OE;OE
+SP_KST;Kostenstelle
+SP_LIEFERANT;Lieferant
+SP_EINTRITT;Eintritt
+SP_AUSTRITT;Austritt
+SP_STATUS;Status
+SP_CATS;CATS
+SP_PROJEKTNAME;Projektname
+SP_VERANTWORTLICH;Verantwortlich
+SP_BUDGET;Budget EUR
+SP_KONTIERUNGEN;Kontierungen
+BTN_MITARBEITER_NEU;Mitarbeiter anlegen
+BTN_MITARBEITER_BEARBEITEN;Mitarbeiter bearbeiten
+BTN_SUCHE;Suchen
+BTN_LISTE_MITARBEITER;Liste Mitarbeiter
+BTN_LISTE_PROJEKTE;Liste Projekte
+START_BEREICH_SUCHE;Suchen und Listen
+START_BENUTZER;Angemeldet als {0} (Rolle {1})
+ROLLE_ADMIN;Administration
+ROLLE_PFLEGE;Pflege
+ROLLE_LESER;Lesen
+MSG_KEINE_BERECHTIGUNG;Für diese Funktion fehlt die Berechtigung (Ihre Rolle: {0}).
+INFO_NUR_LESEN;Nur Ansicht – Ihre Rolle erlaubt keine Änderungen.

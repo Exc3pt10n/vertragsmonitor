@@ -26,6 +26,23 @@ Public Sub RunTests()
     AssertEqual 40, fp.Controls("txtId").MaxLength, "MaxLength"
     AssertEqual "Hinzuf" & ChrW$(&HFC) & "gen", fp.Controls("cmdKontAdd").Caption, "Umlaut in Beschriftung"
     Unload fp
+
+    Dim fm As frmMitarbeiter, fs As frmSuche
+    CaseName "frmMitarbeiter erzeugt"
+    Set fm = New frmMitarbeiter
+    AssertTrue HasControl(fm, "optIntern") And HasControl(fm, "optExtern"), "Optionsfelder"
+    AssertTrue HasControl(fm, "chkCats"), "Kontrollkaestchen"
+    AssertTrue fm.Controls("txtBemerkung").MultiLine, "mehrzeilige Bemerkung"
+    AssertTrue Not fm.Controls("txtId").Enabled, "ID nicht editierbar"
+    Unload fm
+
+    CaseName "frmSuche erzeugt"
+    Set fs = New frmSuche
+    AssertEqual 5, fs.Controls("lstErgebnis").ColumnCount, "5 Spalten (Typcode verborgen)"
+    AssertTrue fs.Controls("chkMitarbeiter").Value, "Mitarbeiter vorausgewaehlt"
+    AssertTrue Not fs.Controls("chkInaktive").Value, "inaktive nicht vorausgewaehlt"
+    AssertTrue fs.Controls("cmdSuchen").Default, "Enter startet die Suche"
+    Unload fs
 End Sub
 
 Private Function HasControl(ByVal frm As Object, ByVal nm As String) As Boolean
