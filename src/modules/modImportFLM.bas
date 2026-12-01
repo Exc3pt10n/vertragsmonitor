@@ -149,16 +149,16 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
 
     ' 1. Zeilen nach Lieferant, Person und Bestellposition sammeln
     For Each rec In records
-        pk = modParse.NormKey(rec(COL_PERNR))
-        vk = VertragKey(rec(COL_SAP_EBELN), rec(COL_SAP_EBELP))
-        lid = CStr(rec(COL_LIEFERANT_ID))
+        pk = modParse.NormKey(rec.Item(COL_PERNR))
+        vk = VertragKey(rec.Item(COL_SAP_EBELN), rec.Item(COL_SAP_EBELP))
+        lid = CStr(rec.Item(COL_LIEFERANT_ID))
         If Len(lid) > 0 Then
             If Not lief.Exists(lid) Then lief.Add lid, ""
-            If Len(lief(lid)) = 0 And Len(CStr(rec("LIEFERANT_NAME"))) > 0 Then lief(lid) = CStr(rec("LIEFERANT_NAME"))
+            If Len(lief(lid)) = 0 And Len(CStr(rec.Item("LIEFERANT_NAME"))) > 0 Then lief(lid) = CStr(rec.Item("LIEFERANT_NAME"))
         End If
         If Not ma.Exists(pk) Then
             Set m = modMaint.NewRecord()
-            m(COL_PERNR) = CStr(rec(COL_PERNR))
+            m(COL_PERNR) = CStr(rec.Item(COL_PERNR))
             m(COL_STATUS) = "AKTIV"
             ma.Add pk, m
             maOrder.Add pk
@@ -166,10 +166,10 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
         Set m = ma(pk)
         For Each f In Array(COL_NACHNAME, COL_VORNAME, COL_OE, COL_KOSTENSTELLE, COL_LIEFERANT_ID)
             If Not m.Exists(f) Then
-                If Len(CStr(rec(f))) > 0 Then m(f) = CStr(rec(f))
+                If Len(CStr(rec.Item(f))) > 0 Then m(f) = CStr(rec.Item(f))
             End If
         Next f
-        If Len(CStr(rec("PERS_SPERRKZ"))) > 0 Or Len(CStr(rec("PERS_LOESCHKZ"))) > 0 Then m(COL_STATUS) = "INAKTIV"
+        If Len(CStr(rec.Item("PERS_SPERRKZ"))) > 0 Or Len(CStr(rec.Item("PERS_LOESCHKZ"))) > 0 Then m(COL_STATUS) = "INAKTIV"
         If Not vRows.Exists(vk) Then
             vRows.Add vk, New Collection
             vOrder.Add vk
@@ -180,8 +180,8 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
     ' 2. Lieferanten
     For Each k In lief.Keys
         Set rec = modMaint.NewRecord()
-        rec(COL_LIEFERANT_ID) = CStr(k)
-        If Len(CStr(lief(k))) > 0 Then rec(COL_NAME) = CStr(lief(k))
+        rec.Item(COL_LIEFERANT_ID) = CStr(k)
+        If Len(CStr(lief(k))) > 0 Then rec.Item(COL_NAME) = CStr(lief(k))
         AddCompared plan.Lieferanten, CStr(k), rec, state("LIEF"), modParse.NormKey(k), Array(COL_NAME), _
                     Array(COL_LIEFERANT_ID)
     Next k
@@ -218,7 +218,7 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
     Dim kd As Object, z As Object, pk As String, ab As Variant, bis As Variant, existing As Object, vid As String
     Dim kondInfo As Variant, maId As String, zk As String, f As Variant
 
-    unitText = UCase$(Trim$(CStr(rows(1)("MENGENEINHEIT"))))
+    unitText = UCase$(Trim$(CStr(rows(1).Item("MENGENEINHEIT"))))
     Select Case unitText
         Case "", "STD", "H", "STUNDE", "STUNDEN"
             isHours = True
@@ -240,26 +240,26 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
     For Each r In rows
         For Each f In Array(COL_BEZEICHNUNG, COL_LIEFERANT_ID, COL_KONTIERUNG)
             If Not v.Exists(f) Then
-                If Len(CStr(r(f))) > 0 Then v(f) = CStr(r(f))
+                If Len(CStr(r.Item(f))) > 0 Then v(f) = CStr(r.Item(f))
             End If
         Next f
-        If IsEmpty(price) And modMaint.IsNumberValue(r("PREIS")) Then price = r("PREIS")
-        If VarType(r(COL_START)) = vbDate Then
+        If IsEmpty(price) And modMaint.IsNumberValue(r.Item("PREIS")) Then price = r.Item("PREIS")
+        If VarType(r.Item(COL_START)) = vbDate Then
             If IsEmpty(startD) Then
-                startD = r(COL_START)
-            ElseIf r(COL_START) < startD Then
-                startD = r(COL_START)
+                startD = r.Item(COL_START)
+            ElseIf r.Item(COL_START) < startD Then
+                startD = r.Item(COL_START)
             End If
         End If
-        If VarType(r(COL_ENDE)) = vbDate Then
+        If VarType(r.Item(COL_ENDE)) = vbDate Then
             If IsEmpty(endD) Then
-                endD = r(COL_ENDE)
-            ElseIf r(COL_ENDE) > endD Then
-                endD = r(COL_ENDE)
+                endD = r.Item(COL_ENDE)
+            ElseIf r.Item(COL_ENDE) > endD Then
+                endD = r.Item(COL_ENDE)
             End If
         End If
         q = 0
-        If modMaint.IsNumberValue(r("MENGE")) Then q = r("MENGE")
+        If modMaint.IsNumberValue(r.Item("MENGE")) Then q = r.Item("MENGE")
         If IsEmpty(firstQty) Then
             firstQty = q
         ElseIf q <> firstQty Then
@@ -276,8 +276,8 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
             modText.T("IMP_HINWEIS_MENGE_GLEICH", vk, CStr(rows.Count), modUI.FormatUserNumber(firstQty))
     End If
 
-    v(COL_SAP_EBELN) = CStr(rows(1)(COL_SAP_EBELN))
-    v(COL_SAP_EBELP) = CStr(rows(1)(COL_SAP_EBELP))
+    v(COL_SAP_EBELN) = CStr(rows(1).Item(COL_SAP_EBELN))
+    v(COL_SAP_EBELP) = CStr(rows(1).Item(COL_SAP_EBELP))
     If Not IsEmpty(startD) Then v(COL_START) = startD
     If Not IsEmpty(endD) Then v(COL_ENDE) = endD
     If isHours Then
@@ -331,18 +331,18 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
 
     ' Zuordnungen je Zeile (Person + Vertrag + Gueltig ab)
     For Each r In rows
-        pk = modParse.NormKey(r(COL_PERNR))
-        ab = r(COL_GUELTIG_AB)
+        pk = modParse.NormKey(r.Item(COL_PERNR))
+        ab = r.Item(COL_GUELTIG_AB)
         If VarType(ab) <> vbDate Then ab = startD
-        bis = r(COL_GUELTIG_BIS)
+        bis = r.Item(COL_GUELTIG_BIS)
         If VarType(bis) <> vbDate Then bis = endD
         Set z = modMaint.NewRecord()
         z("PERSON_KEY") = pk
         z("VERTRAG_KEY") = vk
         z(COL_GUELTIG_AB) = ab
         If VarType(bis) = vbDate Then z(COL_GUELTIG_BIS) = bis
-        If mengeJePerson And modMaint.IsNumberValue(r("MENGE")) Then
-            If isHours Then z(COL_KONTINGENT_PT) = r("MENGE") / stdJePT Else z(COL_KONTINGENT_PT) = r("MENGE")
+        If mengeJePerson And modMaint.IsNumberValue(r.Item("MENGE")) Then
+            If isHours Then z(COL_KONTINGENT_PT) = r.Item("MENGE") / stdJePT Else z(COL_KONTINGENT_PT) = r.Item("MENGE")
         End If
         zk = pk & "|" & vk & "|" & IsoDate(ab)
         If IsEmpty(plan.Find("ZUORDNUNG", zk)) Then

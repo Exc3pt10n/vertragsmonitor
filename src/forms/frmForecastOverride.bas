@@ -30,8 +30,8 @@ Public Sub OpenFor(ByVal vertragId As String, Optional ByVal readOnly As Boolean
                         modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_VERTRAG"), vertragId)
     End If
     Me.Caption = modText.T("FRM_FC_OVERRIDE")
-    lblVertrag.Caption = modText.T("FO_VERTRAG", vertragId, CStr(mVertrag(COL_BEZEICHNUNG)), _
-                                   modUI.FormatUserDate(mVertrag(COL_START)), modUI.FormatUserDate(mVertrag(COL_ENDE)))
+    lblVertrag.Caption = modText.T("FO_VERTRAG", vertragId, CStr(mVertrag.Item(COL_BEZEICHNUNG)), _
+                                   modUI.FormatUserDate(mVertrag.Item(COL_START)), modUI.FormatUserDate(mVertrag.Item(COL_ENDE)))
     ShowCurrent
 
     ReDim a(0 To 2, 0 To 1)
@@ -64,15 +64,15 @@ Private Sub ShowCurrent()
         lblAktuell.Caption = modText.T("FO_NICHT_BERECHNET")
         Exit Sub
     End If
-    If VarType(k(COL_REICHWEITE_DATUM)) = vbDate Then
-        reich = modUI.FormatUserDate(k(COL_REICHWEITE_DATUM))
+    If VarType(k.Item(COL_REICHWEITE_DATUM)) = vbDate Then
+        reich = modUI.FormatUserDate(k.Item(COL_REICHWEITE_DATUM))
     Else
         reich = modText.T("FO_REICHWEITE_ENDE")
     End If
-    lblAktuell.Caption = modText.T("FO_AKTUELL", modUI.FormatUserDate(k(COL_DATENSTAND)), _
-        modUI.FormatUserNumber(k(COL_FC_PT_ENDE)), modUI.FormatUserNumber(k(COL_FC_EUR_ENDE)), _
-        modUI.FormatUserNumber(k(COL_BUDGET_PT)), modUI.FormatUserNumber(k(COL_BUDGET_EUR)), _
-        modUI.FormatUserNumber(k(COL_RATE_FC), 4), CStr(k(COL_FC_METHODE)), reich)
+    lblAktuell.Caption = modText.T("FO_AKTUELL", modUI.FormatUserDate(k.Item(COL_DATENSTAND)), _
+        modUI.FormatUserNumber(k.Item(COL_FC_PT_ENDE)), modUI.FormatUserNumber(k.Item(COL_FC_EUR_ENDE)), _
+        modUI.FormatUserNumber(k.Item(COL_BUDGET_PT)), modUI.FormatUserNumber(k.Item(COL_BUDGET_EUR)), _
+        modUI.FormatUserNumber(k.Item(COL_RATE_FC), 4), CStr(k.Item(COL_FC_METHODE)), reich)
 End Sub
 
 Private Sub FillList()
@@ -127,25 +127,25 @@ Private Sub cmdVorschau_Click()
     Dim rec As Object, k As Object, reich As String
     On Error GoTo EH
     Set rec = BuildRecord()
-    If IsEmpty(rec(COL_WERT)) Then
+    If IsEmpty(rec.Item(COL_WERT)) Then
         lblVorschau.Caption = IIf(CurrentArt() = modFcOverride.ART_ENDE_EINSATZ, modText.T("FO_ERR_DATUM"), _
                                   modText.T("FO_ERR_ZAHL"))
         Exit Sub
     End If
     ' fuer die Vorschau gilt die Anpassung unabhaengig von "gueltig bis"
-    rec(COL_GUELTIG_BIS) = Empty
+    rec.Item(COL_GUELTIG_BIS) = Empty
     Set k = modCalc.PreviewOverride(mVertragId, rec)
     If k Is Nothing Then
         lblVorschau.Caption = modText.T("FO_NICHT_BERECHNET")
         Exit Sub
     End If
-    If VarType(k(COL_REICHWEITE_DATUM)) = vbDate Then
-        reich = modUI.FormatUserDate(k(COL_REICHWEITE_DATUM))
+    If VarType(k.Item(COL_REICHWEITE_DATUM)) = vbDate Then
+        reich = modUI.FormatUserDate(k.Item(COL_REICHWEITE_DATUM))
     Else
         reich = modText.T("FO_REICHWEITE_ENDE")
     End If
-    lblVorschau.Caption = modText.T("FO_VORSCHAU", modUI.FormatUserNumber(k(COL_FC_PT_ENDE)), _
-        modUI.FormatUserNumber(k(COL_FC_EUR_ENDE)), CStr(k(COL_FC_METHODE)), reich)
+    lblVorschau.Caption = modText.T("FO_VORSCHAU", modUI.FormatUserNumber(k.Item(COL_FC_PT_ENDE)), _
+        modUI.FormatUserNumber(k.Item(COL_FC_EUR_ENDE)), CStr(k.Item(COL_FC_METHODE)), reich)
     Exit Sub
 EH:
     modErr.Handle "frmForecastOverride", "cmdVorschau_Click"
@@ -162,7 +162,7 @@ Private Sub cmdSpeichern_Click()
         Exit Sub
     End If
     Me.Hide
-    mResult = modText.T("FO_GESPEICHERT", CStr(rec(COL_OVERRIDE_ID)), RunRecalc())
+    mResult = modText.T("FO_GESPEICHERT", CStr(rec.Item(COL_OVERRIDE_ID)), RunRecalc())
     Exit Sub
 EH:
     modErr.Handle "frmForecastOverride", "cmdSpeichern_Click"

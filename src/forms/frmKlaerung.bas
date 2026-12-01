@@ -108,10 +108,10 @@ End Sub
 
 Private Function VertragText(ByVal v As Object) As String
     Dim s As String
-    s = CStr(v(COL_BEZEICHNUNG))
-    If Len(CStr(v(COL_KONTIERUNG))) > 0 Then s = s & " | " & CStr(v(COL_KONTIERUNG))
-    If Len(CStr(v(COL_SAP_EBELN))) > 0 Then s = s & " | " & CStr(v(COL_SAP_EBELN)) & "/" & CStr(v(COL_SAP_EBELP))
-    s = s & " | " & modUI.FormatUserDate(v(COL_START)) & " - " & modUI.FormatUserDate(v(COL_ENDE))
+    s = CStr(v.Item(COL_BEZEICHNUNG))
+    If Len(CStr(v.Item(COL_KONTIERUNG))) > 0 Then s = s & " | " & CStr(v.Item(COL_KONTIERUNG))
+    If Len(CStr(v.Item(COL_SAP_EBELN))) > 0 Then s = s & " | " & CStr(v.Item(COL_SAP_EBELN)) & "/" & CStr(v.Item(COL_SAP_EBELP))
+    s = s & " | " & modUI.FormatUserDate(v.Item(COL_START)) & " - " & modUI.FormatUserDate(v.Item(COL_ENDE))
     VertragText = s
 End Function
 
@@ -178,7 +178,7 @@ Private Sub cmdRegel_Click()
     End If
     ' Regel ist gespeichert: Formular schliessen, Neuzuordnung getrennt (Fehler dort -> Hinweis)
     Me.Hide
-    mResult = modText.T("KL_GESPEICHERT", CStr(rec(COL_OVERRIDE_ID)), RunNeuzuordnen())
+    mResult = modText.T("KL_GESPEICHERT", CStr(rec.Item(COL_OVERRIDE_ID)), RunNeuzuordnen())
     Exit Sub
 EH:
     modErr.Handle "frmKlaerung", "cmdRegel_Click"

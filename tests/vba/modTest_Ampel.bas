@@ -89,7 +89,7 @@ Private Sub TestVariant(ByVal variante As String, ByVal internPersonenbezug As B
                     Else
                         Set rec = bereich(schluessel)
                         If feld = "GRUENDE" Then feld = "_GRUENDE"
-                        If rec.Exists(feld) Then actual = rec(feld) Else actual = Empty
+                        If rec.Exists(feld) Then actual = rec.Item(feld) Else actual = Empty
                         If art = "VERTRAG" Or art = "MA" Or art = "PROJEKT" Then
                             If feld = COL_AMPEL And CStr(actual) = "" And wert = "" Then actual = Empty
                         End If

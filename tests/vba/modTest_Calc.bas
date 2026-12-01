@@ -114,7 +114,7 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
                 Else
                     Set rec = bereich(schluessel)
                     If rec.Exists(feld) Then
-                        CompareValue wert, rec(feld), art & " " & schluessel & " " & feld
+                        CompareValue wert, rec.Item(feld), art & " " & schluessel & " " & feld
                     Else
                         CompareValue wert, Empty, art & " " & schluessel & " " & feld
                     End If
@@ -177,14 +177,14 @@ Private Sub TestOverrideValidate()
     CaseName "Forecast-Anpassung Pruefung"
     heute = DateSerial(2026, 10, 15)
     Set v = modMaint.NewRecord()
-    v(COL_START) = DateSerial(2026, 1, 1)
-    v(COL_ENDE) = DateSerial(2026, 12, 31)
+    v.Item(COL_START) = DateSerial(2026, 1, 1)
+    v.Item(COL_ENDE) = DateSerial(2026, 12, 31)
     Set ex = New Collection
     Set o = modFcOverride.NewOverride("C1", "RATE", 0.5, DateSerial(2026, 12, 31), "bestehende Anpassung")
-    o(COL_OVERRIDE_ID) = "FO000001"
+    o.Item(COL_OVERRIDE_ID) = "FO000001"
     ex.Add o
     Set o = modFcOverride.NewOverride("C1", "END_PT", 120, DateSerial(2026, 9, 15), "abgelaufene Anpassung")
-    o(COL_OVERRIDE_ID) = "FO000002"
+    o.Item(COL_OVERRIDE_ID) = "FO000002"
     ex.Add o
     AssertEqual 0, Check("END_PT", 150, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "gueltig (alte END_PT abgelaufen)"
     AssertEqual 1, Check("RATE", 0.8, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "zweite aktive RATE"

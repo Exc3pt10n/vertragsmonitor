@@ -229,6 +229,31 @@ Public Function ToArray(Optional ByVal extraCols As Long = 0) As Variant
     ToArray = a
 End Function
 
+' Lebende Zeilen als clsRow (ein gemeinsamer Spaltenindex statt eines Dictionaries je Zeile).
+' Fuer Massenverarbeitung (Berechnung, Zuordnung); Zugriff ueber row.Item(COL_...).
+Public Function RowObjects() As Collection
+    Dim idx As Object, res As Collection, i As Long, j As Long, r As clsRow, vals() As Variant
+    EnsureLoaded
+    Set idx = CreateObject("Scripting.Dictionary")
+    idx.CompareMode = vbTextCompare
+    For j = 1 To mCols
+        If Not idx.Exists(mColNames(j)) Then idx.Add mColNames(j), j - 1
+    Next j
+    Set res = New Collection
+    For i = 1 To mRows
+        If Not mDeleted(i) Then
+            ReDim vals(0 To mCols - 1)
+            For j = 1 To mCols
+                vals(j - 1) = mData(i, j)
+            Next j
+            Set r = New clsRow
+            r.InitValues idx, vals
+            res.Add r
+        End If
+    Next i
+    Set RowObjects = res
+End Function
+
 ' Ersetzt den gesamten Speicherstand durch die ersten n Zeilen von data (Spalten 1..ColCount in
 ' Tabellenreihenfolge, weitere Spalten werden ignoriert). Geschrieben wird erst mit Flush.
 Public Sub ReplaceData(ByRef data As Variant, ByVal n As Long)

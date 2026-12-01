@@ -7,7 +7,7 @@ Attribute VB_Name = "modImport"
 '   2. Spaltenzuordnung laden    LoadMapping(Importtyp) aus tbl_ImportMapping
 '   3. Kopfzeile finden          FindHeaderRow (Titelzeilen darueber sind erlaubt)
 '   4. Spalten zuordnen          BuildColumnMap (Ueberschrift ohne Gross-/Kleinschreibung)
-'   5. Zeilen einlesen           ExtractRecords -> Datensaetze (Dictionary) + Meldungen
+'   5. Zeilen einlesen           ExtractRecords -> Datensaetze (clsRow) + Meldungen
 '   6. Historie schreiben        WriteHistory (tbl_Import, tbl_ImportFehler)
 '
 ' Mapping-Eintrag: Array(ZIELFELD, Alternativen() normalisiert, PFLICHT As Boolean, FORMAT)
@@ -160,13 +160,20 @@ End Function
 
 ' Liest die Datenzeilen unter der Kopfzeile. firstExcelRow = Excel-Zeile der ersten Arrayzeile.
 ' Zeilen mit fehlendem Pflichtfeld oder unlesbarem Wert werden nicht uebernommen (Meldung FEHLER).
-' Datensaetze enthalten zusaetzlich "_ROW" (Excel-Zeile).
+' Datensaetze sind clsRow (Zugriff ueber .Item) und enthalten zusaetzlich "_ROW" (Excel-Zeile).
 Public Function ExtractRecords(ByVal data As Variant, ByVal headerRow As Long, ByVal firstExcelRow As Long, _
                                ByVal colMap As Object, ByVal mapping As Collection, ByVal plan As clsImportPlan) As Collection
-    Dim res As Collection, r As Long, c As Long, m As Variant, rec As Object, bad As Boolean
+    Dim res As Collection, r As Long, c As Long, m As Variant, rec As clsRow, bad As Boolean, idx As Object, vals() As Variant
     Dim excelRow As Long, raw As Variant, v As Variant, ok As Boolean, blank As Boolean, feld As String
 
     Set res = New Collection
+    ' Feldindex einmal fuer alle Zeilen: zugeordnete Zielfelder + "_ROW" (Exists = Spalte vorhanden)
+    Set idx = CreateObject("Scripting.Dictionary")
+    idx.CompareMode = vbTextCompare
+    For Each m In mapping
+        If colMap.Exists(CStr(m(0))) And Not idx.Exists(CStr(m(0))) Then idx.Add CStr(m(0)), idx.Count
+    Next m
+    idx.Add "_ROW", idx.Count
     For r = headerRow + 1 To UBound(data, 1)
         blank = True
         For c = 1 To UBound(data, 2)
@@ -178,8 +185,8 @@ Public Function ExtractRecords(ByVal data As Variant, ByVal headerRow As Long, B
         If Not blank Then
             excelRow = firstExcelRow + r - 1
             plan.RowsRead = plan.RowsRead + 1
-            Set rec = modMaint.NewRecord()
-            rec("_ROW") = excelRow
+            ReDim vals(0 To idx.Count - 1)
+            vals(idx("_ROW")) = excelRow
             bad = False
             For Each m In mapping
                 feld = CStr(m(0))
@@ -193,11 +200,13 @@ Public Function ExtractRecords(ByVal data As Variant, ByVal headerRow As Long, B
                         plan.AddMessage excelRow, feld, "", "FEHLER", modText.T("IMP_PFLICHT_FEHLT", feld)
                         bad = True
                     Else
-                        rec(feld) = v
+                        vals(idx(feld)) = v
                     End If
                 End If
             Next m
             If Not bad Then
+                Set rec = New clsRow
+                rec.InitValues idx, vals
                 res.Add rec
                 plan.RowsOk = plan.RowsOk + 1
             End If

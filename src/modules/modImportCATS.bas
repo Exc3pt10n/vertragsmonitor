@@ -43,8 +43,8 @@ End Sub
 Public Function SuggestPeriod(ByVal records As Collection, ByRef von As Date, ByRef bis As Date) As Boolean
     Dim rec As Object, d As Date, found As Boolean, lo As Date, hi As Date
     For Each rec In records
-        If VarType(rec(COL_DATUM)) = vbDate Then
-            d = rec(COL_DATUM)
+        If VarType(rec.Item(COL_DATUM)) = vbDate Then
+            d = rec.Item(COL_DATUM)
             If Not found Then
                 lo = d
                 hi = d
@@ -86,13 +86,13 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
     Set kept = New Collection
     Set unknown = CreateObject("Scripting.Dictionary")
     For Each rec In records
-        If filt.Count > 0 And rec.Exists(COL_CATS_STATUS) And Not filt.Exists(CStr(rec(COL_CATS_STATUS))) Then
+        If filt.Count > 0 And rec.Exists(COL_CATS_STATUS) And Not filt.Exists(CStr(rec.Item(COL_CATS_STATUS))) Then
             gefiltert = gefiltert + 1
-        ElseIf rec(COL_DATUM) < von Or rec(COL_DATUM) > bis Then
+        ElseIf rec.Item(COL_DATUM) < von Or rec.Item(COL_DATUM) > bis Then
             ausserhalb = ausserhalb + 1
         Else
             unitText = ""
-            If rec.Exists("EINHEIT") Then unitText = UCase$(Trim$(CStr(rec("EINHEIT"))))
+            If rec.Exists("EINHEIT") Then unitText = UCase$(Trim$(CStr(rec.Item("EINHEIT"))))
             unitOk = True
             isDays = False
             Select Case unitText
@@ -101,24 +101,24 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
                 Case Else: unitOk = False
             End Select
             If Not unitOk Then
-                plan.AddMessage rec("_ROW"), "EINHEIT", unitText, "WARNUNG", modText.T("IMP_CATS_EINHEIT", unitText)
+                plan.AddMessage rec.Item("_ROW"), "EINHEIT", unitText, "WARNUNG", modText.T("IMP_CATS_EINHEIT", unitText)
             End If
-            h = rec(COL_STUNDEN)
+            h = rec.Item(COL_STUNDEN)
             If isDays Then h = h * stdDefault
             If Abs(h) > MAX_STD_JE_BUCHUNG Then
-                plan.AddMessage rec("_ROW"), COL_STUNDEN, modUI.FormatUserNumber(h), "WARNUNG", _
+                plan.AddMessage rec.Item("_ROW"), COL_STUNDEN, modUI.FormatUserNumber(h), "WARNUNG", _
                                 modText.T("IMP_CATS_STD_HOCH", modUI.FormatUserNumber(h))
             End If
-            d = rec(COL_DATUM)
+            d = rec.Item(COL_DATUM)
             If d > stichtag Then
-                plan.AddMessage rec("_ROW"), COL_DATUM, modUI.FormatUserDate(d), "WARNUNG", _
+                plan.AddMessage rec.Item("_ROW"), COL_DATUM, modUI.FormatUserDate(d), "WARNUNG", _
                                 modText.T("IMP_CATS_ZUKUNFT", modUI.FormatUserDate(d))
             End If
-            pk = modParse.NormKey(rec(COL_PERNR))
+            pk = modParse.NormKey(rec.Item(COL_PERNR))
             If Not st("MA").Exists(pk) And Not unknown.Exists(pk) Then
                 unknown(pk) = True
-                plan.AddMessage rec("_ROW"), COL_PERNR, CStr(rec(COL_PERNR)), "WARNUNG", _
-                                modText.T("IMP_CATS_PERNR_UNBEKANNT", CStr(rec(COL_PERNR)), TextOf(rec, COL_MA_NAME))
+                plan.AddMessage rec.Item("_ROW"), COL_PERNR, CStr(rec.Item(COL_PERNR)), "WARNUNG", _
+                                modText.T("IMP_CATS_PERNR_UNBEKANNT", CStr(rec.Item(COL_PERNR)), TextOf(rec, COL_MA_NAME))
             End If
             kept.Add Array(rec, h)
         End If
@@ -158,8 +158,8 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
     For Each x In kept
         Set rec = x(0)
         n = n + 1
-        data(n, ci(COL_PERNR)) = CStr(rec(COL_PERNR))
-        data(n, cD) = rec(COL_DATUM)
+        data(n, ci(COL_PERNR)) = CStr(rec.Item(COL_PERNR))
+        data(n, cD) = rec.Item(COL_DATUM)
         data(n, ci(COL_STUNDEN)) = x(1)
         data(n, ci(COL_KONTIERUNG)) = TextOf(rec, COL_KONTIERUNG)
         data(n, ci(COL_SAP_EBELN)) = TextOf(rec, COL_SAP_EBELN)
@@ -168,7 +168,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
         data(n, ci(COL_CATS_STATUS)) = TextOf(rec, COL_CATS_STATUS)
         data(n, ci(COL_CATS_KEY)) = TextOf(rec, COL_CATS_KEY)
         If ci.Exists(COL_MA_NAME) Then data(n, ci(COL_MA_NAME)) = TextOf(rec, COL_MA_NAME)
-        data(n, cSrc) = rec("_ROW")
+        data(n, cSrc) = rec.Item("_ROW")
     Next x
 
     ' 3. Zuordnung und Bewertung ueber den gesamten Bestand
@@ -228,7 +228,7 @@ Private Function InPeriod(ByVal v As Variant, ByVal von As Date, ByVal bis As Da
 End Function
 
 Private Function TextOf(ByVal rec As Object, ByVal feld As String) As String
-    If rec.Exists(feld) Then TextOf = CStr(rec(feld))
+    If rec.Exists(feld) Then TextOf = CStr(rec.Item(feld))
 End Function
 
 Public Function PeriodText(ByVal per As Long) As String

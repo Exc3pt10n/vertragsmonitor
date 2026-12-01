@@ -29,16 +29,13 @@ Public Function LoadState() As Object
                                modConfig.GetNum("STD_JE_PT_DEFAULT", 8))
 End Function
 
+' Tabellenzeilen als clsRow (kein Dictionary je Zeile)
 Private Function RecordsOf(ByVal tableName As String) As Collection
-    Dim tb As clsTable, r As Long, res As Collection
-    Set res = New Collection
+    Dim tb As clsTable
     Set tb = New clsTable
     tb.Init tableName
     tb.Load
-    For r = 1 To tb.RowCount
-        res.Add modMaint.RecordFromRow(tb, r)
-    Next r
-    Set RecordsOf = res
+    Set RecordsOf = tb.RowObjects()
 End Function
 
 ' Baut die Nachschlagetabellen aus Datensaetzen (Dictionary Spalte -> Wert).
@@ -62,19 +59,19 @@ Public Function BuildState(ByVal ma As Collection, ByVal vertrag As Collection, 
 
     Set d = st("MA")
     For Each rec In ma
-        k = modParse.NormKey(rec(COL_PERNR))
-        If Len(k) > 0 And Not d.Exists(k) Then d.Add k, CStr(rec(COL_MA_ID))
+        k = modParse.NormKey(rec.Item(COL_PERNR))
+        If Len(k) > 0 And Not d.Exists(k) Then d.Add k, CStr(rec.Item(COL_MA_ID))
     Next rec
 
     Set d = st("V")
     For Each rec In vertrag
-        If UCase$(CStr(rec(COL_STATUS))) <> "STORNIERT" And Not IsFalse(rec, COL_AKTIV) Then
-            vid = CStr(rec(COL_VERTRAG_ID))
+        If UCase$(CStr(rec.Item(COL_STATUS))) <> "STORNIERT" And Not IsFalse(rec, COL_AKTIV) Then
+            vid = CStr(rec.Item(COL_VERTRAG_ID))
             If Len(vid) > 0 And Not d.Exists(vid) Then
                 Set d(vid) = rec
-                e = modParse.NormKey(rec(COL_SAP_EBELN))
+                e = modParse.NormKey(rec.Item(COL_SAP_EBELN))
                 If Len(e) > 0 Then
-                    AddTo st("EB"), e & "/" & modParse.NormKey(rec(COL_SAP_EBELP)), vid
+                    AddTo st("EB"), e & "/" & modParse.NormKey(rec.Item(COL_SAP_EBELP)), vid
                     AddTo st("EB0"), e, vid
                 End If
             End If
@@ -82,30 +79,30 @@ Public Function BuildState(ByVal ma As Collection, ByVal vertrag As Collection, 
     Next rec
 
     For Each rec In zuordnung
-        vid = CStr(rec(COL_VERTRAG_ID))
+        vid = CStr(rec.Item(COL_VERTRAG_ID))
         If Not IsFalse(rec, COL_AKTIV) And st("V").Exists(vid) Then
-            AddTo st("ZU"), CStr(rec(COL_MA_ID)), Array(vid, DateOrEmpty(rec(COL_GUELTIG_AB)), DateOrEmpty(rec(COL_GUELTIG_BIS)))
+            AddTo st("ZU"), CStr(rec.Item(COL_MA_ID)), Array(vid, DateOrEmpty(rec.Item(COL_GUELTIG_AB)), DateOrEmpty(rec.Item(COL_GUELTIG_BIS)))
         End If
     Next rec
 
     For Each rec In kondition
-        If modMaint.IsNumberValue(rec(COL_TAGESSATZ)) Then
-            AddTo st("KOND"), CStr(rec(COL_VERTRAG_ID)), _
-                  Array(DateOrEmpty(rec(COL_GUELTIG_AB)), DateOrEmpty(rec(COL_GUELTIG_BIS)), CDbl(rec(COL_TAGESSATZ)))
+        If modMaint.IsNumberValue(rec.Item(COL_TAGESSATZ)) Then
+            AddTo st("KOND"), CStr(rec.Item(COL_VERTRAG_ID)), _
+                  Array(DateOrEmpty(rec.Item(COL_GUELTIG_AB)), DateOrEmpty(rec.Item(COL_GUELTIG_BIS)), CDbl(rec.Item(COL_TAGESSATZ)))
         End If
     Next rec
 
     For Each rec In kontierung
         prio = modProjekt.PRIO_DEFAULT
-        If modMaint.IsNumberValue(rec(COL_PRIORITAET)) Then prio = rec(COL_PRIORITAET)
-        st("MUSTER").Add Array(CStr(rec(COL_KONTIERUNG)), CStr(rec(COL_PROJEKT_ID)), prio)
+        If modMaint.IsNumberValue(rec.Item(COL_PRIORITAET)) Then prio = rec.Item(COL_PRIORITAET)
+        st("MUSTER").Add Array(CStr(rec.Item(COL_KONTIERUNG)), CStr(rec.Item(COL_PROJEKT_ID)), prio)
     Next rec
 
     For Each rec In override
-        k = modParse.NormKey(rec(COL_PERNR))
+        k = modParse.NormKey(rec.Item(COL_PERNR))
         If Len(k) > 0 Then
-            AddTo st("OV"), k, Array(Trim$(CStr(rec(COL_KONTIERUNG))), DateOrEmpty(rec(COL_GUELTIG_AB)), _
-                                     DateOrEmpty(rec(COL_GUELTIG_BIS)), CStr(rec(COL_VERTRAG_ID)))
+            AddTo st("OV"), k, Array(Trim$(CStr(rec.Item(COL_KONTIERUNG))), DateOrEmpty(rec.Item(COL_GUELTIG_AB)), _
+                                     DateOrEmpty(rec.Item(COL_GUELTIG_BIS)), CStr(rec.Item(COL_VERTRAG_ID)))
         End If
     Next rec
 
@@ -176,20 +173,20 @@ Public Sub Assign(ByRef data As Variant, ByVal n As Long, ByVal ci As Object, By
     Dim cD As Long, cMa As Long, cProj As Long, cV As Long, cR As Long, cJ As Long, cM As Long, d As Date
     Dim cName As Long
 
-    cD = ci(COL_DATUM)
-    cMa = ci(COL_MA_ID)
-    cProj = ci(COL_PROJEKT_ID)
-    cV = ci(COL_VERTRAG_ID)
-    cR = ci(COL_ZUORD_REGEL)
-    cJ = ci(COL_JAHR)
-    cM = ci(COL_MONAT)
-    If ci.Exists(COL_MA_NAME) Then cName = ci(COL_MA_NAME)
+    cD = ci.Item(COL_DATUM)
+    cMa = ci.Item(COL_MA_ID)
+    cProj = ci.Item(COL_PROJEKT_ID)
+    cV = ci.Item(COL_VERTRAG_ID)
+    cR = ci.Item(COL_ZUORD_REGEL)
+    cJ = ci.Item(COL_JAHR)
+    cM = ci.Item(COL_MONAT)
+    If ci.Exists(COL_MA_NAME) Then cName = ci.Item(COL_MA_NAME)
     Set pending = New Collection
 
     For i = 1 To n
         d = data(i, cD)
-        data(i, cProj) = ProjektFor(CStr(data(i, ci(COL_KONTIERUNG))), st)
-        data(i, cMa) = MaIdFor(data(i, ci(COL_PERNR)), st)
+        data(i, cProj) = ProjektFor(CStr(data(i, ci.Item(COL_KONTIERUNG))), st)
+        data(i, cMa) = MaIdFor(data(i, ci.Item(COL_PERNR)), st)
         ' Name aus CATS nur fuer unbekannte Personalnummern aufbewahren (Datensparsamkeit)
         If cName > 0 And Len(data(i, cMa)) > 0 Then data(i, cName) = Empty
         Set cands = Nothing
@@ -225,9 +222,9 @@ Private Sub Cascade(ByRef data As Variant, ByVal i As Long, ByVal ci As Object, 
     Dim e As String, p As String, c As Collection, maId As String, all As Collection, z As Variant
     Dim lvl As Collection, proj As String, v As Object, stufe As Variant
 
-    pk = modParse.NormKey(data(i, ci(COL_PERNR)))
-    d = data(i, ci(COL_DATUM))
-    kont = Trim$(CStr(data(i, ci(COL_KONTIERUNG))))
+    pk = modParse.NormKey(data(i, ci.Item(COL_PERNR)))
+    d = data(i, ci.Item(COL_DATUM))
+    kont = Trim$(CStr(data(i, ci.Item(COL_KONTIERUNG))))
 
     ' R0 manuelle Regel: mit Kontierung vor ohne, dann spaeteres Gueltig ab
     If st("OV").Exists(pk) Then
@@ -249,9 +246,9 @@ Private Sub Cascade(ByRef data As Variant, ByVal i As Long, ByVal ci As Object, 
     End If
 
     ' R1 Bestellbezug
-    e = modParse.NormKey(data(i, ci(COL_SAP_EBELN)))
+    e = modParse.NormKey(data(i, ci.Item(COL_SAP_EBELN)))
     If Len(e) > 0 Then
-        p = modParse.NormKey(data(i, ci(COL_SAP_EBELP)))
+        p = modParse.NormKey(data(i, ci.Item(COL_SAP_EBELP)))
         Set c = Nothing
         If Len(p) > 0 Then
             If st("EB").Exists(e & "/" & p) Then Set c = st("EB")(e & "/" & p)
@@ -268,7 +265,7 @@ Private Sub Cascade(ByRef data As Variant, ByVal i As Long, ByVal ci As Object, 
     End If
 
     vid = V_OFFEN
-    maId = CStr(data(i, ci(COL_MA_ID)))
+    maId = CStr(data(i, ci.Item(COL_MA_ID)))
     If Len(maId) = 0 Then
         regel = REGEL_OFFEN_PERNR
         Exit Sub
@@ -285,7 +282,7 @@ Private Sub Cascade(ByRef data As Variant, ByVal i As Long, ByVal ci As Object, 
     End If
 
     ' R2 gleiche Kontierung, R3 gleiches Projekt, R4 alle (optional)
-    proj = CStr(data(i, ci(COL_PROJEKT_ID)))
+    proj = CStr(data(i, ci.Item(COL_PROJEKT_ID)))
     For Each stufe In Array("R2", "R3", "R4")
         Set lvl = New Collection
         If stufe = "R4" Then
@@ -294,9 +291,9 @@ Private Sub Cascade(ByRef data As Variant, ByVal i As Long, ByVal ci As Object, 
             For Each z In all
                 Set v = st("V")(CStr(z))
                 If stufe = "R2" Then
-                    If Len(kont) > 0 And StrComp(Trim$(CStr(v(COL_KONTIERUNG))), kont, vbTextCompare) = 0 Then lvl.Add CStr(z)
+                    If Len(kont) > 0 And StrComp(Trim$(CStr(v.Item(COL_KONTIERUNG))), kont, vbTextCompare) = 0 Then lvl.Add CStr(z)
                 Else
-                    If Len(proj) > 0 And StrComp(Trim$(CStr(v(COL_PROJEKT_ID))), proj, vbTextCompare) = 0 Then lvl.Add CStr(z)
+                    If Len(proj) > 0 And StrComp(Trim$(CStr(v.Item(COL_PROJEKT_ID))), proj, vbTextCompare) = 0 Then lvl.Add CStr(z)
                 End If
             Next z
         End If
@@ -332,10 +329,10 @@ Private Sub ResolveR5(ByRef data As Variant, ByVal n As Long, ByVal ci As Object
 
     Set cons = NewDict()
     For i = 1 To n
-        regel = CStr(data(i, ci(COL_ZUORD_REGEL)))
-        vid = CStr(data(i, ci(COL_VERTRAG_ID)))
+        regel = CStr(data(i, ci.Item(COL_ZUORD_REGEL)))
+        vid = CStr(data(i, ci.Item(COL_VERTRAG_ID)))
         If Len(regel) = 2 And Left$(regel, 1) = "R" And regel <> "R5" And st("V").Exists(vid) Then
-            cons(vid) = cons(vid) + CDbl(data(i, ci(COL_PT)))
+            cons(vid) = cons(vid) + CDbl(data(i, ci.Item(COL_PT)))
         End If
     Next i
 
@@ -360,17 +357,17 @@ Private Sub ResolveR5(ByRef data As Variant, ByVal n As Long, ByVal ci As Object
         pick = order(1)
         For Each v In order
             budget = 0
-            If modMaint.IsNumberValue(st("V")(CStr(v))(COL_BUDGET_PT)) Then budget = st("V")(CStr(v))(COL_BUDGET_PT)
+            If modMaint.IsNumberValue(st("V")(CStr(v)).Item(COL_BUDGET_PT)) Then budget = st("V")(CStr(v)).Item(COL_BUDGET_PT)
             If budget > 0 And cons(CStr(v)) < budget Then
                 pick = CStr(v)
                 Exit For
             End If
         Next v
         i = p(1)
-        data(i, ci(COL_VERTRAG_ID)) = pick
-        data(i, ci(COL_ZUORD_REGEL)) = "R5"
+        data(i, ci.Item(COL_VERTRAG_ID)) = pick
+        data(i, ci.Item(COL_ZUORD_REGEL)) = "R5"
         ValueRow data, i, ci, st
-        cons(pick) = cons(pick) + CDbl(data(i, ci(COL_PT)))
+        cons(pick) = cons(pick) + CDbl(data(i, ci.Item(COL_PT)))
     Next k
 End Sub
 
@@ -425,8 +422,8 @@ End Function
 
 Private Function CandBefore(ByVal a As String, ByVal b As String, ByVal st As Object) As Boolean
     Dim ea As Variant, eb As Variant
-    ea = DateOrEmpty(st("V")(a)(COL_ENDE))
-    eb = DateOrEmpty(st("V")(b)(COL_ENDE))
+    ea = DateOrEmpty(st("V")(a).Item(COL_ENDE))
+    eb = DateOrEmpty(st("V")(b).Item(COL_ENDE))
     If IsEmpty(ea) And Not IsEmpty(eb) Then Exit Function
     If Not IsEmpty(ea) And IsEmpty(eb) Then
         CandBefore = True
@@ -453,16 +450,16 @@ End Function
 
 Private Sub ValueRow(ByRef data As Variant, ByVal i As Long, ByVal ci As Object, ByVal st As Object)
     Dim vid As String, h As Double, pt As Double, satz As Variant
-    vid = CStr(data(i, ci(COL_VERTRAG_ID)))
-    h = CDbl(data(i, ci(COL_STUNDEN)))
+    vid = CStr(data(i, ci.Item(COL_VERTRAG_ID)))
+    h = CDbl(data(i, ci.Item(COL_STUNDEN)))
     If st("V").Exists(vid) Then
         pt = h / StdJePT(vid, st)
-        data(i, ci(COL_PT)) = pt
-        satz = RateAt(vid, CDate(data(i, ci(COL_DATUM))), st)
-        If IsEmpty(satz) Then data(i, ci(COL_EUR)) = Empty Else data(i, ci(COL_EUR)) = pt * satz
+        data(i, ci.Item(COL_PT)) = pt
+        satz = RateAt(vid, CDate(data(i, ci.Item(COL_DATUM))), st)
+        If IsEmpty(satz) Then data(i, ci.Item(COL_EUR)) = Empty Else data(i, ci.Item(COL_EUR)) = pt * satz
     Else
-        data(i, ci(COL_PT)) = h / st("STD")
-        data(i, ci(COL_EUR)) = Empty
+        data(i, ci.Item(COL_PT)) = h / st("STD")
+        data(i, ci.Item(COL_EUR)) = Empty
     End If
 End Sub
 
@@ -470,7 +467,7 @@ Public Function StdJePT(ByVal vid As String, ByVal st As Object) As Double
     Dim v As Variant
     StdJePT = st("STD")
     If st("V").Exists(vid) Then
-        v = st("V")(vid)(COL_STD_JE_PT)
+        v = st("V")(vid).Item(COL_STD_JE_PT)
         If modMaint.IsNumberValue(v) Then
             If v > 0 Then StdJePT = v
         End If
@@ -512,13 +509,13 @@ Public Function Aggregate(ByRef data As Variant, ByVal n As Long, ByVal ci As Ob
     Dim cV As Long, cD As Long, cMa As Long, cProj As Long, cStd As Long, cPt As Long, cEur As Long, sv As Object
 
     ' Spaltenpositionen einmal ermitteln (je Zeile waeren es acht Dictionary-Zugriffe)
-    cV = ci(COL_VERTRAG_ID)
-    cD = ci(COL_DATUM)
-    cMa = ci(COL_MA_ID)
-    cProj = ci(COL_PROJEKT_ID)
-    cStd = ci(COL_STUNDEN)
-    cPt = ci(COL_PT)
-    cEur = ci(COL_EUR)
+    cV = ci.Item(COL_VERTRAG_ID)
+    cD = ci.Item(COL_DATUM)
+    cMa = ci.Item(COL_MA_ID)
+    cProj = ci.Item(COL_PROJEKT_ID)
+    cStd = ci.Item(COL_STUNDEN)
+    cPt = ci.Item(COL_PT)
+    cEur = ci.Item(COL_EUR)
     Set sv = st("V")
 
     Set res = NewDict()
@@ -529,7 +526,7 @@ Public Function Aggregate(ByRef data As Variant, ByVal n As Long, ByVal ci As Ob
             ma = CStr(data(i, cMa))
             If sv.Exists(vid) Then
                 Set v = sv(vid)
-                proj = CStr(v(COL_PROJEKT_ID))
+                proj = CStr(v.Item(COL_PROJEKT_ID))
             Else
                 vid = V_OFFEN
                 proj = CStr(data(i, cProj))
@@ -545,11 +542,11 @@ Public Function Aggregate(ByRef data As Variant, ByVal n As Long, ByVal ci As Ob
                     m1 = DateSerial(Year(d), Month(d) + 1, 0)
                     von = m0
                     bis = m1
-                    If VarType(v(COL_START)) = vbDate Then
-                        If v(COL_START) > von Then von = v(COL_START)
+                    If VarType(v.Item(COL_START)) = vbDate Then
+                        If v.Item(COL_START) > von Then von = v.Item(COL_START)
                     End If
-                    If VarType(v(COL_ENDE)) = vbDate Then
-                        If v(COL_ENDE) < bis Then bis = v(COL_ENDE)
+                    If VarType(v.Item(COL_ENDE)) = vbDate Then
+                        If v.Item(COL_ENDE) < bis Then bis = v.Item(COL_ENDE)
                     End If
                     a(7) = modCalendar.Arbeitstage(von, bis)
                 End If

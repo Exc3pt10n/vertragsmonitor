@@ -40,22 +40,22 @@ Public Function BuildGroups(ByRef data As Variant, ByVal n As Long, ByVal ci As 
 
     Set d = CreateObject("Scripting.Dictionary")
     cName = 0
-    If ci.Exists(COL_MA_NAME) Then cName = ci(COL_MA_NAME)
+    If ci.Exists(COL_MA_NAME) Then cName = ci.Item(COL_MA_NAME)
     For i = 1 To n
-        vid = CStr(data(i, ci(COL_VERTRAG_ID)))
+        vid = CStr(data(i, ci.Item(COL_VERTRAG_ID)))
         If vid <> modCatsZuord.V_IGNORIEREN And Not modCatsZuord.IsAssigned(vid, st) Then
-            pk = modParse.NormKey(data(i, ci(COL_PERNR)))
-            kont = Trim$(CStr(data(i, ci(COL_KONTIERUNG))))
-            dt = data(i, ci(COL_DATUM))
+            pk = modParse.NormKey(data(i, ci.Item(COL_PERNR)))
+            kont = Trim$(CStr(data(i, ci.Item(COL_KONTIERUNG))))
+            dt = data(i, ci.Item(COL_DATUM))
             per = Year(dt) * 100 + Month(dt)
-            regel = CStr(data(i, ci(COL_ZUORD_REGEL)))
+            regel = CStr(data(i, ci.Item(COL_ZUORD_REGEL)))
             k = pk & "|" & kont & "|" & per & "|" & regel
             If d.Exists(k) Then
                 g = d(k)
             Else
                 maId = ""
                 If st("MA").Exists(pk) Then maId = st("MA")(pk)
-                g = Array(k, CStr(data(i, ci(COL_PERNR))), "", kont, CStr(data(i, ci(COL_PROJEKT_ID))), per, regel, _
+                g = Array(k, CStr(data(i, ci.Item(COL_PERNR))), "", kont, CStr(data(i, ci.Item(COL_PROJEKT_ID))), per, regel, _
                           0&, 0#, dt, dt, "", maId)
                 If Len(maId) > 0 Then
                     If names.Exists(maId) Then g(G_NAME) = names(maId)
@@ -64,7 +64,7 @@ Public Function BuildGroups(ByRef data As Variant, ByVal n As Long, ByVal ci As 
                 End If
             End If
             g(G_ANZ) = g(G_ANZ) + 1
-            g(G_STD) = g(G_STD) + CDbl(data(i, ci(COL_STUNDEN)))
+            g(G_STD) = g(G_STD) + CDbl(data(i, ci.Item(COL_STUNDEN)))
             If dt < g(G_VON) Then g(G_VON) = dt
             If dt > g(G_BIS) Then g(G_BIS) = dt
             d(k) = g
@@ -138,7 +138,7 @@ Public Function Vorschlaege(ByVal maId As String, ByVal proj As String, ByVal vo
     proj = Trim$(proj)
     If Len(proj) > 0 Then
         For Each vid In st("V").Keys
-            If StrComp(Trim$(CStr(st("V")(vid)(COL_PROJEKT_ID))), proj, vbTextCompare) = 0 Then
+            If StrComp(Trim$(CStr(st("V")(vid).Item(COL_PROJEKT_ID))), proj, vbTextCompare) = 0 Then
                 If Not InList(a, CStr(vid)) Then AddSorted p, CStr(vid)
             End If
         Next vid
@@ -207,12 +207,12 @@ Public Function NewOverride(ByVal pernr As String, ByVal kont As String, ByVal a
                             ByVal ziel As String, ByVal begruendung As String) As Object
     Dim rec As Object
     Set rec = modMaint.NewRecord()
-    rec(COL_PERNR) = Trim$(pernr)
-    rec(COL_KONTIERUNG) = Trim$(kont)
-    rec(COL_GUELTIG_AB) = ab
-    rec(COL_GUELTIG_BIS) = bis
-    rec(COL_VERTRAG_ID) = Trim$(ziel)
-    rec(COL_BEGRUENDUNG) = Trim$(begruendung)
+    rec.Item(COL_PERNR) = Trim$(pernr)
+    rec.Item(COL_KONTIERUNG) = Trim$(kont)
+    rec.Item(COL_GUELTIG_AB) = ab
+    rec.Item(COL_GUELTIG_BIS) = bis
+    rec.Item(COL_VERTRAG_ID) = Trim$(ziel)
+    rec.Item(COL_BEGRUENDUNG) = Trim$(begruendung)
     Set NewOverride = rec
 End Function
 
@@ -223,27 +223,27 @@ End Function
 Public Function ValidateOverride(ByVal rec As Object, ByVal existing As Collection, ByVal validIds As Object) As Collection
     Dim errs As Collection, o As Object, pk As String, ownId As String
     Set errs = New Collection
-    If rec.Exists(COL_OVERRIDE_ID) Then ownId = CStr(rec(COL_OVERRIDE_ID))
-    pk = modParse.NormKey(rec(COL_PERNR))
+    If rec.Exists(COL_OVERRIDE_ID) Then ownId = CStr(rec.Item(COL_OVERRIDE_ID))
+    pk = modParse.NormKey(rec.Item(COL_PERNR))
     If Len(pk) = 0 Then errs.Add modText.T("KL_ERR_PERNR")
-    If VarType(rec(COL_GUELTIG_AB)) <> vbDate Or VarType(rec(COL_GUELTIG_BIS)) <> vbDate Then
+    If VarType(rec.Item(COL_GUELTIG_AB)) <> vbDate Or VarType(rec.Item(COL_GUELTIG_BIS)) <> vbDate Then
         errs.Add modText.T("KL_ERR_ZEITRAUM")
-    ElseIf rec(COL_GUELTIG_AB) > rec(COL_GUELTIG_BIS) Then
+    ElseIf rec.Item(COL_GUELTIG_AB) > rec.Item(COL_GUELTIG_BIS) Then
         errs.Add modText.T("KL_ERR_ZEITRAUM")
     End If
-    If Len(CStr(rec(COL_VERTRAG_ID))) = 0 Then
+    If Len(CStr(rec.Item(COL_VERTRAG_ID))) = 0 Then
         errs.Add modText.T("KL_ERR_ZIEL")
-    ElseIf CStr(rec(COL_VERTRAG_ID)) <> modCatsZuord.V_IGNORIEREN And Not validIds.Exists(CStr(rec(COL_VERTRAG_ID))) Then
+    ElseIf CStr(rec.Item(COL_VERTRAG_ID)) <> modCatsZuord.V_IGNORIEREN And Not validIds.Exists(CStr(rec.Item(COL_VERTRAG_ID))) Then
         errs.Add modText.T("KL_ERR_ZIEL")
     End If
-    If Len(CStr(rec(COL_BEGRUENDUNG))) < 5 Then errs.Add modText.T("KL_ERR_BEGRUENDUNG")
+    If Len(CStr(rec.Item(COL_BEGRUENDUNG))) < 5 Then errs.Add modText.T("KL_ERR_BEGRUENDUNG")
     If errs.Count = 0 Then
         For Each o In existing
-            If CStr(o(COL_OVERRIDE_ID)) <> ownId And modParse.NormKey(o(COL_PERNR)) = pk Then
-                If StrComp(Trim$(CStr(o(COL_KONTIERUNG))), CStr(rec(COL_KONTIERUNG)), vbTextCompare) = 0 Then
-                    If Overlaps(DateOrEmpty(o(COL_GUELTIG_AB)), DateOrEmpty(o(COL_GUELTIG_BIS)), _
-                                rec(COL_GUELTIG_AB), rec(COL_GUELTIG_BIS)) Then
-                        errs.Add modText.T("KL_ERR_UEBERSCHNEIDUNG", CStr(o(COL_OVERRIDE_ID)))
+            If CStr(o.Item(COL_OVERRIDE_ID)) <> ownId And modParse.NormKey(o.Item(COL_PERNR)) = pk Then
+                If StrComp(Trim$(CStr(o.Item(COL_KONTIERUNG))), CStr(rec.Item(COL_KONTIERUNG)), vbTextCompare) = 0 Then
+                    If Overlaps(DateOrEmpty(o.Item(COL_GUELTIG_AB)), DateOrEmpty(o.Item(COL_GUELTIG_BIS)), _
+                                rec.Item(COL_GUELTIG_AB), rec.Item(COL_GUELTIG_BIS)) Then
+                        errs.Add modText.T("KL_ERR_UEBERSCHNEIDUNG", CStr(o.Item(COL_OVERRIDE_ID)))
                     End If
                 End If
             End If
@@ -275,12 +275,12 @@ Public Function SaveOverride(ByVal rec As Object, ByVal st As Object) As Collect
     tb.Init T_CATS_OVERRIDE
     tb.Load
     tb.BuildIndex COL_OVERRIDE_ID
-    rec(COL_OVERRIDE_ID) = modIds.NextId("CATS_OVERRIDE")
+    rec.Item(COL_OVERRIDE_ID) = modIds.NextId("CATS_OVERRIDE")
     modMaint.SaveRecord tb, T_CATS_OVERRIDE, Array(COL_OVERRIDE_ID), rec, modMaint.QUELLE_FORM
     tb.Flush
     modMaint.CommitChanges
     modApp.EndBulk
-    modLog.LogInfo "modKlaerung", "SaveOverride", CStr(rec(COL_OVERRIDE_ID)) & " " & CStr(rec(COL_VERTRAG_ID))
+    modLog.LogInfo "modKlaerung", "SaveOverride", CStr(rec.Item(COL_OVERRIDE_ID)) & " " & CStr(rec.Item(COL_VERTRAG_ID))
     Set SaveOverride = errs
 End Function
 
@@ -307,18 +307,18 @@ Public Function ListOverrides(ByVal pernr As String) As Variant
     pk = modParse.NormKey(pernr)
     Set c = New Collection
     For Each o In LoadOverrides()
-        If modParse.NormKey(o(COL_PERNR)) = pk Then c.Add o
+        If modParse.NormKey(o.Item(COL_PERNR)) = pk Then c.Add o
     Next o
     If c.Count = 0 Then Exit Function
     ReDim a(0 To c.Count - 1, 0 To 5)
     i = 0
     For Each o In c
-        a(i, 0) = CStr(o(COL_OVERRIDE_ID))
-        a(i, 1) = CStr(o(COL_KONTIERUNG))
-        a(i, 2) = modUI.FormatUserDate(o(COL_GUELTIG_AB))
-        a(i, 3) = modUI.FormatUserDate(o(COL_GUELTIG_BIS))
-        a(i, 4) = CStr(o(COL_VERTRAG_ID))
-        a(i, 5) = CStr(o(COL_BEGRUENDUNG))
+        a(i, 0) = CStr(o.Item(COL_OVERRIDE_ID))
+        a(i, 1) = CStr(o.Item(COL_KONTIERUNG))
+        a(i, 2) = modUI.FormatUserDate(o.Item(COL_GUELTIG_AB))
+        a(i, 3) = modUI.FormatUserDate(o.Item(COL_GUELTIG_BIS))
+        a(i, 4) = CStr(o.Item(COL_VERTRAG_ID))
+        a(i, 5) = CStr(o.Item(COL_BEGRUENDUNG))
         i = i + 1
     Next o
     ListOverrides = a
