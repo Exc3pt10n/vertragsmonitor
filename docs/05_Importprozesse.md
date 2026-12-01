@@ -137,13 +137,31 @@ direkt aus SAP. Damit gilt:
 - Bestellpositionen, die es noch nicht gibt, werden als Vertragsgerüst angelegt
   (Kurztext, Lieferant, Laufzeit, PSP-Element, Preis, Menge).
 
-**Ein Import, drei Zieltabellen** (Importtyp `ZUORDNUNG`):
+**Ein Import, fünf Zieltabellen** (Importtyp `ZUORDNUNG`):
 
 | Ziel | Schlüssel | Verarbeitung |
 |---|---|---|
-| `tbl_Mitarbeiter` | Personalnummer | Neu anlegen als `EXTERN`, `CATS_RELEVANT = WAHR`; bestehende: Name, OE, Kostenstelle, Lieferant aktualisieren; Lösch- bzw. Sperrkennzeichen → Status-Vorschlag `AUSGESCHIEDEN`/`INAKTIV` (Bestätigung in der Vorschau) |
-| `tbl_Vertrag` | Einkaufsbeleg + Position | Je Position **einmal** (Zeilen mehrerer Personen werden verdichtet, die Menge wird **nicht** summiert). Neue Positionen als `ENTWURF`; bestehende: nur SAP-Felder aktualisieren |
-| `tbl_Zuordnung` | Personalnummer + Einkaufsbeleg + Position + Gültig ab | Abgleich wie beim Vertragsimport (neu/geändert/unverändert); Zuordnungen, die im Export fehlen, werden markiert, nicht gelöscht |
+| `tbl_Lieferant` | GeschPartner (ohne führende Nullen) | Neu anlegen; bestehende: Name aktualisieren |
+| `tbl_Mitarbeiter` | Personalnummer (ohne führende Nullen) | Neu anlegen als `EXTERN`, `CATS_RELEVANT = WAHR`; bestehende: Name, OE, Kostenstelle, Lieferant aktualisieren. Lösch- bzw. Sperrkennzeichen → `INAKTIV` mit Hinweis in der Vorschau; bestehende Mitarbeiter werden **nicht** reaktiviert |
+| `tbl_Vertrag` | Einkaufsbeleg + Position | Je Position **einmal** (Zeilen mehrerer Personen werden verdichtet, Menge siehe Budgetableitung). Neue Positionen als `EXTERN_DL`/`ENTWURF`, Projekt über die Kontierungsmuster; bestehende: Bezeichnung, Lieferant, Kontierung, Laufzeit, Einheit und Budget aktualisieren, Budget-/Laufzeitänderungen mit Grund „Import …“ in `tbl_Vertragsaenderung` |
+| `tbl_Kondition` | Vertrag | Tagessatz nur für neue Verträge bzw. Verträge ohne Tagessatz; weicht der Preis vom aktuell gültigen Tagessatz ab, nur Hinweis (Satzwechsel pflegt der Mensch im Vertragsassistenten) |
+| `tbl_Zuordnung` | Personalnummer + Einkaufsbeleg + Position + Gültig ab | Abgleich neu/geändert/unverändert (Gültig bis, Kontingent). Zuordnungen, die im Export fehlen, werden **noch nicht** markiert: Solange unklar ist, ob ein Export gefiltert ist, wäre der Hinweis irreführend (nach Test mit echten Daten entscheiden) |
+
+**Umsetzungsregeln (Phase 4):**
+- Analyse und Schreiben sind getrennt: Die Vorschau zeigt alle Neu-/Änderungsaktionen mit „alt → neu“,
+  geschrieben wird erst mit „Importieren“. Fehlerhafte Zeilen (Pflichtfeld leer, Wert unlesbar) werden
+  übersprungen und in `tbl_ImportFehler` protokolliert; über der Fehlerquote `IMPORT_FEHLERQUOTE_MAX`
+  fragt der Assistent nach.
+- **Leere Zellen überschreiben keine vorhandenen Werte.** *Begründung:* Exporte mit ausgeblendeten oder
+  leeren Spalten dürfen gepflegte Daten nicht löschen.
+- Gespeicherte Schlüssel (Personalnummer, Lieferantennummer, Bestellnummer) bleiben in der gespeicherten
+  Schreibweise; „00012345“ aus der Datei findet „12345“ im Bestand.
+- Derselbe Import ein zweites Mal ändert nichts (Idempotenz, VBA-Test gegen die Python-Referenz).
+- Das Schreiben ist **nicht transaktional**: Bricht es mit einem Laufzeitfehler ab, können einzelne Tabellen
+  schon geschrieben sein, und vergebene IDs bleiben als Lücke im Nummernkreis. Da der Import idempotent ist,
+  wird die Datei nach Behebung der Ursache einfach erneut importiert; es entsteht nichts doppelt.
+  *Begründung:* Alle Tabellen werden im Speicher vorbereitet und erst am Ende in einem Zug geschrieben,
+  das Zeitfenster ist klein; eine echte Rücksicherung würde eine Kopie aller Tabellen erfordern.
 
 **Budgetableitung** (BME = STD, geklärt):
 - `ABRECH_EINHEIT = STUNDE`

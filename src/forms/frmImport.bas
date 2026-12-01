@@ -40,7 +40,7 @@ End Sub
 '------------------------------------------------------------------------------
 
 Private Sub cmdDatei_Click()
-    Dim p As String, prev As String
+    Dim p As String, prev As String, parts As Variant, datum As String, impId As String
     On Error GoTo EH
     p = modFile.PickFile(modText.T("FRM_IMPORT"))
     If Len(p) = 0 Then Exit Sub
@@ -51,10 +51,14 @@ Private Sub cmdDatei_Click()
         Format$(FileLen(p) / 1024, "#,##0"), Format$(FileDateTime(p), "dd.mm.yyyy hh:nn"))
     prev = modImport.AlreadyImported(mHash)
     If Len(prev) > 0 Then
-        lblDateiInfo.Caption = lblDateiInfo.Caption & vbLf & _
-            modText.T("IMP_DATEI_SCHON_IMPORTIERT", Split(prev, "|")(0), Split(prev, "|")(1))
+        parts = Split(prev, "|")
+        datum = CStr(parts(0))
+        If UBound(parts) >= 1 Then impId = CStr(parts(1))
+        lblDateiInfo.Caption = lblDateiInfo.Caption & vbLf & modText.T("IMP_DATEI_SCHON_IMPORTIERT", datum, impId)
     End If
-    ' neue Datei: bisherige Schritte verwerfen
+    ' neue Datei: bisherige Schritte verwerfen (auch nach einem Import, dann beginnt ein neuer Durchlauf)
+    mImported = False
+    lblErgebnis.Caption = ""
     mData = Empty
     mHeaderRow = 0
     Set mColMap = Nothing
@@ -81,7 +85,8 @@ Private Function LoadColumns() As Boolean
     mData = modFile.ReadTable(mPath, mFirstRow)
     modApp.EndBulk
     Set mMapping = modImport.LoadMapping(modImportFLM.IMPORT_TYP)
-    mHeaderRow = modImport.FindHeaderRow(mData, mMapping)
+    mHeaderRow = 0
+    If mMapping.Count > 0 Then mHeaderRow = modImport.FindHeaderRow(mData, mMapping)
     lstSpalten.Clear
     If mHeaderRow = 0 Then
         lblSpaltenInfo.Caption = modText.T("IMP_KEINE_KOPFZEILE")

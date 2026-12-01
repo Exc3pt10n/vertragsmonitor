@@ -5,7 +5,10 @@ Attribute VB_Name = "modImportFLM"
 '
 '   state = LoadState()                     ' aktueller Datenbestand (Lieferanten, MA, Vertraege, ...)
 '   Analyze records, state, plan, 8, True   ' -> plan: NEU / AENDERN / GLEICH je Bereich + Hinweise
-'   Commit plan, importId, path, hash       ' schreibt Tabellen, Historie, Listen
+'   Commit plan, importId, state            ' schreibt die Tabellen (Historie: modImport.WriteHistory)
+'
+' Leere Zellen der Datei ueberschreiben keine vorhandenen Werte: Felder ohne Wert fehlen im Datensatz
+' und werden weder verglichen noch geschrieben.
 '
 ' Schluessel: Mitarbeiter = Personalnummer ohne fuehrende Nullen, Vertrag = "EBELN/EBELP"
 ' (ohne fuehrende Nullen), Zuordnung = Person|Vertrag|Gueltig ab (ISO).
@@ -28,7 +31,7 @@ Public Function EmptyState() As Object
     st.Add "LIEF", NewDict()
     st.Add "MA", NewDict()
     st.Add "VERTRAG", NewDict()
-    st.Add "KOND", NewDict()        ' VERTRAG_ID -> Array(Anzahl, erster Tagessatz)
+    st.Add "KOND", NewDict()        ' VERTRAG_ID -> Array(Anzahl, Tagessatz mit spaetestem Gueltig ab, Gueltig ab)
     st.Add "ZU", NewDict()          ' MA_ID|VERTRAG_ID|AB -> Datensatz
     st.Add "MUSTER", New Collection ' Array(Muster, Projekt, Prioritaet)
     Set EmptyState = st
@@ -80,9 +83,13 @@ Public Function LoadState() As Object
         If d.Exists(k) Then
             cnt = d(k)
             cnt(0) = cnt(0) + 1
+            If LaterDate(tb.Value(r, COL_GUELTIG_AB), cnt(2)) Then
+                cnt(1) = tb.Value(r, COL_TAGESSATZ)
+                cnt(2) = tb.Value(r, COL_GUELTIG_AB)
+            End If
             d(k) = cnt
         Else
-            d(k) = Array(1, tb.Value(r, COL_TAGESSATZ))
+            d(k) = Array(1, tb.Value(r, COL_TAGESSATZ), tb.Value(r, COL_GUELTIG_AB))
         End If
     Next r
 
@@ -100,6 +107,16 @@ Public Function LoadState() As Object
     st.Remove "MUSTER"
     st.Add "MUSTER", modProjekt.LoadKontierungsmuster()
     Set LoadState = st
+End Function
+
+' True, wenn a ein Datum nach b ist (b ohne Datum zaehlt als frueher)
+Private Function LaterDate(ByVal a As Variant, ByVal b As Variant) As Boolean
+    If VarType(a) <> vbDate Then Exit Function
+    If VarType(b) <> vbDate Then
+        LaterDate = True
+    Else
+        LaterDate = (a > b)
+    End If
 End Function
 
 Public Function VertragKey(ByVal ebeln As Variant, ByVal ebelp As Variant) As String
@@ -123,6 +140,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
     Dim lief As Object, ma As Object, maOrder As Collection, vRows As Object, vOrder As Collection
     Dim rec As Object, pk As String, vk As String, lid As String, m As Object, f As Variant, k As Variant
 
+    If stdJePT <= 0 Then stdJePT = 8
     Set lief = NewDict()
     Set ma = NewDict()
     Set maOrder = New Collection
@@ -147,7 +165,9 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
         End If
         Set m = ma(pk)
         For Each f In Array(COL_NACHNAME, COL_VORNAME, COL_OE, COL_KOSTENSTELLE, COL_LIEFERANT_ID)
-            If Len(CStr(m(f))) = 0 And Len(CStr(rec(f))) > 0 Then m(f) = CStr(rec(f))
+            If Not m.Exists(f) Then
+                If Len(CStr(rec(f))) > 0 Then m(f) = CStr(rec(f))
+            End If
         Next f
         If Len(CStr(rec("PERS_SPERRKZ"))) > 0 Or Len(CStr(rec("PERS_LOESCHKZ"))) > 0 Then m(COL_STATUS) = "INAKTIV"
         If Not vRows.Exists(vk) Then
@@ -161,8 +181,9 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
     For Each k In lief.Keys
         Set rec = modMaint.NewRecord()
         rec(COL_LIEFERANT_ID) = CStr(k)
-        rec(COL_NAME) = CStr(lief(k))
-        AddCompared plan.Lieferanten, CStr(k), rec, state("LIEF"), modParse.NormKey(k), Array(COL_NAME)
+        If Len(CStr(lief(k))) > 0 Then rec(COL_NAME) = CStr(lief(k))
+        AddCompared plan.Lieferanten, CStr(k), rec, state("LIEF"), modParse.NormKey(k), Array(COL_NAME), _
+                    Array(COL_LIEFERANT_ID)
     Next k
 
     ' 3. Mitarbeiter
@@ -180,7 +201,8 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
             m.Remove COL_STATUS
         End If
         AddCompared plan.Mitarbeiter, CStr(k), m, state("MA"), CStr(k), _
-                    Array(COL_NACHNAME, COL_VORNAME, COL_OE, COL_KOSTENSTELLE, COL_LIEFERANT_ID, COL_STATUS)
+                    Array(COL_NACHNAME, COL_VORNAME, COL_OE, COL_KOSTENSTELLE, COL_LIEFERANT_ID, COL_STATUS), _
+                    Array(COL_MA_ID, COL_PERNR)
     Next k
 
     ' 4. Vertraege, Tagessaetze, Zuordnungen
@@ -216,9 +238,11 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
     allSame = True
     firstQty = Empty
     For Each r In rows
-        If Len(CStr(v(COL_BEZEICHNUNG))) = 0 Then v(COL_BEZEICHNUNG) = CStr(r(COL_BEZEICHNUNG))
-        If Len(CStr(v(COL_LIEFERANT_ID))) = 0 Then v(COL_LIEFERANT_ID) = CStr(r(COL_LIEFERANT_ID))
-        If Len(CStr(v(COL_KONTIERUNG))) = 0 Then v(COL_KONTIERUNG) = CStr(r(COL_KONTIERUNG))
+        For Each f In Array(COL_BEZEICHNUNG, COL_LIEFERANT_ID, COL_KONTIERUNG)
+            If Not v.Exists(f) Then
+                If Len(CStr(r(f))) > 0 Then v(f) = CStr(r(f))
+            End If
+        Next f
         If IsEmpty(price) And modMaint.IsNumberValue(r("PREIS")) Then price = r("PREIS")
         If VarType(r(COL_START)) = vbDate Then
             If IsEmpty(startD) Then
@@ -254,8 +278,8 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
 
     v(COL_SAP_EBELN) = CStr(rows(1)(COL_SAP_EBELN))
     v(COL_SAP_EBELP) = CStr(rows(1)(COL_SAP_EBELP))
-    v(COL_START) = startD
-    v(COL_ENDE) = endD
+    If Not IsEmpty(startD) Then v(COL_START) = startD
+    If Not IsEmpty(endD) Then v(COL_ENDE) = endD
     If isHours Then
         v(COL_ABRECH_EINHEIT) = "STUNDE"
         v(COL_BUDGET_PT) = qty / stdJePT
@@ -271,11 +295,13 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
         vid = CStr(existing(COL_VERTRAG_ID))
         AddCompared plan.Vertraege, vk, v, state("VERTRAG"), vk, _
                     Array(COL_BEZEICHNUNG, COL_LIEFERANT_ID, COL_KONTIERUNG, COL_START, COL_ENDE, COL_ABRECH_EINHEIT, _
-                          COL_BUDGET_PT, COL_BUDGET_EUR)
+                          COL_BUDGET_PT, COL_BUDGET_EUR), Array(COL_VERTRAG_ID, COL_SAP_EBELN, COL_SAP_EBELP)
     Else
         v(COL_VERTRAGSART) = "EXTERN_DL"
         v(COL_STATUS) = "ENTWURF"
-        v(COL_PROJEKT_ID) = modProjekt.FindProjektForKontierung(CStr(v(COL_KONTIERUNG)), state("MUSTER"))
+        If v.Exists(COL_KONTIERUNG) Then
+            v(COL_PROJEKT_ID) = modProjekt.FindProjektForKontierung(CStr(v(COL_KONTIERUNG)), state("MUSTER"))
+        End If
         plan.Vertraege.Add Array(AKT_NEU, vk, v, "")
     End If
 
@@ -314,7 +340,7 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
         z("PERSON_KEY") = pk
         z("VERTRAG_KEY") = vk
         z(COL_GUELTIG_AB) = ab
-        z(COL_GUELTIG_BIS) = bis
+        If VarType(bis) = vbDate Then z(COL_GUELTIG_BIS) = bis
         If mengeJePerson And modMaint.IsNumberValue(r("MENGE")) Then
             If isHours Then z(COL_KONTINGENT_PT) = r("MENGE") / stdJePT Else z(COL_KONTINGENT_PT) = r("MENGE")
         End If
@@ -335,16 +361,17 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
 End Sub
 
 ' Fuegt einen Eintrag hinzu: NEU, wenn stateKey nicht im Bestand, sonst AENDERN/GLEICH nach Feldvergleich.
-' Bei vorhandenen Datensaetzen werden die Schluessel-IDs des Bestands uebernommen.
+' Bei vorhandenen Datensaetzen werden die Schluesselfelder (keepCols) aus dem Bestand uebernommen,
+' damit z. B. "00012345" aus der Datei nicht die gespeicherte Personalnummer "12345" ueberschreibt.
 Private Sub AddCompared(ByVal target As Collection, ByVal key As String, ByVal rec As Object, ByVal stateDict As Object, _
-                        ByVal stateKey As String, ByVal fields As Variant)
+                        ByVal stateKey As String, ByVal fields As Variant, ByVal keepCols As Variant)
     Dim existing As Object, idCol As Variant
     If Not stateDict.Exists(stateKey) Then
         target.Add Array(AKT_NEU, key, rec, "")
         Exit Sub
     End If
     Set existing = stateDict(stateKey)
-    For Each idCol In Array(COL_MA_ID, COL_VERTRAG_ID)
+    For Each idCol In keepCols
         If existing.Exists(idCol) Then rec(idCol) = existing(idCol)
     Next idCol
     target.Add Array(DiffAction(existing, rec, fields), key, rec, DiffText(existing, rec, fields))
@@ -399,7 +426,7 @@ Public Function StateFromPlan(ByVal plan As clsImportPlan) As Object
     Set d = st("KOND")
     For Each it In plan.Konditionen
         Set kd = it(2)
-        d(CStr(vIds(CStr(it(1))))) = Array(1, kd(COL_TAGESSATZ))
+        d(CStr(vIds(CStr(it(1))))) = Array(1, kd(COL_TAGESSATZ), kd(COL_GUELTIG_AB))
     Next it
     n = 0
     Set d = st("ZU")

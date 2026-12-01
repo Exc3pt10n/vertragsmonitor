@@ -152,6 +152,8 @@ def lint_paramarray(files):
         for m in re.finditer(r"^\s*(?:Public|Private|Friend)?\s*(?:Sub|Function)\s+(\w+)\s*\(([^)]*ParamArray[^)]*)\)", t, re.M | re.I):
             names.add(m.group(1).lower())
     elem = re.compile(r"^\s*[a-z]\w*(\([^()]*\))+\s*$")
+    # Funktionsergebnis indiziert, z. B. Split(s, "|")(0) - ebenfalls ein Array-Element
+    elem2 = re.compile(r"^\s*\w+\([^()]*\)(\([^()]*\))+\s*$")
     for f, t in texts.items():
         rel = os.path.relpath(f, ROOT)
         joined = re.sub(r" _\n\s*", " ", t)
@@ -162,7 +164,7 @@ def lint_paramarray(files):
                     continue
                 rest = code[m.end():] if m.group(2) == "(" else code[m.end() - 1:]
                 for a in split_args(rest)[1:] if m.group(2) == "(" else split_args(rest):
-                    if elem.match(a) and not re.match(r"^\s*(CStr|CLng|CDbl|CDate|CBool|Trim|Format)", a, re.I):
+                    if (elem.match(a) or elem2.match(a)) and not re.match(r"^\s*(CStr|CLng|CDbl|CDate|CBool|Trim|Format)", a, re.I):
                         errs.append("%s:%d: Array-Element %s direkt an ParamArray-Prozedur %s - vorher in Variable/CStr" % (rel, n, a.strip(), m.group(1)))
     return errs
 
