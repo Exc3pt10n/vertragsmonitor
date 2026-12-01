@@ -39,6 +39,7 @@ Dazu gehören insbesondere:
 | Benutzerkennung bei Änderungen, Importen, Protokolleinträgen | System | `tbl_Aenderung`, `tbl_Import`, `tbl_Log` |
 
 **Nicht verarbeitet werden:**
+- aus CATS: Erfassungsuhrzeit, Erstellt am, Letzte Änderung, Wochentag, Kurztext,
 - aus der Auswertung „Fremdleistungsmanagement Zuordnungen“: Adresse/Liegenschaft, Telefon, E-Mail, Titel, Paten, BS-Kennung, Angelegt-/Geändert-Informationen,
 - Abwesenheitsgründe (Krankheit, Urlaub o. Ä.),
 - Uhrzeiten (Beginn und Ende),

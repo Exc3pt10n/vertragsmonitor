@@ -54,17 +54,18 @@ Noch keine Fachfunktionen. Build unter Windows: [build/ANLEITUNG.md](build/ANLEI
 
 | # | Frage | Status | Auswirkung auf das Konzept |
 |---|---|---|---|
-| K1 | Buchen Externe in CATS? | ✅ Ja, auf PSP-Elemente (ohne Bestellbezug) | Hauptregel der Zuordnung: **MA + PSP-Element des Vertrags + Datum** (Kap. 12.4); PSP-Element wird im Vertrag gespeichert; PERNR auch für Externe Pflicht; kein separater Leistungsnachweis-Import |
+| K1 | Buchen Externe in CATS? | ✅ Ja, auf PSP; der CATS-Export enthält zusätzlich Einkaufsbeleg/Position | Zuordnung zuerst über Bestellbezug (R1), sonst MA + PSP + Datum (R2), Kap. 12.4 |
 | K2 | Stunden je PT? | ✅ 8 Stunden | Globaler Default 8,0; das optionale Feld je Vertrag bleibt für Ausnahmen bestehen |
 | K3 | Vertrag = Bestellposition, Bestellung oder Kontrakt? | ⏳ Unklar | Verträge werden je **Bestellposition** gespeichert und optional zu **Vertragsgruppen** gebündelt. Eine Strukturanalyse im Vertragsimport zeigt, welche Bündelung passt. Klärt sich mit dem ersten ZDP90-Beispielexport |
-| K4 | Verfügbare SAP-Transaktionen? | ◐ Verträge über **ZDP90** (kein ME2N); zusätzlich Auswertung **„Fremdleistungsmanagement Zuordnungen“** (Person ↔ Bestellposition ↔ PSP); CATS-Quelle offen | Neuer Importtyp `ZUORDNUNG` füllt Mitarbeiter, Zuordnungen und Vertragsgerüst aus SAP (Kap. 11.5). Offene Detailfragen F1–F5 dort |
+| K4 | Verfügbare SAP-Quellen? | ◐ **FLM-Zuordnungen** (Person ↔ Bestellposition ↔ PSP, Menge in STD), **CATS-Export**, **SD-Abrechnungsbelege** (vermutlich ZDP90 = aufwandsbezogene Faktura) | Verträge, externe MA und Zuordnungen aus FLM (Kap. 11.5); CATS-Layout um Personalnummer ergänzen (Kap. 12.1); SD-Belege vorerst nicht im MVP (Kap. 11.6) |
 | K5 | Mengengerüst? | ⏳ offen | Annahme: ≤ 500 MA, ≤ 1.500 Verträge, ≤ 150.000 CATS-Zeilen/Jahr |
 | K6 | BR/DSB eingebunden? | ✅ Ja | Verfahrensbeschreibung (Zweck, Felder, Auswertungen, Zugriffe, Löschfristen) wird in Phase 0 erstellt; Konfiguration richtet sich nach der Vereinbarung |
 | K7 | Makrorichtlinie? | ⏸ **Für den POC zurückgestellt:** Der POC wird lokal angelegt und ausgeführt; dort ist der Test bestanden. Test von SharePoint folgt vor dem Rollout (Phase 10) | Lokal bestätigt: Excel 365 64-bit/Windows, AutoSave per VBA steuerbar, Dictionary/ADODB.Stream/FSO/RegExp verfügbar, dynamische Arrays, deutsches Gebietsschema (Dezimal `,`, Liste `;`), Zugriff auf VBA-Projektobjektmodell erlaubt → automatischer Build möglich. Die SharePoint-Tauglichkeit (Sperre, AutoSave, formelbasierte Dashboards) bleibt im Design, damit die spätere Überführung kein Umbau wird |
 | K8 | Wer pflegt, wer liest, Browser-Nutzung? | ⏳ offen | Annahme: 1–3 Pflegende, Leser auch im Browser |
+| K11 | Ist ZDP90 die aufwandsbezogene Faktura (SD-Belege = Verkaufsseite)? Soll das Tool auch Abrechnung/Erlös überwachen oder nur das Einkaufsbudget beim Lieferanten? | ⏳ offen | Entscheidet, ob ein SD-Import ins MVP gehört (Kap. 11.6) |
 | K9 | Bundesland, übliche Fristen, Beschaffungsvorlauf? | ⏳ offen | Defaults: NW, 42 Tage Vorlauf |
 
-**Nächster sinnvoller Input:** je ein anonymisierter Beispielexport
+**Nächster sinnvoller Input:** Build-Protokolle (2 Läufe); je ca. 20 verfremdete Datenzeilen aus FLM-Auswertung und CATS-Export; Antwort zu K11. Ursprünglich:
 aus **ZDP90** und CATS (Spaltenüberschriften + ca. 20 Zeilen) – damit klären sich K3, K4 und das Mapping.
 
 Für die Umsetzung mit Claude Code siehe [CLAUDE.md](CLAUDE.md) und Kapitel 20.

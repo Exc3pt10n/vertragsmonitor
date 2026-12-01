@@ -13,7 +13,7 @@ from schema_lib import (ROOT, SCHEMA, TYPES, SOURCES, SHEET_PREFIXES, load_schem
 # Zielfelder des Imports, die keine Tabellenspalte sind (Zwischenfelder fuer die Umrechnung)
 IMPORT_ZWISCHENFELDER = {
     "VERTRAG": {"LIEFERANT_NAME", "MENGE", "MENGENEINHEIT", "TAGESSATZ", "LOESCHKZ"},
-    "CATS": set(),
+    "CATS": {"MA_NAME", "EINHEIT"},
     "MITARBEITER": set(),
     # Fremdleistungsmanagement Zuordnungen: Person <-> Bestellposition (docs Kap. 11.5)
     "ZUORDNUNG": {"PERNR_HR", "LIEFERANT_NAME", "MENGE", "MENGENEINHEIT", "TAGESSATZ", "WAEHRUNG",

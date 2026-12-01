@@ -26,10 +26,11 @@ In SAP ist das nicht so:
 **Klärungsvorrat** für nicht zuordenbare Stunden (siehe Kap. 12). Ohne das wären alle Kennzahlen
 stillschweigend zu niedrig – das gefährlichste Fehlerbild, weil es Entwarnung signalisiert.
 
-> **Geklärt (K1):** Externe buchen in CATS **auf PSP-Elemente** (ohne Bestellbezug).
+> **Geklärt (K1):** Externe buchen in CATS **auf PSP-Elemente**. Der CATS-Export enthält zusätzlich die
+> Spalten Einkaufsbeleg/Position. Wo sie gefüllt sind, ist die Zuordnung eindeutig (R1, Kap. 12.4).
 > Folgen: (1) Die stärkste verfügbare Evidenz ist **Person + PSP-Element + Datum** – das PSP-Element
-> der Bestellposition (Kontierung aus dem Vertragsexport ZDP90, Kap. 11.2) wird deshalb im Vertrag gespeichert und ist die
-> Hauptregel der Zuordnung (Kap. 12.4). (2) Externe haben in CATS eine Personalnummer – diese muss
+> der Bestellposition (aus der FLM-Auswertung, Kap. 11.5) wird deshalb im Vertrag gespeichert und ist die
+> Hauptregel für Buchungen ohne Bestellbezug (Kap. 12.4). (2) Externe haben in CATS eine Personalnummer – diese muss
 > im Mitarbeiterstamm gepflegt sein (Pflichtfeld bei CATS-relevanten MA). (3) Ein separater
 > Leistungsnachweis-Import ist nicht nötig.
 

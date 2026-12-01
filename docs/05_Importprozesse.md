@@ -29,18 +29,24 @@ Anwender vorhersehbar und im Code als gemeinsames Interface (`ISapImporter`) umg
 
 ## 11. Importprozess SAP-Verträge
 
-### 11.1 Quelle in SAP: ZDP90
+### 11.1 Quellen in SAP – Stand nach Sichtung der Exporte (01.12.2026)
 
-**Geklärt (K4):** ME2N steht nicht zur Verfügung. Vertragsdaten kommen aus der kundeneigenen
-Transaktion **ZDP90**. Ihr Inhalt (Spalten, Ebene, Filter) ist noch nicht bekannt. Bis ein
-Beispielexport vorliegt, gilt:
+| Quelle | Inhalt | Rolle im Tool |
+|---|---|---|
+| **„Fremdleistungsmanagement Zuordnungen“** (FLM) | Person × Bestellposition: Personalnr, Einkaufsbeleg/Position, Lieferant, Kurztext, Bestellnettopreis, Bestellmenge (STD), Gültigkeiten, PSP-Element, Leistungsart | **Hauptquelle für Verträge, externe Mitarbeiter und Zuordnungen** (Kap. 11.5) |
+| **CATS-Export** (`EXPORT_…xlsx`) | Einzelbuchungen mit Datum, Menge + Einheit, Kontierung (Empf.), Leistungsart, **Einkaufsbeleg/Position**, Status | Ist-Verbrauch (Kap. 12) |
+| **Abrechnungsbeleg „SD_<Belegnr>_<Datum>“** (vermutlich aus ZDP90) | Je Person, Tag und PSP: Stunden, zu fakturierende/zurückgestellte/abgesagte Stunden, Leistungsmonat, **Stundensatz, Nettowert**, PSP-Element empfangend/abgehend | Siehe 11.6 – vermutlich Abrechnungs- bzw. Erlösseite, nicht Vertragsstamm |
+
+**Einordnung ZDP90:** Im SAP-Standard ist **DP90 die aufwandsbezogene Fakturierung**: Aus
+zurückgemeldeten Stunden entstehen Fakturaanforderungen (SD-Belege). ZDP90 ist sehr wahrscheinlich
+eine kundeneigene Variante davon. Der Dateiname `SD_<Belegnummer>_<Datum>` und die Spalten
+(„Zu fakt. Std.“, „Stundensatz“, „Nettowert“) passen dazu. **Zu bestätigen (K11).** Ist das so,
+liefert ZDP90 keine Vertragsstammdaten. Verträge kommen dann aus der FLM-Auswertung.
 
 - Der Import ist **nicht an eine Transaktion gebunden**. Er arbeitet ausschließlich über das
-  Spaltenmapping (`tbl_ImportMapping`), also über Spaltenüberschriften. Für ZDP90 muss nur das Mapping
-  befüllt werden, nicht der Code geändert werden. Genau dafür war das Mapping vorgesehen (Kap. 3, V9).
-- Welche Felder benötigt werden und was passiert, wenn ZDP90 sie nicht liefert, steht in 11.2.
-- Die Ebene des Exports (eine Zeile je Bestellposition, je Bestellung oder je Kontrakt) ergibt sich
-  aus dem Beispielexport und entscheidet zusammen mit K3 über den Schlüssel (11.2a).
+  Spaltenmapping (`tbl_ImportMapping`), also über Spaltenüberschriften (Kap. 3, V9).
+- Feldbedarf und Rückfallebenen für einen reinen Vertragsimport stehen in 11.2. Sie bleiben gültig,
+  falls später doch eine Bestellliste verfügbar wird.
 
 **Wichtig:** Eine SAP-Bestellung enthält meist **keine Person** und **keine Kündigungsfrist**. Der
 Import liefert das „Gerüst“ (Kopf-/Positionsdaten, Werte); Anreicherung (MA, Fristen, Optionen)
@@ -139,9 +145,18 @@ direkt aus SAP. Damit gilt:
 | `tbl_Vertrag` | Einkaufsbeleg + Position | Je Position **einmal** (Zeilen mehrerer Personen werden verdichtet, die Menge wird **nicht** summiert). Neue Positionen als `ENTWURF`; bestehende: nur SAP-Felder aktualisieren |
 | `tbl_Zuordnung` | Personalnummer + Einkaufsbeleg + Position + Gültig ab | Abgleich wie beim Vertragsimport (neu/geändert/unverändert); Zuordnungen, die im Export fehlen, werden markiert, nicht gelöscht |
 
-**Budgetableitung**, solange ZDP90 keinen Bestellwert liefert:
-- `BUDGET_EUR = Bestellmenge × Bestellnettopreis`, Plausibilisierung in der Vorschau.
-- `BUDGET_PT = Bestellmenge`, wenn die BME Tage bzw. PT sind. Sind es Stunden, `Bestellmenge / 8`.
+**Budgetableitung** (BME = STD, geklärt):
+- `ABRECH_EINHEIT = STUNDE`
+- `TAGESSATZ = Bestellnettopreis × 8` (Original als `STUNDENSATZ`)
+- Personenkontingent: `KONTINGENT_PT = Bestellmenge / 8`
+- Positionsbudget:
+  - `BUDGET_PT` = Summe der Personenmengen / 8, solange `FLM_MENGE_JE_PERSON = WAHR`
+    (Aussage Fachbereich: „vermutlich je Person“). Sonst die Positionsmenge / 8 ohne Summierung.
+  - `BUDGET_EUR = BUDGET_PT × 8 × Bestellnettopreis`.
+- **Prüfhilfe in der Vorschau:** Haben alle Personen einer Position exakt dieselbe Bestellmenge,
+  wird das gemeldet. Das ist ein Indiz, dass die Menge doch je Position gilt.
+- **Empfohlene Gegenprobe:** eine Position mit zwei Personen heraussuchen und die Bestellmenge mit
+  der Bestellung in SAP vergleichen.
 
 **Datensparsamkeit:** Adresse, Liegenschaft, Telefon, E-Mail, Titel, Paten, BS-Kennung sowie
 Angelegt-/Geändert-Informationen werden **nicht** übernommen. Der Import liest nur die gemappten
@@ -152,11 +167,28 @@ Dann verlassen die übrigen Daten SAP gar nicht erst; das erleichtert die Abstim
 
 | # | Frage | Warum |
 |---|---|---|
-| F1 | Welche Personalnummer steht in CATS: „Personalnr“ oder „PerNr HR“? | Schlüssel für die CATS-Zuordnung |
-| F2 | Bedeuten „GültBeginn/GültigEnde“ die Laufzeit der Position und „Gültig ab/bis“ den Einsatz der Person? | Laufzeit vs. Zuordnungszeitraum |
-| F3 | Welche Einheit hat die BME (Tag, Stunde, Leistungseinheit)? Bezieht sich der Bestellnettopreis auf 1 BME? | Budget PT/EUR |
-| F4 | Steht die Bestellmenge in jeder Personenzeile für die ganze Position, oder ist sie je Person aufgeteilt? | Verdichtung ohne Doppelzählung |
-| F5 | Ist das ZDP90 oder eine andere Transaktion? | Dokumentation der Quelle |
+| F1 | Welche Personalnummer steht in CATS? | ✅ „Personalnr“ |
+| F2 | „GültBeginn/GültigEnde“ = Laufzeit der Position, „Gültig ab/bis“ = Einsatz der Person? | ✅ vermutlich ja – mit Beispieldaten prüfen |
+| F3 | Einheit der BME? | ✅ STD (Stunde); Bestellnettopreis = Stundensatz |
+| F4 | Bestellmenge je Person oder je Position? | ◐ vermutlich je Person – Schalter `FLM_MENGE_JE_PERSON`, Gegenprobe s. o. |
+| F5 | Transaktionsname der FLM-Auswertung? | ⏳ offen, nur zur Dokumentation |
+
+### 11.6 Abrechnungsbelege (SD / ZDP90) – Einordnung
+
+Der Export `SD_<Belegnr>_<Datum>` enthält Stunden je Person, Tag und PSP-Element mit **Stundensatz
+und Nettowert** sowie fakturierte, zurückgestellte und abgesagte Stunden.
+
+**Wichtige Unterscheidung:** Ist das die aufwandsbezogene Fakturierung (11.1), dann sind Stundensatz
+und Nettowert **Verkaufspreise**: Was in Rechnung gestellt wird, nicht was der Lieferant laut Bestellung
+kostet. Die Vertragsüberwachung (Budget der Bestellung beim Lieferanten) rechnet deshalb mit dem
+**Bestellnettopreis** aus der FLM-Auswertung, nicht mit dem SD-Stundensatz.
+
+Nutzen der SD-Belege (Roadmap, nach Klärung K11):
+- Abgleich der Stunden CATS ↔ Abrechnung (fehlende oder abgesagte Stunden),
+- Erlös- bzw. Deckungsbeitragssicht je Vertrag (Verkauf − Einkauf),
+- Frühwarnung bei zurückgestellten oder abgesagten Stunden.
+
+Im MVP wird **kein** SD-Import gebaut, solange K11 offen ist.
 
 ---
 
@@ -172,6 +204,21 @@ Dann verlassen die übrigen Daten SAP gar nicht erst; das erleichtert die Abstim
 
 **Mindestfelder:** PERNR, Datum, Stunden, Empfängerobjekt (PSP/Auftrag/KST).
 **Empfohlen zusätzlich:** Bestellnummer/-position (Externe), Status, Zähler, Leistungsart.
+
+**Sichtung des vorhandenen CATS-Exports (`EXPORT_20261201_…`, nur Kopfzeile):**
+
+| Spalte im Export | Zielfeld | Bewertung |
+|---|---|---|
+| Name des Mitarbeiters bzw. Bewerbers | `MA_NAME` (nur Anzeige) | Kein Schlüssel: Namen sind nicht eindeutig |
+| *(fehlt)* | `PERNR` | **Spalte „Personalnummer“ im Layout ergänzen** – Pflicht für die Zuordnung |
+| Datum | `DATUM` | ✔ |
+| Anzahl (Maßeinheit) + Interne Maßeinheit | `STUNDEN` + `EINHEIT` | ✔ Umrechnung, falls Einheit ≠ Stunde |
+| Kontierung (Empf.) | `KONTIERUNG` | ✔ Format (PSP extern/intern) mit Daten prüfen |
+| Leistungsart | `LEISTUNGSART` | ✔ |
+| **Einkaufsbeleg, Position** | `SAP_EBELN`, `SAP_EBELP` | ✔ **Bestellbezug vorhanden** → Regel R1 wird Hauptregel, wo gefüllt |
+| Status-/Prozessierungskennzeichen | `CATS_STATUS` | ✔ Werte mit Daten prüfen (Filter `CATS_STATUS_FILTER`) |
+| Kurztext | – | wird nicht übernommen |
+| Wochentaginformation, Erstellt am, **Erfassungsuhrzeit**, Letzte Änderung | – | **bewusst nicht übernehmen.** Erfassungszeitpunkte erlauben Rückschlüsse auf Arbeitsverhalten und sind für die Vertragsüberwachung nicht nötig. Am besten aus dem Layout entfernen |
 
 ### 12.2 Grundsatzentscheidung: Periodenersatz
 
@@ -221,8 +268,8 @@ nachträglich ändern können – Klärungen wirken so auch rückwirkend).
 | Stufe | Regel | Zuordnung, wenn … |
 |---|---|---|
 | R0 | **Manuelle Regel** (`tbl_CATS_Override`) | PERNR (+ Kontierung) + Datum im Gültigkeitszeitraum passt → Vertrag oder `IGNORIEREN` |
-| R1 | **Bestellbezug** | CATS-Zeile enthält EBELN/EBELP und es gibt genau einen Vertrag dazu (laut K1 derzeit nicht im Export – Regel bleibt für den Fall, dass das Feld später kommt) |
-| R2 | **MA + PSP-Element + Datum** ★ | Genau eine aktive Zuordnung des MA am Datum auf einen Vertrag, dessen `KONTIERUNG` = PSP-Element der Buchung (exakt) – **Hauptregel** |
+| R1 | **Bestellbezug** | CATS-Zeile enthält EBELN/EBELP und es gibt genau einen Vertrag dazu – laut CATS-Export sind die Spalten vorhanden; stärkste Regel, wo gefüllt |
+| R2 | **MA + PSP-Element + Datum** ★ | Genau eine aktive Zuordnung des MA am Datum auf einen Vertrag, dessen `KONTIERUNG` = PSP-Element der Buchung (exakt) – Hauptregel für Buchungen ohne Bestellbezug |
 | R3 | **MA + Projekt + Datum** | Wie R2, aber PSP-Element nur auf Projektebene gleich (über `tbl_Kontierung`) – fängt Buchungen auf Unter-PSP-Elementen ab |
 | R4 | **MA + Datum** | Genau eine aktive Zuordnung des MA am Datum (unabhängig vom Projekt) – *nur wenn Config `R4_AKTIV`* |
 | R5 | **Mehrdeutig** | Mehrere Kandidaten → Priorisierung: (a) Vertrag mit Restbudget > 0, (b) früheres Enddatum zuerst („Altvertrag wird zuerst verbraucht“) – *nur wenn Config `R5_AUTO`*, sonst offen |

@@ -16,16 +16,7 @@ VERTRAG;MENGENEINHEIT;Bestellmengeneinheit|BestellME|Mengeneinheit|MEINS;FALSE;T
 VERTRAG;TAGESSATZ;Nettopreis|Preis|NETPR;FALSE;ZAHL_SAP;ZDP90 - Vorschlag
 VERTRAG;SAP_KONTRAKT;Kontrakt|Rahmenvertrag|KONNR;FALSE;TEXT;ZDP90 - Vorschlag
 VERTRAG;LOESCHKZ;Löschkennzeichen|LOEKZ;FALSE;TEXT;ZDP90 - Vorschlag
-CATS;PERNR;Personalnummer|Pers.-Nr.|PersNr|PERNR;TRUE;TEXT;CATS - Vorschlag
-CATS;DATUM;Datum|Arbeitsdatum|Buchungsdatum|WORKDATE;TRUE;DATUM_DE;CATS - Vorschlag
-CATS;STUNDEN;Stunden|Anzahl|Anzahl Stunden|CATSHOURS;TRUE;ZAHL_SAP;CATS - Vorschlag
-CATS;KONTIERUNG;Empfänger-PSP-Element|PSP-Element|PSP Element|RPROJ|POSID;TRUE;TEXT;CATS - Vorschlag
-CATS;SAP_EBELN;Einkaufsbeleg|Bestellung|EBELN;FALSE;TEXT;CATS - laut K1 voraussichtlich nicht vorhanden
-CATS;SAP_EBELP;Position|EBELP;FALSE;TEXT;CATS - laut K1 voraussichtlich nicht vorhanden
-CATS;LEISTUNGSART;Leistungsart|LSTAR;FALSE;TEXT;CATS - Vorschlag
-CATS;CATS_STATUS;Status|Bearbeitungsstatus|STATUS;FALSE;TEXT;CATS - Vorschlag
-CATS;CATS_KEY;Zähler|COUNTER;FALSE;TEXT;CATS - Vorschlag
-ZUORDNUNG;PERNR;Personalnr;TRUE;TEXT;FLM - Personalnummer (offen: steht diese oder 'PerNr HR' in CATS?)
+ZUORDNUNG;PERNR;Personalnr;TRUE;TEXT;FLM - Personalnummer, identisch mit CATS (geklärt)
 ZUORDNUNG;PERNR_HR;PerNr HR;FALSE;TEXT;FLM - alternative Personalnummer
 ZUORDNUNG;SAP_EBELN;Einkaufsbeleg;TRUE;TEXT;FLM - Bestellnummer
 ZUORDNUNG;SAP_EBELP;Position;TRUE;TEXT;FLM - Bestellposition
@@ -34,10 +25,10 @@ ZUORDNUNG;VORNAME;Vorname;FALSE;TEXT;FLM
 ZUORDNUNG;BEZEICHNUNG;Kurztext;FALSE;TEXT;FLM - Kurztext der Bestellposition
 ZUORDNUNG;LIEFERANT_ID;GeschPartner;FALSE;TEXT;FLM - Lieferant
 ZUORDNUNG;LIEFERANT_NAME;Name des Geschäftspartners;FALSE;TEXT;FLM
-ZUORDNUNG;TAGESSATZ;Bestellnettopreis;FALSE;ZAHL_DE;FLM - Preis je Bestellmengeneinheit (zu bestätigen)
+ZUORDNUNG;TAGESSATZ;Bestellnettopreis;FALSE;ZAHL_DE;FLM - Stundensatz (BME = STD), Tagessatz = Preis x STD_JE_PT
 ZUORDNUNG;WAEHRUNG;Währg|Währung;FALSE;TEXT;FLM
-ZUORDNUNG;MENGE;Bestellmenge;FALSE;ZAHL_DE;FLM - Menge der Position (nicht je Person summieren)
-ZUORDNUNG;MENGENEINHEIT;BME;FALSE;TEXT;FLM - Einheit (TAG/H/...)
+ZUORDNUNG;MENGE;Bestellmenge;FALSE;ZAHL_DE;FLM - Menge in Stunden, laut Fachbereich je Person (siehe FLM_MENGE_JE_PERSON)
+ZUORDNUNG;MENGENEINHEIT;BME;FALSE;TEXT;FLM - Einheit, laut Fachbereich STD
 ZUORDNUNG;START;GültBeginn;FALSE;DATUM_DE;FLM - Annahme: Gültigkeit der Bestellposition
 ZUORDNUNG;ENDE;GültigEnde;FALSE;DATUM_DE;FLM - Annahme: Gültigkeit der Bestellposition
 ZUORDNUNG;GUELTIG_AB;Gültig ab;FALSE;DATUM_DE;FLM - Annahme: Gültigkeit der Personenzuordnung
@@ -48,3 +39,14 @@ ZUORDNUNG;KONTIERUNG;PSP-Element;FALSE;TEXT;FLM - Hauptschlüssel der CATS-Zuord
 ZUORDNUNG;LEISTUNGSART;Leistungsart;FALSE;TEXT;FLM - Abgleich mit CATS-Leistungsart
 ZUORDNUNG;PERS_SPERRKZ;Per.Sperrk;FALSE;TEXT;FLM - Sperrkennzeichen der Person
 ZUORDNUNG;PERS_LOESCHKZ;Per.Löschk;FALSE;TEXT;FLM - Löschkennzeichen der Person
+CATS;PERNR;Personalnummer|Personalnr|Pers.-Nr.|PersNr|PERNR;TRUE;TEXT;CATS - fehlt im Export vom 01.12.2026, Spalte im Layout ergänzen
+CATS;MA_NAME;Name des Mitarbeiters bzw. Bewerbers;FALSE;TEXT;CATS - nur zur Anzeige in der Klärungsliste, kein Schlüssel
+CATS;DATUM;Datum|Arbeitsdatum|WORKDATE;TRUE;DATUM_DE;CATS - Leistungsdatum
+CATS;STUNDEN;Anzahl (Maßeinheit)|Stunden|Anzahl|CATSHOURS;TRUE;ZAHL_DE;CATS - Menge in EINHEIT
+CATS;EINHEIT;Interne Maßeinheit|Maßeinheit|UNIT;FALSE;TEXT;CATS - STD/H = Stunden, TAG = Tage (x STD_JE_PT)
+CATS;KONTIERUNG;Kontierung (Empf.)|Empfänger-PSP-Element|PSP-Element|RPROJ|POSID;TRUE;TEXT;CATS - Empfängerobjekt
+CATS;SAP_EBELN;Einkaufsbeleg|EBELN;FALSE;TEXT;CATS - Bestellbezug, Regel R1
+CATS;SAP_EBELP;Position|EBELP;FALSE;TEXT;CATS - Bestellposition, Regel R1
+CATS;LEISTUNGSART;Leistungsart|LSTAR;FALSE;TEXT;CATS
+CATS;CATS_STATUS;Status-/Prozessierungskennzeichen|Status|STATUS;FALSE;TEXT;CATS - Filter laut CATS_STATUS_FILTER
+CATS;CATS_KEY;Zähler|COUNTER;FALSE;TEXT;CATS - im aktuellen Export nicht enthalten

@@ -22,5 +22,6 @@ CSV_CHARSET;windows-1252;TEXT;Zeichensatz für CSV ohne BOM (utf-8 oder windows-
 CSV_TRENNZEICHEN;";";TEXT;Trennzeichen für CSV-Importe
 LOG_MAX_ZEILEN;5000;NUM;Maximale Zeilen im Anwendungsprotokoll
 SPERRE_MAX_STUNDEN;2;NUM;Sperren älter als diese Stundenzahl gelten als verwaist
+FLM_MENGE_JE_PERSON;TRUE;BOOL;Bestellmenge in der FLM-Auswertung gilt je Person (Positionsbudget = Summe), sonst je Position
 DEV_MODUS;TRUE;BOOL;Entwicklermodus: alle Blätter sichtbar (für den POC)
 SCHEMA_VERSION;1;NUM;Wird beim Build gesetzt
