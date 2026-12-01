@@ -21,7 +21,16 @@ Private mSuitePass As Long
 Private mSuiteFail As Long
 
 Public Sub Test_RunAll()
-    Dim t0 As Double, reportPath As String
+    RunList Array("modTest_Parse", "modTest_Calendar", "modTest_File", "modTest_Table", "modTest_Ids", "modTest_Maint", "modTest_Forms", "modTest_Mitarbeiter", "modTest_Vertrag", "modTest_Import", "modTest_Cats", "modTest_Calc")
+End Sub
+
+' Massendaten-Test (Kriterium 17.3-4) - dauert laenger, daher nicht in Test_RunAll
+Public Sub Test_Performance()
+    RunList Array("modTest_Perf")
+End Sub
+
+Private Sub RunList(ByVal suites As Variant)
+    Dim t0 As Double, reportPath As String, nm As Variant
     On Error GoTo EH
 
     Set mLines = New Collection
@@ -32,19 +41,9 @@ Public Sub Test_RunAll()
     Report "Excel " & Application.Version & " (Build " & Application.Build & ")"
     Application.ScreenUpdating = False
 
-    RunSuite "modTest_Parse"
-    RunSuite "modTest_Calendar"
-    RunSuite "modTest_File"
-    RunSuite "modTest_Table"
-    RunSuite "modTest_Ids"
-    RunSuite "modTest_Maint"
-    RunSuite "modTest_Forms"
-    RunSuite "modTest_Mitarbeiter"
-    RunSuite "modTest_Vertrag"
-    RunSuite "modTest_Import"
-    RunSuite "modTest_Cats"
-    RunSuite "modTest_Calc"
-
+    For Each nm In suites
+        RunSuite CStr(nm)
+    Next nm
 Finish:
     On Error Resume Next
     DropTempTable
@@ -81,6 +80,7 @@ Private Sub RunSuite(ByVal nm As String)
         Case "modTest_Import": modTest_Import.RunTests
         Case "modTest_Cats": modTest_Cats.RunTests
         Case "modTest_Calc": modTest_Calc.RunTests
+        Case "modTest_Perf": modTest_Perf.RunTests
     End Select
     EndSuite
     Exit Sub

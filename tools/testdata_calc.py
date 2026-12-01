@@ -19,6 +19,12 @@ Szenarien (VERTRAG_ID):
   C13 keine Buchungen trotz Laufzeit (Raten 0)
   C14 storniert (wird nicht berechnet)
   C15 ohne Start/Ende (Zeitkennzahlen leer)
+  -- Forecast (6b) --
+  C16 Satzwechsel im Forecastzeitraum (Tagessatz ab 01.11.2026 hoeher)
+  C17 einziger Mitarbeiter tritt am 30.11.2026 aus (effektives Ende vor Vertragsende)
+  C18 Override RATE, C19 Override END_PT, C20 Override ENDE_EINSATZ, C21 abgelaufener Override
+  C22 Budget reicht nicht bis Vertragsende (Reichweite), C23 Budget bei D schon ueberschritten
+  Ohne Tagessatz: C13 (Forecast-EUR leer). Snapshots fuer C01 (Budgettrend 1 und 3 Monate).
 Variante SAISON: Saisonfaktoren aktiv (Juli 0,85, August 0,7, Dezember 0,6).
 """
 import datetime as dt
@@ -31,6 +37,8 @@ BESCHAFF_VORLAUF_TAGE = 42
 BURN_MIN_ZEIT_PCT = 0.1
 TREND_SCHWELLE = 0.05
 SAISON = {7: 0.85, 8: 0.7, 12: 0.6}
+FC_GEWICHTE = (0.5, 0.3, 0.2)     # 3M, 6M, gesamt
+FC_MIN_MONATE_IST = 3
 
 
 def _v(vid, start, ende, budget_pt, budget_eur, projekt="PRJ1", status="AKTIV", kuend=None, vorlauf=None,
@@ -56,6 +64,14 @@ VERTRAG = [
     _v("C13", D(2026, 1, 1), D(2026, 12, 31), 100.0, 95000.0),
     _v("C14", D(2026, 1, 1), D(2026, 12, 31), 100.0, 95000.0, status="STORNIERT"),
     _v("C15", None, None, 50.0, 47500.0, status="ENTWURF"),
+    _v("C16", D(2026, 1, 1), D(2026, 12, 31), 200.0, 200000.0),
+    _v("C17", D(2026, 1, 1), D(2027, 3, 31), 250.0, 237500.0),
+    _v("C18", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
+    _v("C19", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
+    _v("C20", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
+    _v("C21", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
+    _v("C22", D(2026, 1, 1), D(2026, 12, 31), 140.0, 133000.0),
+    _v("C23", D(2026, 1, 1), D(2026, 12, 31), 80.0, 76000.0),
 ]
 
 MITARBEITER = [
@@ -63,6 +79,7 @@ MITARBEITER = [
     {"MA_ID": "M2", "NACHNAME": "Beispiel", "VORNAME": "Erika", "MA_ART": "EXTERN"},
     {"MA_ID": "M3", "NACHNAME": "Intern", "VORNAME": "Ina", "MA_ART": "INTERN"},
     {"MA_ID": "M4", "NACHNAME": "Teil", "VORNAME": "Tom", "MA_ART": "EXTERN"},
+    {"MA_ID": "M5", "NACHNAME": "Geht", "VORNAME": "Gina", "MA_ART": "EXTERN", "AUSTRITT": D(2026, 11, 30)},
 ]
 
 ZUORDNUNG = [
@@ -78,6 +95,10 @@ ZUORDNUNG = [
      "AUSLASTUNG_PCT": None, "AKTIV": True},
     {"VERTRAG_ID": "C09", "MA_ID": "M1", "GUELTIG_AB": D(2026, 1, 1), "GUELTIG_BIS": D(2026, 12, 31),
      "AUSLASTUNG_PCT": 0.3, "AKTIV": False},
+    {"VERTRAG_ID": "C17", "MA_ID": "M5", "GUELTIG_AB": D(2026, 1, 1), "GUELTIG_BIS": None,
+     "AUSLASTUNG_PCT": None, "AKTIV": True},
+    {"VERTRAG_ID": "C04", "MA_ID": "M1", "GUELTIG_AB": D(2026, 8, 1), "GUELTIG_BIS": D(2027, 1, 31),
+     "AUSLASTUNG_PCT": 0.6, "AKTIV": True},
 ]
 
 PROJEKT = [
@@ -111,9 +132,46 @@ CATS_MONAT = (
     _monat("C11", "M4", {202607: 3, 202608: 4, 202609: 4}) +
     _monat("C12", "M2", {202609: 3}) +
     _monat("C14", "M1", {202605: 5}) +
+    _monat("C16", "M2", {p: 10 for p in range(202601, 202610)}) +
+    _monat("C17", "M5", {p: 12 for p in range(202601, 202610)}) +
+    _monat("C18", "M4", {p: 10 for p in range(202601, 202610)}) +
+    _monat("C19", "M4", {p: 10 for p in range(202601, 202610)}) +
+    _monat("C20", "M4", {p: 10 for p in range(202601, 202610)}) +
+    _monat("C21", "M4", {p: 10 for p in range(202601, 202610)}) +
+    _monat("C22", "M2", {p: 14 for p in range(202601, 202610)}) +
+    _monat("C23", "M2", {p: 10 for p in range(202601, 202610)}) +
     _monat("OFFEN", "M1", {202609: 2}, satz=None) +
     _monat("C01", "M1", {202610: 5})    # nach dem Datenstand: zaehlt nicht
 )
+
+def _k(vid, ab, bis, satz):
+    return {"VERTRAG_ID": vid, "GUELTIG_AB": ab, "GUELTIG_BIS": bis, "TAGESSATZ": satz}
+
+
+# Tagessaetze (EUR je PT); C13 bewusst ohne
+KONDITION = ([_k(v, D(2026, 1, 1), D(2026, 12, 31), 950.0) for v in
+              ("C01", "C06", "C08", "C09", "C10", "C11", "C18", "C19", "C20", "C21", "C22", "C23")] +
+             [_k("C02", D(2026, 11, 1), D(2027, 4, 30), 950.0), _k("C03", D(2026, 1, 1), D(2026, 6, 30), 950.0),
+              _k("C04", D(2026, 8, 1), D(2027, 1, 31), 950.0), _k("C05", D(2026, 5, 1), D(2027, 4, 30), 950.0),
+              _k("C07", D(2026, 3, 16), D(2026, 12, 15), 950.0), _k("C12", D(2026, 9, 10), D(2027, 12, 31), 950.0),
+              _k("C16", D(2026, 1, 1), D(2026, 10, 31), 1000.0), _k("C16", D(2026, 11, 1), D(2026, 12, 31), 1100.0),
+              _k("C17", D(2026, 1, 1), D(2027, 3, 31), 950.0)])
+
+FC_OVERRIDE = [
+    {"OVERRIDE_ID": "FO1", "VERTRAG_ID": "C18", "ART": "RATE", "WERT": 0.25, "GUELTIG_BIS": D(2026, 12, 31)},
+    {"OVERRIDE_ID": "FO2", "VERTRAG_ID": "C19", "ART": "END_PT", "WERT": 150.0, "GUELTIG_BIS": D(2026, 12, 31)},
+    {"OVERRIDE_ID": "FO3", "VERTRAG_ID": "C20", "ART": "ENDE_EINSATZ", "WERT": D(2026, 10, 31),
+     "GUELTIG_BIS": D(2026, 12, 31)},
+    {"OVERRIDE_ID": "FO4", "VERTRAG_ID": "C21", "ART": "RATE", "WERT": 0.9, "GUELTIG_BIS": D(2026, 8, 31)},
+]
+
+SNAPSHOT = [
+    {"DATENSTAND": D(2026, 6, 30), "VERTRAG_ID": "C01", "FC_EUR_ENDE": 160000.0},
+    {"DATENSTAND": D(2026, 7, 31), "VERTRAG_ID": "C01", "FC_EUR_ENDE": 165000.0},
+    {"DATENSTAND": D(2026, 8, 31), "VERTRAG_ID": "C01", "FC_EUR_ENDE": 170000.0},
+    {"DATENSTAND": D(2026, 9, 30), "VERTRAG_ID": "C01", "FC_EUR_ENDE": 999999.0},   # gleicher Datenstand: ignoriert
+    {"DATENSTAND": D(2026, 8, 31), "VERTRAG_ID": "C22", "FC_EUR_ENDE": 0.0},        # Basis 0: Prozent leer
+]
 
 STAMM = {
     "vertrag": VERTRAG,
@@ -121,6 +179,9 @@ STAMM = {
     "zuordnung": ZUORDNUNG,
     "projekt": PROJEKT,
     "monat": CATS_MONAT,
+    "kondition": KONDITION,
+    "fcoverride": FC_OVERRIDE,
+    "snapshot": SNAPSHOT,
 }
 
 # Datenstand-Ermittlung: (manuell, Ende des letzten CATS-Importzeitraums, heute) -> erwartet

@@ -51,15 +51,24 @@ Private Function Records(ByVal tabelle As String) As Collection
             col = CStr(a(1, c))
             v = CStr(a(r, c))
             Select Case col
-                Case COL_START, COL_ENDE, COL_GUELTIG_AB, COL_GUELTIG_BIS
+                Case COL_START, COL_ENDE, COL_GUELTIG_AB, COL_GUELTIG_BIS, COL_AUSTRITT, COL_DATENSTAND
                     If Len(v) = 10 Then
                         v = DateSerial(CLng(Left$(v, 4)), CLng(Mid$(v, 6, 2)), CLng(Right$(v, 2)))
                     Else
                         v = Empty
                     End If
                 Case COL_BUDGET_PT, COL_BUDGET_EUR, COL_KUEND_FRIST_TAGE, COL_BESCHAFF_VORLAUF_TAGE, COL_AUSLASTUNG_PCT, _
-                     COL_PERIODE, COL_PT, COL_EUR
+                     COL_PERIODE, COL_PT, COL_EUR, COL_TAGESSATZ, COL_FC_EUR_ENDE
                     If Len(v) > 0 Then v = Val(v) Else v = Empty
+                Case COL_WERT
+                    ' Override-Wert: Datum (ENDE_EINSATZ) oder Zahl
+                    If Len(v) = 10 And Mid$(v, 5, 1) = "-" Then
+                        v = DateSerial(CLng(Left$(v, 4)), CLng(Mid$(v, 6, 2)), CLng(Right$(v, 2)))
+                    ElseIf Len(v) > 0 Then
+                        v = Val(v)
+                    Else
+                        v = Empty
+                    End If
                 Case COL_AKTIV
                     v = (UCase$(v) = "TRUE")
             End Select
@@ -85,8 +94,13 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
     cfg("VORLAUF") = 42
     cfg("BURN_MIN") = 0.1
     cfg("TREND") = 0.05
+    cfg("W3") = 0.5
+    cfg("W6") = 0.3
+    cfg("WG") = 0.2
+    cfg("FC_MIN") = 3
     Set inp = modCalc.BuildInputs(Records("vertrag"), Records("zuordnung"), Records("mitarbeiter"), _
-                                  Records("projekt"), Records("monat"), saison, cfg)
+                                  Records("projekt"), Records("monat"), saison, cfg, _
+                                  Records("kondition"), Records("fcoverride"), Records("snapshot"))
     Set res = modCalc.CalcAll(inp, DateSerial(2026, 9, 30))
 
     For i = 2 To UBound(mGolden, 1)
@@ -120,6 +134,13 @@ End Sub
 Private Sub CompareValue(ByVal expected As String, ByVal actual As Variant, ByVal msg As String)
     If Len(expected) = 0 Then
         AssertTrue IsEmpty(actual) Or CStr(actual) = "", msg & " leer (ist: " & CStr(actual) & ")"
+    ElseIf expected = "TRUE" Or expected = "FALSE" Then
+        ' CStr(Boolean) ist sprachabhaengig (Wahr/Falsch) - als Wahrheitswert vergleichen
+        If VarType(actual) = vbBoolean Then
+            AssertEqual (expected = "TRUE"), actual, msg
+        Else
+            AssertTrue False, msg & ": Wahrheitswert erwartet, ist " & CStr(actual)
+        End If
     ElseIf Len(expected) = 10 And Mid$(expected, 5, 1) = "-" And Mid$(expected, 8, 1) = "-" Then
         If VarType(actual) = vbDate Then
             AssertEqual expected, Format$(actual, "yyyy-mm-dd"), msg

@@ -234,6 +234,11 @@ tbl_Kennzahl;AMPEL_WERT;GANZZAHL;0;C;0;
 tbl_Kennzahl;AMPEL_GRUND;TEXT;0;C;0;
 tbl_Kennzahl;EXPOSURE_EUR;ZAHL;0;C;0;
 tbl_Kennzahl;RISIKO_SCORE;ZAHL;0;C;0;
+tbl_Kennzahl;ENDE_EFF;DATUM;0;C;0;Effektives Leistungsende (Zuordnungen, Austritt, Override)
+tbl_Kennzahl;FC_DELTA_EUR_1M;ZAHL;0;C;0;Budgettrend: FC_EUR_ENDE gegenüber dem letzten Snapshot
+tbl_Kennzahl;FC_DELTA_PCT_1M;PROZENT;0;C;0;Budgettrend in % gegenüber dem letzten Snapshot
+tbl_Kennzahl;FC_DELTA_EUR_3M;ZAHL;0;C;0;Budgettrend: FC_EUR_ENDE gegenüber dem Snapshot vor 3 Monaten
+tbl_Kennzahl;FC_DELTA_PCT_3M;PROZENT;0;C;0;Budgettrend in % gegenüber dem Snapshot vor 3 Monaten
 tbl_Ampel_Detail;VERTRAG_ID;TEXT;1;C;0;
 tbl_Ampel_Detail;INDIKATOR;TEXT;1;C;0;
 tbl_Ampel_Detail;MESSWERT;WERT;0;C;0;

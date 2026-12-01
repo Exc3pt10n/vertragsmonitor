@@ -5,7 +5,9 @@ Attribute VB_Name = "modCalc"
 '
 '   msg = Recalculate()                       ' Datenstand ermitteln, rechnen, Ergebnistabellen schreiben
 '   Set inp = BuildInputs(...)                ' Eingaben aus Datensaetzen (testbar ohne Tabellen)
-'   Set res = CalcAll(inp, D)                 ' -> Dictionary VERTRAG / IST / MA / PROJEKT
+'   Set res = CalcAll(inp, D)                 ' -> Dictionary VERTRAG / IST / FC / MA / PROJEKT
+'
+' Phase 6b: Forecast je Vertrag (Kap. 13) mit Overrides, Korridor, Reichweite, Budgettrend aus Snapshots.
 '
 ' Ergebnisse sind Dictionaries Feldname -> Wert; leere Kennzahlen (z. B. Division durch 0) sind Empty.
 '==============================================================================
@@ -94,14 +96,22 @@ Public Function LoadInputs() As Object
     cfg("VORLAUF") = modConfig.GetNum("BESCHAFF_VORLAUF_TAGE", 42)
     cfg("BURN_MIN") = modConfig.GetNum("BURN_MIN_ZEIT_PCT", 0.1)
     cfg("TREND") = modConfig.GetNum("TREND_SCHWELLE", 0.05)
+    cfg("W3") = modConfig.GetNum("FC_GEWICHT_3M", 0.5)
+    cfg("W6") = modConfig.GetNum("FC_GEWICHT_6M", 0.3)
+    cfg("WG") = modConfig.GetNum("FC_GEWICHT_GES", 0.2)
+    cfg("FC_MIN") = modConfig.GetNum("FC_MIN_MONATE_IST", 3)
     Set LoadInputs = BuildInputs(RecordsOf(T_VERTRAG), RecordsOf(T_ZUORDNUNG), RecordsOf(T_MITARBEITER), _
-                                 RecordsOf(T_PROJEKT), RecordsOf(T_CATS_MONAT), saison, cfg)
+                                 RecordsOf(T_PROJEKT), RecordsOf(T_CATS_MONAT), saison, cfg, _
+                                 RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT))
 End Function
 
-' Nachschlagetabellen. saison: Kalendermonat -> Faktor (leer = Saison aus); cfg: VORLAUF, BURN_MIN, TREND.
+' Nachschlagetabellen. saison: Kalendermonat -> Faktor (leer = Saison aus);
+' cfg: VORLAUF, BURN_MIN, TREND, W3, W6, WG, FC_MIN. Konditionen, Forecast-Overrides, Snapshots optional.
 Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As Collection, _
                             ByVal mitarbeiter As Collection, ByVal projekte As Collection, ByVal monat As Collection, _
-                            ByVal saison As Object, ByVal cfg As Object) As Object
+                            ByVal saison As Object, ByVal cfg As Object, Optional ByVal konditionen As Collection = Nothing, _
+                            Optional ByVal overrides As Collection = Nothing, _
+                            Optional ByVal snapshots As Collection = Nothing) As Object
     Dim inp As Object, rec As Object, ids As Object, vs As Collection, vid As String, d As Object, per As Long
     Dim a As Variant, eur As Variant
 
@@ -170,6 +180,41 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
         End If
     Next rec
     inp.Add "MON_MA", d
+
+    ' Tagessaetze je Vertrag: Array(ab, bis, Satz)
+    Set d = NewDict()
+    If Not konditionen Is Nothing Then
+        For Each rec In konditionen
+            vid = CStr(rec(COL_VERTRAG_ID))
+            If VarType(rec(COL_GUELTIG_AB)) = vbDate And modMaint.IsNumberValue(rec(COL_TAGESSATZ)) Then
+                If Not d.Exists(vid) Then d.Add vid, New Collection
+                d(vid).Add Array(rec(COL_GUELTIG_AB), DateOrEmpty(rec(COL_GUELTIG_BIS)), CDbl(rec(COL_TAGESSATZ)))
+            End If
+        Next rec
+    End If
+    inp.Add "KOND", d
+    ' Forecast-Overrides je Vertrag (Tabellenreihenfolge)
+    Set d = NewDict()
+    If Not overrides Is Nothing Then
+        For Each rec In overrides
+            vid = CStr(rec(COL_VERTRAG_ID))
+            If Not d.Exists(vid) Then d.Add vid, New Collection
+            d(vid).Add rec
+        Next rec
+    End If
+    inp.Add "OV", d
+    ' Snapshots je Vertrag: Array(Datenstand, FC_EUR_ENDE)
+    Set d = NewDict()
+    If Not snapshots Is Nothing Then
+        For Each rec In snapshots
+            vid = CStr(rec(COL_VERTRAG_ID))
+            If VarType(rec(COL_DATENSTAND)) = vbDate And modMaint.IsNumberValue(rec(COL_FC_EUR_ENDE)) Then
+                If Not d.Exists(vid) Then d.Add vid, New Collection
+                d(vid).Add Array(rec(COL_DATENSTAND), CDbl(rec(COL_FC_EUR_ENDE)))
+            End If
+        Next rec
+    End If
+    inp.Add "SNAP", d
     inp.Add "SAISON", saison
     inp.Add "CFG", cfg
     Set BuildInputs = inp
@@ -242,17 +287,22 @@ End Function
 ' Ergebnis: Dictionary mit "VERTRAG" (VERTRAG_ID -> Felder), "IST" (VERTRAG_ID|PERIODE -> Felder),
 ' "MA" (MA_ID -> Felder), "PROJEKT" (PROJEKT_ID -> Felder)
 Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
-    Dim res As Object, vRes As Object, ist As Object, v As Object, o As Object
+    Dim res As Object, vRes As Object, ist As Object, fc As Object, v As Object, o As Object
     Set res = NewDict()
     Set vRes = NewDict()
     Set ist = NewDict()
+    Set fc = NewDict()
     For Each v In inp("V")
         Set o = CalcVertrag(v, inp, D, ist)
+        Forecast v, o, inp, D, fc
+        Budgettrend CStr(v(COL_VERTRAG_ID)), o, inp, D
+        If o.Exists("_MS") Then o.Remove "_MS"
         vRes.Add CStr(v(COL_VERTRAG_ID)), o
     Next v
     res.Add "VERTRAG", vRes
     res.Add "IST", ist
-    res.Add "MA", CalcMitarbeiter(inp, D)
+    res.Add "FC", fc
+    res.Add "MA", CalcMitarbeiter(inp, D, vRes)
     res.Add "PROJEKT", CalcProjekte(inp, D, vRes)
     Set CalcAll = res
 End Function
@@ -377,6 +427,7 @@ Private Function CalcVertrag(ByVal v As Object, ByVal inp As Object, ByVal D As 
             Next f
         End If
         SetTrend o, ms, pts, inp("CFG")("TREND")
+        Set o("_MS") = ms
 
         per = Periode(S)
         Do While per <= pd
@@ -512,8 +563,9 @@ End Function
 ' Mitarbeiter und Projekte
 '------------------------------------------------------------------------------
 
-Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date) As Object
+Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date, ByVal vRes As Object) As Object
     Dim res As Object, mas As Object, z As Object, ids As Object, vid As String, rec As Object, pd As Long, p3 As Long
+    Dim fcMa As Object, fcA As Variant
     Dim ma As Variant, o As Object, v As Object, anz As Object, soll As Double, mitSoll As Object, wVon As Date
     Dim von As Date, bis As Date, istPt As Double, istEur As Double, pt3 As Double, per As Long, m As Object
 
@@ -542,6 +594,8 @@ Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date) As Object
             Next rec
         End If
     Next ma
+
+    Set fcMa = ForecastJeMa(inp, D, vRes)
 
     For Each ma In mas.Keys
         Set anz = NewDict()
@@ -588,6 +642,10 @@ Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date) As Object
         o(COL_IST_PT) = istPt
         o(COL_IST_EUR) = istEur
         If soll <> 0 Then o(COL_AUSLASTUNG_PCT) = pt3 / soll Else o(COL_AUSLASTUNG_PCT) = Empty
+        fcA = Array(0#, 0#)
+        If fcMa.Exists(CStr(ma)) Then fcA = fcMa(CStr(ma))
+        o(COL_FC_PT) = istPt + fcA(0)
+        o(COL_FC_EUR) = istEur + fcA(1)
         res.Add CStr(ma), o
     Next ma
     Set CalcMitarbeiter = res
@@ -605,7 +663,7 @@ End Function
 
 Private Function CalcProjekte(ByVal inp As Object, ByVal D As Date, ByVal vRes As Object) As Object
     Dim res As Object, pids As Object, p As Variant, v As Object, o As Object, pr As Object, sumB As Double
-    Dim sumIst As Double, anz As Long, pid As String
+    Dim sumIst As Double, anz As Long, pid As String, sumFc As Double, sumMk As Double, vo As Object
     Set res = NewDict()
     Set pids = NewDict()
     For Each p In inp("PROJ").Keys
@@ -618,12 +676,17 @@ Private Function CalcProjekte(ByVal inp As Object, ByVal D As Date, ByVal vRes A
         pid = CStr(p)
         sumB = 0
         sumIst = 0
+        sumFc = 0
+        sumMk = 0
         anz = 0
         For Each v In inp("V")
             If CStr(v(COL_PROJEKT_ID)) = pid Then
+                Set vo = vRes(CStr(v(COL_VERTRAG_ID)))
                 anz = anz + 1
                 sumB = sumB + Num(v(COL_BUDGET_EUR))
-                sumIst = sumIst + vRes(CStr(v(COL_VERTRAG_ID)))(COL_IST_EUR)
+                sumIst = sumIst + vo(COL_IST_EUR)
+                If IsEmpty(vo(COL_FC_EUR_ENDE)) Then sumFc = sumFc + vo(COL_IST_EUR) Else sumFc = sumFc + vo(COL_FC_EUR_ENDE)
+                sumMk = sumMk + Num(vo(COL_MEHRKOSTEN_EUR))
             End If
         Next v
         Set o = NewDict()
@@ -641,6 +704,8 @@ Private Function CalcProjekte(ByVal inp As Object, ByVal D As Date, ByVal vRes A
         o(COL_SUMME_VERTRAGSBUDGET_EUR) = sumB
         o(COL_IST_EUR) = sumIst
         o(COL_ANZ_VERTRAEGE) = anz
+        o(COL_FC_EUR) = sumFc
+        o(COL_MEHRKOSTEN_EUR) = sumMk
         res.Add pid, o
     Next p
     Set CalcProjekte = res
@@ -663,6 +728,385 @@ Private Function SortedKeys(ByVal d As Object) As Collection
     Set SortedKeys = res
 End Function
 
+
+'------------------------------------------------------------------------------
+' Forecast (Kap. 13, Phase 6b)
+'------------------------------------------------------------------------------
+
+Private Function FcFelder() As Variant
+    FcFelder = Array(COL_ENDE_EFF, COL_RATE_FC, COL_FC_PT_ENDE, COL_FC_EUR_ENDE, COL_FC_PT_MIN, COL_FC_PT_MAX, _
+                     COL_FC_ABW_PT, COL_FC_ABW_EUR, COL_FC_ABW_PCT, COL_MEHRKOSTEN_EUR, COL_PT_UEBERSCHREITUNG, _
+                     COL_REICHWEITE_DATUM, COL_RESTREICHWEITE_MONATE, COL_FC_METHODE, COL_FC_DELTA_EUR_1M, _
+                     COL_FC_DELTA_PCT_1M, COL_FC_DELTA_EUR_3M, COL_FC_DELTA_PCT_3M)
+End Function
+
+' Zuordnung am Tag d gueltig (leeres Ab/Bis = offen)
+Private Function ZuDeckt(ByVal z As Object, ByVal d As Date) As Boolean
+    ZuDeckt = True
+    If VarType(z(COL_GUELTIG_AB)) = vbDate Then
+        If z(COL_GUELTIG_AB) > d Then ZuDeckt = False
+    End If
+    If VarType(z(COL_GUELTIG_BIS)) = vbDate Then
+        If z(COL_GUELTIG_BIS) < d Then ZuDeckt = False
+    End If
+End Function
+
+' Tagessatz am Tag d: gueltige Kondition (spaetestes Ab), sonst letzte vorher begonnene, sonst die erste; Empty = keine
+Private Function SatzAm(ByVal vid As String, ByVal d As Date, ByVal inp As Object) As Variant
+    Dim k As Variant, best As Variant, bestAb As Date, found As Boolean, vorAb As Date, vor As Variant, foundVor As Boolean
+    Dim firstAb As Date, first As Variant, foundFirst As Boolean
+    SatzAm = Empty
+    If Not inp("KOND").Exists(vid) Then Exit Function
+    For Each k In inp("KOND")(vid)
+        If k(0) <= d Then
+            If IsEmpty(k(1)) Then
+                If Not found Or k(0) > bestAb Then best = k(2): bestAb = k(0): found = True
+            ElseIf d <= k(1) Then
+                If Not found Or k(0) > bestAb Then best = k(2): bestAb = k(0): found = True
+            End If
+            If Not foundVor Or k(0) > vorAb Then vor = k(2): vorAb = k(0): foundVor = True
+        End If
+        If Not foundFirst Or k(0) < firstAb Then first = k(2): firstAb = k(0): foundFirst = True
+    Next k
+    If found Then
+        SatzAm = best
+    ElseIf foundVor Then
+        SatzAm = vor
+    ElseIf foundFirst Then
+        SatzAm = first
+    End If
+End Function
+
+' Erster Tag ab von, an dem die kumulierten Arbeitstage zielAt erreichen
+Private Function DatumBei(ByVal von As Date, ByVal zielAt As Double) As Date
+    Dim d As Date, cum As Double, i As Long
+    d = von
+    For i = 1 To 4000
+        cum = cum + modCalendar.WorkFactor(d)
+        If modCalendar.WorkFactor(d) > 0 And cum >= zielAt - 0.000000001 Then
+            DatumBei = d
+            Exit Function
+        End If
+        d = d + 1
+    Next i
+    DatumBei = d
+End Function
+
+Private Sub Forecast(ByVal v As Object, ByVal o As Object, ByVal inp As Object, ByVal D As Date, ByVal fcRows As Object)
+    Dim f As Variant, vid As String, S As Date, E As Date, istPt As Double, istEur As Double, bpt As Variant, beur As Variant
+    Dim ov As Object, x As Object, ende As Date, z As Object, zEnd As Date, zMax As Date, hasAkt As Boolean, m As Object
+    Dim ms As Collection, n As Long, stichtag As Date, sumA As Double, anyA As Boolean, rPlan As Double, r As Double
+    Dim rIst As Double, alpha As Double, methode As String, mon As Collection, p As Long, von As Date, a As Double
+    Dim fak As Double, sw As Double, mm As Variant, rest As Double, kp As Double, ke As Variant, eurOk As Boolean
+    Dim fpt As Double, feur As Variant, row As Object, vals As Collection, rmin As Double, rmax As Double, rr As Variant
+    Dim budget As Variant, cum As Double, k As Long, wert As Variant, cand As Variant, best As Variant, monate As Long
+
+    For Each f In FcFelder()
+        o(f) = Empty
+    Next f
+    o(COL_OVERRIDE_AKTIV) = False
+    If VarType(v(COL_START)) <> vbDate Or VarType(v(COL_ENDE)) <> vbDate Then Exit Sub
+    vid = CStr(v(COL_VERTRAG_ID))
+    S = v(COL_START)
+    E = v(COL_ENDE)
+    istPt = o(COL_IST_PT)
+    istEur = o(COL_IST_EUR)
+    bpt = o(COL_BUDGET_PT)
+    beur = o(COL_BUDGET_EUR)
+
+    ' gueltige Overrides (GUELTIG_BIS >= D), je Art der letzte
+    Set ov = NewDict()
+    If inp("OV").Exists(vid) Then
+        For Each x In inp("OV")(vid)
+            If VarType(x(COL_GUELTIG_BIS)) <> vbDate Then
+                ov(UCase$(CStr(x(COL_ART)))) = x(COL_WERT)
+            ElseIf x(COL_GUELTIG_BIS) >= D Then
+                ov(UCase$(CStr(x(COL_ART)))) = x(COL_WERT)
+            End If
+        Next x
+    End If
+
+    ' effektives Leistungsende
+    ende = E
+    If ov.Exists("ENDE_EINSATZ") Then
+        If VarType(ov("ENDE_EINSATZ")) = vbDate Then ende = MinD(ende, ov("ENDE_EINSATZ"))
+    End If
+    If inp("ZU_V").Exists(vid) Then
+        For Each z In inp("ZU_V")(vid)
+            If Not IsFalse(z(COL_AKTIV)) Then
+                zEnd = E
+                If VarType(z(COL_GUELTIG_BIS)) = vbDate Then zEnd = z(COL_GUELTIG_BIS)
+                If inp("MA").Exists(CStr(z(COL_MA_ID))) Then
+                    Set m = inp("MA")(CStr(z(COL_MA_ID)))
+                    If m.Exists(COL_AUSTRITT) Then
+                        If VarType(m(COL_AUSTRITT)) = vbDate Then zEnd = MinD(zEnd, m(COL_AUSTRITT))
+                    End If
+                End If
+                If Not hasAkt Or zEnd > zMax Then zMax = zEnd
+                hasAkt = True
+            End If
+        Next z
+    End If
+    If hasAkt Then ende = MinD(ende, zMax)
+    o(COL_ENDE_EFF) = ende
+
+    If E <= D Then
+        o(COL_FC_METHODE) = "IST"
+        o(COL_FC_PT_ENDE) = istPt
+        o(COL_FC_EUR_ENDE) = istEur
+        o(COL_FC_PT_MIN) = istPt
+        o(COL_FC_PT_MAX) = istPt
+    Else
+        Set ms = o("_MS")
+        n = ms.Count
+        stichtag = MaxD(D + 1, S)
+        If inp("ZU_V").Exists(vid) Then
+            For Each z In inp("ZU_V")(vid)
+                If Not IsFalse(z(COL_AKTIV)) And modMaint.IsNumberValue(z(COL_AUSLASTUNG_PCT)) Then
+                    If ZuDeckt(z, stichtag) Then
+                        sumA = sumA + CDbl(z(COL_AUSLASTUNG_PCT))
+                        anyA = True
+                    End If
+                End If
+            Next z
+        End If
+        If anyA Then
+            rPlan = sumA
+        ElseIf Not IsEmpty(bpt) And Num(o(COL_LAUFZEIT_AT)) <> 0 Then
+            rPlan = bpt / o(COL_LAUFZEIT_AT)
+        End If
+        If S > D Or n = 0 Then
+            r = rPlan
+            methode = "PLAN"
+        Else
+            rIst = inp("CFG")("W3") * o(COL_RATE_3M) + inp("CFG")("W6") * o(COL_RATE_6M) + inp("CFG")("WG") * o(COL_RATE_GES)
+            alpha = n / inp("CFG")("FC_MIN")
+            If alpha > 1 Then alpha = 1
+            r = alpha * rIst + (1 - alpha) * rPlan
+            methode = "GEWICHTET"
+        End If
+        If ov.Exists("RATE") Then
+            If modMaint.IsNumberValue(ov("RATE")) Then
+                r = CDbl(ov("RATE"))
+                methode = "OVERRIDE_RATE"
+            End If
+        End If
+
+        ' Restmonate: Array(Periode, AT_rest, Gewicht AT*S, Satz, erster gezaehlter Tag)
+        Set mon = New Collection
+        If ende > D Then
+            p = Periode(D + 1)
+            Do While p <= Periode(ende)
+                von = MaxD(MaxD(D + 1, S), PerStart(p))
+                a = AT(von, MinD(ende, PerEnd(p)))
+                If a > 0 Then
+                    fak = 1
+                    If inp("SAISON").Exists(CLng(p Mod 100)) Then fak = inp("SAISON")(CLng(p Mod 100))
+                    mon.Add Array(p, a, a * fak, SatzAm(vid, von, inp), von)
+                    sw = sw + a * fak
+                End If
+                p = NextPer(p)
+            Loop
+        End If
+        If ov.Exists("END_PT") And mon.Count > 0 And sw > 0 Then
+            If modMaint.IsNumberValue(ov("END_PT")) Then
+                rest = CDbl(ov("END_PT")) - istPt
+                If rest < 0 Then rest = 0
+                r = rest / sw
+                methode = "OVERRIDE_PT"
+            End If
+        End If
+        o(COL_FC_METHODE) = methode
+        o(COL_OVERRIDE_AKTIV) = (Left$(methode, 8) = "OVERRIDE")
+        If ov.Exists("ENDE_EINSATZ") Then
+            If VarType(ov("ENDE_EINSATZ")) = vbDate Then
+                If ov("ENDE_EINSATZ") < E Then o(COL_OVERRIDE_AKTIV) = True
+            End If
+        End If
+        o(COL_RATE_FC) = r
+
+        ' Monatswerte
+        kp = istPt
+        ke = istEur
+        eurOk = True
+        Set vals = New Collection
+        For Each mm In mon
+            fpt = r * mm(2)
+            If IsEmpty(mm(3)) Then feur = Empty Else feur = fpt * mm(3)
+            kp = kp + fpt
+            If IsEmpty(feur) Then eurOk = False
+            If IsEmpty(ke) Or IsEmpty(feur) Then ke = Empty Else ke = ke + feur
+            Set row = NewDict()
+            row(COL_VERTRAG_ID) = vid
+            row(COL_PERIODE) = mm(0)
+            row(COL_TYP) = "FC"
+            row(COL_PT) = fpt
+            row(COL_EUR) = feur
+            row(COL_KUM_PT) = kp
+            row(COL_KUM_EUR) = ke
+            row(COL_BUDGET_PT) = bpt
+            row(COL_BUDGET_EUR) = beur
+            fcRows.Add vid & "|" & mm(0), row
+            vals.Add Array(fpt, feur)
+        Next mm
+        o(COL_FC_PT_ENDE) = kp
+        If eurOk Then o(COL_FC_EUR_ENDE) = ke Else o(COL_FC_EUR_ENDE) = Empty
+
+        ' Korridor
+        If methode = "OVERRIDE_PT" Or mon.Count = 0 Then
+            o(COL_FC_PT_MIN) = kp
+            o(COL_FC_PT_MAX) = kp
+        Else
+            rmin = r
+            rmax = r
+            If n > 0 And S <= D Then
+                For Each rr In Array(o(COL_RATE_3M), o(COL_RATE_6M), o(COL_RATE_GES))
+                    If rr < rmin Then rmin = rr
+                    If rr > rmax Then rmax = rr
+                Next rr
+            End If
+            o(COL_FC_PT_MIN) = istPt + rmin * sw
+            o(COL_FC_PT_MAX) = istPt + rmax * sw
+        End If
+
+        ' Reichweite (PT und EUR, das fruehere Datum)
+        best = Empty
+        For k = 0 To 1
+            If k = 0 Then budget = bpt Else budget = beur
+            If Not IsEmpty(budget) Then
+                cand = Empty
+                If k = 0 Then cum = istPt Else cum = istEur
+                If cum > budget Then
+                    cand = D
+                Else
+                    For p = 1 To mon.Count
+                        wert = vals(p)(k)
+                        If IsEmpty(wert) Then Exit For
+                        If wert > 0 And cum + wert > budget Then
+                            cand = DatumBei(mon(p)(4), (budget - cum) / wert * mon(p)(1))
+                            Exit For
+                        End If
+                        cum = cum + wert
+                    Next p
+                End If
+                If Not IsEmpty(cand) Then
+                    If IsEmpty(best) Then
+                        best = cand
+                    ElseIf cand < best Then
+                        best = cand
+                    End If
+                End If
+            End If
+        Next k
+        o(COL_REICHWEITE_DATUM) = best
+
+        If r <> 0 And Not IsEmpty(o(COL_REST_PT)) Then
+            monate = (Year(E) - Year(S)) * 12 + Month(E) - Month(S) + 1
+            If o(COL_REST_PT) > 0 Then rest = o(COL_REST_PT) Else rest = 0
+            o(COL_RESTREICHWEITE_MONATE) = rest / (r * o(COL_LAUFZEIT_AT) / monate)
+        End If
+    End If
+
+    ' Abweichungen
+    If Not IsEmpty(bpt) Then
+        o(COL_FC_ABW_PT) = o(COL_FC_PT_ENDE) - bpt
+        If o(COL_FC_ABW_PT) > 0 Then o(COL_PT_UEBERSCHREITUNG) = o(COL_FC_ABW_PT) Else o(COL_PT_UEBERSCHREITUNG) = 0#
+    End If
+    If Not IsEmpty(beur) And Not IsEmpty(o(COL_FC_EUR_ENDE)) Then
+        o(COL_FC_ABW_EUR) = o(COL_FC_EUR_ENDE) - beur
+        o(COL_FC_ABW_PCT) = Div(o(COL_FC_ABW_EUR), beur)
+        If o(COL_FC_ABW_EUR) > 0 Then o(COL_MEHRKOSTEN_EUR) = o(COL_FC_ABW_EUR) Else o(COL_MEHRKOSTEN_EUR) = 0#
+    End If
+End Sub
+
+' Veraenderung FC_EUR_ENDE gegenueber dem letzten Snapshot vor D (1M) und dem Snapshot <= Monatsende 3 Monate vor D (3M)
+Private Sub Budgettrend(ByVal vid As String, ByVal o As Object, ByVal inp As Object, ByVal D As Date)
+    Dim x As Variant, ref3 As Date, d1 As Variant, v1 As Double, d3 As Variant, v3 As Double
+    If IsEmpty(o(COL_FC_EUR_ENDE)) Then Exit Sub
+    If Not inp("SNAP").Exists(vid) Then Exit Sub
+    ref3 = PerEnd(PrevPer(PrevPer(PrevPer(Periode(D)))))
+    For Each x In inp("SNAP")(vid)
+        If x(0) < D Then
+            If IsEmpty(d1) Then
+                d1 = x(0): v1 = x(1)
+            ElseIf x(0) > d1 Then
+                d1 = x(0): v1 = x(1)
+            End If
+            If x(0) <= ref3 Then
+                If IsEmpty(d3) Then
+                    d3 = x(0): v3 = x(1)
+                ElseIf x(0) > d3 Then
+                    d3 = x(0): v3 = x(1)
+                End If
+            End If
+        End If
+    Next x
+    If Not IsEmpty(d1) Then
+        o(COL_FC_DELTA_EUR_1M) = o(COL_FC_EUR_ENDE) - v1
+        o(COL_FC_DELTA_PCT_1M) = Div(o(COL_FC_DELTA_EUR_1M), v1)
+    End If
+    If Not IsEmpty(d3) Then
+        o(COL_FC_DELTA_EUR_3M) = o(COL_FC_EUR_ENDE) - v3
+        o(COL_FC_DELTA_PCT_3M) = Div(o(COL_FC_DELTA_EUR_3M), v3)
+    End If
+End Sub
+
+' Rest-Forecast je Vertrag auf die am Stichtag aktiven Zuordnungen verteilen: MA_ID -> Array(PT, EUR)
+Private Function ForecastJeMa(ByVal inp As Object, ByVal D As Date, ByVal vRes As Object) As Object
+    Dim res As Object, v As Object, o As Object, vid As String, rpt As Double, reur As Double, st As Date
+    Dim zs As Collection, z As Object, allA As Boolean, sumW As Double, w As Double, a As Variant, useA As Boolean
+    Set res = NewDict()
+    For Each v In inp("V")
+        vid = CStr(v(COL_VERTRAG_ID))
+        Set o = vRes(vid)
+        If VarType(v(COL_START)) = vbDate And VarType(v(COL_ENDE)) = vbDate And Not IsEmpty(o(COL_FC_PT_ENDE)) Then
+            rpt = o(COL_FC_PT_ENDE) - o(COL_IST_PT)
+            If IsEmpty(o(COL_FC_EUR_ENDE)) Then reur = 0 Else reur = o(COL_FC_EUR_ENDE) - o(COL_IST_EUR)
+            st = MaxD(D + 1, v(COL_START))
+            Set zs = New Collection
+            allA = True
+            sumW = 0
+            If inp("ZU_V").Exists(vid) Then
+                For Each z In inp("ZU_V")(vid)
+                    If Not IsFalse(z(COL_AKTIV)) And ZuDeckt(z, st) Then
+                        zs.Add z
+                        If modMaint.IsNumberValue(z(COL_AUSLASTUNG_PCT)) Then
+                            sumW = sumW + CDbl(z(COL_AUSLASTUNG_PCT))
+                        Else
+                            allA = False
+                        End If
+                    End If
+                Next z
+            End If
+            If zs.Count > 0 Then
+                ' Anteil nach Auslastung, wenn bei allen gepflegt (Summe > 0), sonst gleich
+                useA = (allA And sumW > 0)
+                If Not useA Then sumW = zs.Count
+                For Each z In zs
+                    If useA Then w = CDbl(z(COL_AUSLASTUNG_PCT)) Else w = 1
+                    If res.Exists(CStr(z(COL_MA_ID))) Then a = res(CStr(z(COL_MA_ID))) Else a = Array(0#, 0#)
+                    a(0) = a(0) + rpt * w / sumW
+                    a(1) = a(1) + reur * w / sumW
+                    res(CStr(z(COL_MA_ID))) = a
+                Next z
+            End If
+        End If
+    Next v
+    Set ForecastJeMa = res
+End Function
+
+Private Function MergeDicts(ByVal a As Object, ByVal b As Object) As Object
+    Dim res As Object, k As Variant
+    Set res = NewDict()
+    For Each k In a.Keys
+        res.Add k, a(k)
+    Next k
+    For Each k In b.Keys
+        If Not res.Exists(k) Then res.Add k, b(k)
+    Next k
+    Set MergeDicts = res
+End Function
+
 '------------------------------------------------------------------------------
 ' Neuberechnung und Schreiben
 '------------------------------------------------------------------------------
@@ -679,7 +1123,8 @@ Public Function Recalculate() As String
     Set inp = LoadInputs()
     Set res = CalcAll(inp, D)
     WriteResult T_KENNZAHL, res("VERTRAG"), COL_VERTRAG_ID
-    WriteResult T_FORECAST_MONAT, res("IST"), ""
+    WriteResult T_FORECAST_MONAT, MergeDicts(res("IST"), res("FC")), ""
+    WriteSnapshot D, res("VERTRAG")
     WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
     WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
     modApp.EndBulk
@@ -711,3 +1156,41 @@ Private Sub WriteResult(ByVal tableName As String, ByVal rows As Object, ByVal k
     Next k
     tb.Flush
 End Sub
+
+' Snapshot je Datenstand: vorhandene Zeilen desselben Datenstands werden ersetzt (Budgettrend, Prognoseverlauf)
+Private Sub WriteSnapshot(ByVal D As Date, ByVal vRes As Object)
+    Dim tb As clsTable, r As Long, k As Variant, o As Object, impId As String, f As Variant
+    impId = LatestCatsImportId()
+    Set tb = New clsTable
+    tb.Init T_SNAPSHOT
+    tb.Load
+    For r = tb.RowCount To 1 Step -1
+        If VarType(tb.Value(r, COL_DATENSTAND)) = vbDate Then
+            If tb.Value(r, COL_DATENSTAND) = D Then tb.DeleteRow r
+        End If
+    Next r
+    For Each k In vRes.Keys
+        Set o = vRes(k)
+        r = tb.AddRow
+        tb.SetValue r, COL_DATENSTAND, D
+        tb.SetValue r, COL_VERTRAG_ID, CStr(k)
+        For Each f In Array(COL_IST_PT, COL_IST_EUR, COL_FC_PT_ENDE, COL_FC_EUR_ENDE, COL_BUDGET_PT, COL_BUDGET_EUR, COL_RATE_FC)
+            tb.SetValue r, CStr(f), o(f)
+        Next f
+        tb.SetValue r, COL_IMPORT_ID, impId
+    Next k
+    tb.Flush
+End Sub
+
+Private Function LatestCatsImportId() As String
+    Dim tb As clsTable, r As Long
+    Set tb = New clsTable
+    tb.Init T_IMPORT
+    tb.Load
+    For r = tb.RowCount To 1 Step -1
+        If CStr(tb.Value(r, COL_IMPORT_TYP)) = modImportCATS.IMPORT_TYP Then
+            LatestCatsImportId = CStr(tb.Value(r, COL_IMPORT_ID))
+            Exit Function
+        End If
+    Next r
+End Function

@@ -33,6 +33,27 @@ Regeln:
     und Laufzeit), leer ohne Soll.
   - Projekte: alle aus tbl_Projekt und die der berechneten Vertraege; Budget, Summe Vertragsbudgets,
     Ist EUR, Anzahl Vertraege.
+  Forecast (6b, docs Kap. 13):
+  - Overrides gelten, solange GUELTIG_BIS >= D; je Art der letzte. ENDE_EFF = min(Ende, Override ENDE_EINSATZ,
+    max ueber aktive Zuordnungen von min(Gueltig bis, Austritt des MA)); ohne Zuordnung das Vertragsende.
+  - Ende <= D: Methode IST (Forecast = Ist). Start > D oder n = 0: PLAN (Rate = r_plan). Sonst GEWICHTET:
+    r_ist = 0,5*R3 + 0,3*R6 + 0,2*Rg, alpha = min(1; n / FC_MIN_MONATE_IST), r = alpha*r_ist + (1-alpha)*r_plan.
+    r_plan = Summe gepflegter Auslastungen der aktiven Zuordnungen am Stichtag max(D+1, Start), sonst
+    BUDGET_PT / LAUFZEIT_AT, sonst 0. Override RATE ersetzt r (OVERRIDE_RATE); END_PT verteilt
+    max(0; Wert - Ist) nach Gewicht AT*S auf die Restmonate (OVERRIDE_PT, Korridor = Forecast).
+  - Monat m von D+1 bis ENDE_EFF: AT_rest(m) = Arbeitstage ab max(D+1, Start, Monatsanfang) bis
+    min(ENDE_EFF, Monatsende); FC_PT = r * AT_rest * S; FC_EUR = FC_PT * Tagessatz am ersten gezaehlten Tag
+    (gueltige Kondition mit spaetestem Ab, sonst die letzte vorher begonnene, sonst die erste; ohne Kondition
+    leer -> FC_EUR_ENDE leer).
+  - Korridor: Raten {r, R3, R6, Rg} (nur r, wenn nicht begonnen) -> Ist + min/max * Summe AT_rest*S.
+  - Reichweite: Ist > Budget -> D; sonst Monat, in dem das kumulierte Ist+FC das Budget uebersteigt, linear
+    ueber die Arbeitstage interpoliert; PT und EUR, das fruehere Datum; sonst leer.
+  - RESTREICHWEITE_MONATE = max(0; REST_PT) / (RATE_FC * LAUFZEIT_AT / Laufzeitmonate); leer ohne Rate.
+  - Budgettrend: FC_EUR_ENDE minus Snapshot mit dem spaetesten Datenstand vor D (1M) bzw. <= Monatsende
+    3 Monate vor D (3M); Prozent bezogen auf den alten Wert (alter Wert 0 -> leer).
+  - Mitarbeiter: FC = Ist + Anteil am Rest-Forecast der Vertraege mit aktiver Zuordnung am Stichtag
+    (Anteil nach Auslastung, wenn bei allen gepflegt, sonst gleich). Projekte: FC_EUR = Summe FC_EUR_ENDE
+    (ohne Forecast-EUR: Ist), Mehrkosten = Summe.
 """
 import datetime as dt
 import os
@@ -194,6 +215,7 @@ def calc_vertrag(v, zus, monat, D, saison):
                 o["TREND"] = "STEIGEND" if rel > T.TREND_SCHWELLE else ("FALLEND" if rel < -T.TREND_SCHWELLE else "STABIL")
         else:
             o["TREND"], o["TREND_STEIGUNG"] = None, None
+        o["_MS"] = ms
         periods = set(p for p in pts)
         p = per(S)
         while p <= pd:
@@ -209,6 +231,157 @@ def calc_vertrag(v, zus, monat, D, saison):
     return o, ist_rows
 
 
+FC_FELDER = ("ENDE_EFF", "RATE_FC", "FC_PT_ENDE", "FC_EUR_ENDE", "FC_PT_MIN", "FC_PT_MAX", "FC_ABW_PT",
+             "FC_ABW_EUR", "FC_ABW_PCT", "MEHRKOSTEN_EUR", "PT_UEBERSCHREITUNG", "REICHWEITE_DATUM",
+             "RESTREICHWEITE_MONATE", "FC_METHODE", "OVERRIDE_AKTIV", "FC_DELTA_EUR_1M", "FC_DELTA_PCT_1M",
+             "FC_DELTA_EUR_3M", "FC_DELTA_PCT_3M")
+
+
+def satz_am(konds, d):
+    """Tagessatz am Tag d: gueltige Kondition (spaetestes Ab); sonst letzte vorher begonnene; sonst die erste."""
+    if not konds:
+        return None
+    ok = [k for k in konds if k["GUELTIG_AB"] <= d and (k["GUELTIG_BIS"] is None or d <= k["GUELTIG_BIS"])]
+    if ok:
+        return max(ok, key=lambda k: k["GUELTIG_AB"])["TAGESSATZ"]
+    vor = [k for k in konds if k["GUELTIG_AB"] <= d]
+    if vor:
+        return max(vor, key=lambda k: k["GUELTIG_AB"])["TAGESSATZ"]
+    return min(konds, key=lambda k: k["GUELTIG_AB"])["TAGESSATZ"]
+
+
+def datum_bei(von, ziel_at):
+    """erster Tag ab von, an dem die kumulierten Arbeitstage ziel_at erreichen"""
+    d, cum = von, 0.0
+    while True:
+        if d.weekday() < 5:
+            cum += 1.0 - FMAP.get(d, 0.0)
+            if cum >= ziel_at - 1e-9:
+                return d
+        d += dt.timedelta(days=1)
+
+
+def forecast(v, o, zus, konds, ovs, names, D, saison):
+    f = {k: None for k in FC_FELDER}
+    f["OVERRIDE_AKTIV"] = False
+    S, E = v["START"], v["ENDE"]
+    if S is None or E is None:
+        return f, []
+    ist_pt, ist_eur = o["IST_PT"], o["IST_EUR"]
+    bpt, beur = v["BUDGET_PT"], v["BUDGET_EUR"]
+    ov = {}
+    for x in ovs:                                  # gueltige Overrides; je Art gilt der letzte
+        if x["GUELTIG_BIS"] is None or x["GUELTIG_BIS"] >= D:
+            ov[x["ART"]] = x["WERT"]
+    akt = [z for z in zus if active(z)]
+    ende = E
+    if "ENDE_EINSATZ" in ov:
+        ende = min(ende, ov["ENDE_EINSATZ"])
+    if akt:
+        ende = min(ende, max(min(z["GUELTIG_BIS"] or E, names.get(z["MA_ID"], {}).get("AUSTRITT") or E) for z in akt))
+    f["ENDE_EFF"] = ende
+    rows = []
+    if E <= D:
+        f["FC_METHODE"] = "IST"
+        f["FC_PT_ENDE"], f["FC_EUR_ENDE"] = ist_pt, ist_eur
+        f["FC_PT_MIN"] = f["FC_PT_MAX"] = ist_pt
+    else:
+        ms = o["_MS"]
+        n = len(ms)
+        stichtag = max(D + dt.timedelta(days=1), S)
+        ausl = [z["AUSLASTUNG_PCT"] for z in akt if z.get("AUSLASTUNG_PCT") is not None
+                and (z["GUELTIG_AB"] or stichtag) <= stichtag <= (z["GUELTIG_BIS"] or stichtag)]
+        if ausl:
+            r_plan = sum(ausl)
+        elif bpt is not None and o["LAUFZEIT_AT"]:
+            r_plan = bpt / o["LAUFZEIT_AT"]
+        else:
+            r_plan = 0.0
+        if S > D or n == 0:
+            r, f["FC_METHODE"] = r_plan, "PLAN"
+        else:
+            w3, w6, wg = T.FC_GEWICHTE
+            r_ist = w3 * o["RATE_3M"] + w6 * o["RATE_6M"] + wg * o["RATE_GES"]
+            alpha = min(1.0, n / T.FC_MIN_MONATE_IST)
+            r, f["FC_METHODE"] = alpha * r_ist + (1 - alpha) * r_plan, "GEWICHTET"
+        if "RATE" in ov:
+            r, f["FC_METHODE"] = ov["RATE"], "OVERRIDE_RATE"
+        mon = []                                   # (Periode, AT_rest, Gewicht AT*S, Satz, Beginn)
+        p = per(D + dt.timedelta(days=1))
+        while ende > D and p <= per(ende):
+            von = max(D + dt.timedelta(days=1), S, m_start(p))
+            a = at(von, min(ende, m_end(p)))
+            if a > 0:
+                mon.append((p, a, a * saison.get(p % 100, 1.0), satz_am(konds, von), von))
+            p = next_per(p)
+        sw = sum(x[2] for x in mon)
+        if "END_PT" in ov and mon:
+            rest = max(0.0, ov["END_PT"] - ist_pt)
+            r, f["FC_METHODE"] = rest / sw, "OVERRIDE_PT"
+        f["OVERRIDE_AKTIV"] = f["FC_METHODE"].startswith("OVERRIDE") or ("ENDE_EINSATZ" in ov and ov["ENDE_EINSATZ"] < E)
+        f["RATE_FC"] = r
+        kp, ke = ist_pt, ist_eur
+        fc_eur_ok = True
+        for p, a, w, satz, _ in mon:
+            fpt = r * w
+            feur = fpt * satz if satz is not None else None
+            kp += fpt
+            if feur is None:
+                fc_eur_ok = False
+            ke = ke + feur if (ke is not None and feur is not None) else None
+            rows.append((p, {"PT": fpt, "EUR": feur, "KUM_PT": kp, "KUM_EUR": ke, "BUDGET_PT": bpt, "BUDGET_EUR": beur}))
+        f["FC_PT_ENDE"] = kp
+        f["FC_EUR_ENDE"] = ke if fc_eur_ok else None
+        if f["FC_METHODE"] == "OVERRIDE_PT" or not mon:
+            f["FC_PT_MIN"] = f["FC_PT_MAX"] = kp
+        else:
+            rs = [r] + ([o["RATE_3M"], o["RATE_6M"], o["RATE_GES"]] if n and S <= D else [])
+            f["FC_PT_MIN"] = ist_pt + min(rs) * sw
+            f["FC_PT_MAX"] = ist_pt + max(rs) * sw
+        # Reichweite: Budget PT bzw. EUR erschoepft (frueheres Datum)
+        dates = []
+        for budget, start, key in ((bpt, ist_pt, 0), (beur, ist_eur, 1)):
+            if budget is None:
+                continue
+            if start > budget:
+                dates.append(D)
+                continue
+            cum = start
+            for (p, a, w, satz, von), (_, row) in zip(mon, rows):
+                val = row["PT"] if key == 0 else row["EUR"]
+                if val is None:
+                    break
+                if val > 0 and cum + val > budget:
+                    dates.append(datum_bei(von, (budget - cum) / val * a))
+                    break
+                cum += val
+        f["REICHWEITE_DATUM"] = min(dates) if dates else None
+        if f["RATE_FC"] and o["REST_PT"] is not None:
+            monate = (E.year - S.year) * 12 + E.month - S.month + 1
+            f["RESTREICHWEITE_MONATE"] = max(0.0, o["REST_PT"]) / (f["RATE_FC"] * o["LAUFZEIT_AT"] / monate)
+    if bpt is not None:
+        f["FC_ABW_PT"] = f["FC_PT_ENDE"] - bpt
+        f["PT_UEBERSCHREITUNG"] = max(0.0, f["FC_ABW_PT"])
+    if beur is not None and f["FC_EUR_ENDE"] is not None:
+        f["FC_ABW_EUR"] = f["FC_EUR_ENDE"] - beur
+        f["FC_ABW_PCT"] = div(f["FC_ABW_EUR"], beur)
+        f["MEHRKOSTEN_EUR"] = max(0.0, f["FC_ABW_EUR"])
+    return f, rows
+
+
+def budgettrend(f, snaps, D):
+    """Veraenderung FC_EUR_ENDE gegenueber dem letzten Snapshot vor D und dem Snapshot 3 Monate vor D"""
+    if f["FC_EUR_ENDE"] is None:
+        return
+    vor = [x for x in snaps if x["DATENSTAND"] < D]
+    ref3 = m_end(prev_per(prev_per(prev_per(per(D)))))
+    for key, cand in (("1M", vor), ("3M", [x for x in vor if x["DATENSTAND"] <= ref3])):
+        if cand:
+            alt = max(cand, key=lambda x: x["DATENSTAND"])["FC_EUR_ENDE"]
+            f["FC_DELTA_EUR_" + key] = f["FC_EUR_ENDE"] - alt
+            f["FC_DELTA_PCT_" + key] = div(f["FC_DELTA_EUR_" + key], alt)
+
+
 def calc_all(stamm, D, saison):
     vs, seen = [], set()
     for v in stamm["vertrag"]:   # doppelte VERTRAG_ID: der erste Eintrag gilt
@@ -217,11 +390,19 @@ def calc_all(stamm, D, saison):
             seen.add(v["VERTRAG_ID"])
     ids = {v["VERTRAG_ID"] for v in vs}
     names = {m["MA_ID"]: m for m in stamm["mitarbeiter"]}
-    res, ist = {}, {}
+    res, ist, fc = {}, {}, {}
     for v in vs:
         zus = [z for z in stamm["zuordnung"] if z["VERTRAG_ID"] == v["VERTRAG_ID"]]
         mon = [r for r in stamm["monat"] if r["VERTRAG_ID"] == v["VERTRAG_ID"]]
         o, rows = calc_vertrag(v, zus, mon, D, saison)
+        konds = [k for k in stamm.get("kondition", []) if k["VERTRAG_ID"] == v["VERTRAG_ID"]]
+        ovs = [x for x in stamm.get("fcoverride", []) if x["VERTRAG_ID"] == v["VERTRAG_ID"]]
+        f, frows = forecast(v, o, zus, konds, ovs, names, D, saison)
+        budgettrend(f, [x for x in stamm.get("snapshot", []) if x["VERTRAG_ID"] == v["VERTRAG_ID"]], D)
+        o.update(f)
+        o.pop("_MS", None)
+        for p, r in frows:
+            fc["%s|%d" % (v["VERTRAG_ID"], p)] = r
         o["MA_NAMEN"] = "; ".join(sorted(names[z["MA_ID"]]["NACHNAME"] + ", " + names[z["MA_ID"]]["VORNAME"]
                                         for z in zus if active(z) and z["MA_ID"] in names))
         res[v["VERTRAG_ID"]] = o
@@ -239,6 +420,26 @@ def calc_all(stamm, D, saison):
     for r in stamm["monat"]:
         if r["VERTRAG_ID"] in ids and r["PERIODE"] <= pd and r["MA_ID"]:
             mas.setdefault(r["MA_ID"], [])
+    # Rest-Forecast je Vertrag auf die am Stichtag aktiven Zuordnungen verteilen (Auslastung, sonst gleich)
+    fc_ma = {}
+    for v in vs:
+        o = res[v["VERTRAG_ID"]]
+        if v["START"] is None or v["ENDE"] is None or o["FC_PT_ENDE"] is None:
+            continue
+        rpt = o["FC_PT_ENDE"] - o["IST_PT"]
+        reur = (o["FC_EUR_ENDE"] - o["IST_EUR"]) if o["FC_EUR_ENDE"] is not None else 0.0
+        st = max(D + dt.timedelta(days=1), v["START"])
+        zs = [z for z in stamm["zuordnung"] if z["VERTRAG_ID"] == v["VERTRAG_ID"] and active(z)
+              and (z["GUELTIG_AB"] or st) <= st <= (z["GUELTIG_BIS"] or st)]
+        if not zs:
+            continue
+        ws = [z.get("AUSLASTUNG_PCT") for z in zs]
+        if any(w is None for w in ws) or sum(ws) <= 0:
+            ws = [1.0] * len(zs)
+        for z, w in zip(zs, ws):
+            a = fc_ma.setdefault(z["MA_ID"], [0.0, 0.0])
+            a[0] += rpt * w / sum(ws)
+            a[1] += reur * w / sum(ws)
     ma_out = {}
     for ma, zs in mas.items():
         m = names.get(ma, {})
@@ -261,7 +462,8 @@ def calc_all(stamm, D, saison):
         pt3 = sum(r["PT"] for r in rows if r["PERIODE"] >= p3 and r["VERTRAG_ID"] in mit_soll)
         ma_out[ma] = {"NAME": m.get("NACHNAME", "") + ", " + m.get("VORNAME", ""), "MA_ART": m.get("MA_ART"),
                       "DATENSTAND": D, "ANZ_VERTRAEGE_AKTIV": len(anz), "IST_PT": ist_pt, "IST_EUR": ist_eur,
-                      "AUSLASTUNG_PCT": pt3 / soll if soll else None}
+                      "AUSLASTUNG_PCT": pt3 / soll if soll else None,
+                      "FC_PT": ist_pt + fc_ma.get(ma, [0.0, 0.0])[0], "FC_EUR": ist_eur + fc_ma.get(ma, [0.0, 0.0])[1]}
     # Projekte
     pr = {p["PROJEKT_ID"]: p for p in stamm["projekt"]}
     pids = sorted(set(pr) | {v["PROJEKT_ID"] for v in vs if v.get("PROJEKT_ID")})
@@ -272,19 +474,23 @@ def calc_all(stamm, D, saison):
         pr_out[pid] = {"PROJEKTNAME": p.get("PROJEKTNAME"), "VERANTWORTLICHER": p.get("VERANTWORTLICHER"),
                        "DATENSTAND": D, "BUDGET_EUR": p.get("BUDGET_EUR"),
                        "SUMME_VERTRAGSBUDGET_EUR": sum(v["BUDGET_EUR"] or 0.0 for v in mine),
-                       "IST_EUR": sum(res[v["VERTRAG_ID"]]["IST_EUR"] for v in mine), "ANZ_VERTRAEGE": len(mine)}
-    return res, ist, ma_out, pr_out
+                       "IST_EUR": sum(res[v["VERTRAG_ID"]]["IST_EUR"] for v in mine), "ANZ_VERTRAEGE": len(mine),
+                       "FC_EUR": sum(res[v["VERTRAG_ID"]]["FC_EUR_ENDE"] if res[v["VERTRAG_ID"]]["FC_EUR_ENDE"] is not None
+                                     else res[v["VERTRAG_ID"]]["IST_EUR"] for v in mine),
+                       "MEHRKOSTEN_EUR": sum(res[v["VERTRAG_ID"]]["MEHRKOSTEN_EUR"] or 0.0 for v in mine)}
+    return res, ist, fc, ma_out, pr_out
 
 
 VERTRAG_FELDER = ("PROJEKT_ID", "LIEFERANT_ID", "VERTRAGSART", "STATUS", "BEZEICHNUNG", "MA_NAMEN", "DATENSTAND",
                   "START", "ENDE", "ENTSCHEIDUNG_BIS", "LAUFZEIT_AT", "VERGANGEN_AT", "REST_AT", "REST_KT",
                   "ZEIT_PCT", "BUDGET_PT", "BUDGET_EUR", "IST_PT", "IST_EUR", "VERBRAUCH_PT_PCT",
                   "VERBRAUCH_EUR_PCT", "REST_PT", "REST_EUR", "SOLL_PT", "BURN_INDEX", "AVG_PT_MONAT",
-                  "AVG_EUR_MONAT", "RATE_3M", "RATE_6M", "RATE_GES", "TREND", "TREND_STEIGUNG")
+                  "AVG_EUR_MONAT", "RATE_3M", "RATE_6M", "RATE_GES", "TREND", "TREND_STEIGUNG") + FC_FELDER
 IST_FELDER = ("PT", "EUR", "KUM_PT", "KUM_EUR", "BUDGET_PT", "BUDGET_EUR")
-MA_FELDER = ("NAME", "MA_ART", "DATENSTAND", "ANZ_VERTRAEGE_AKTIV", "IST_PT", "IST_EUR", "AUSLASTUNG_PCT")
+MA_FELDER = ("NAME", "MA_ART", "DATENSTAND", "ANZ_VERTRAEGE_AKTIV", "IST_PT", "IST_EUR", "AUSLASTUNG_PCT", "FC_PT",
+             "FC_EUR")
 PROJEKT_FELDER = ("PROJEKTNAME", "VERANTWORTLICHER", "DATENSTAND", "BUDGET_EUR", "SUMME_VERTRAGSBUDGET_EUR",
-                  "IST_EUR", "ANZ_VERTRAEGE")
+                  "IST_EUR", "ANZ_VERTRAEGE", "FC_EUR", "MEHRKOSTEN_EUR")
 
 
 def build():
@@ -294,8 +500,8 @@ def build():
         assert d == exp, (i, d, exp)
         out.append("DATENSTAND;;%d;D;%s" % (i, fmt(d)))
     for var, saison in (("STANDARD", {}), ("SAISON", T.SAISON)):
-        res, ist, mas, prs = calc_all(T.STAMM, T.DATENSTAND, saison)
-        for name, d in (("VERTRAG", res), ("IST", ist), ("MA", mas), ("PROJEKT", prs)):
+        res, ist, fc, mas, prs = calc_all(T.STAMM, T.DATENSTAND, saison)
+        for name, d in (("VERTRAG", res), ("IST", ist), ("FC", fc), ("MA", mas), ("PROJEKT", prs)):
             out.append("COUNT;%s;%s;;%d" % (var, name, len(d)))
         for k in sorted(res):
             for f in VERTRAG_FELDER:
@@ -303,6 +509,9 @@ def build():
         for k in sorted(ist):
             for f in IST_FELDER:
                 out.append("IST;%s;%s;%s;%s" % (var, k, f, fmt(ist[k][f])))
+        for k in sorted(fc):
+            for f in IST_FELDER:
+                out.append("FC;%s;%s;%s;%s" % (var, k, f, fmt(fc[k][f])))
         for k in sorted(mas):
             for f in MA_FELDER:
                 out.append("MA;%s;%s;%s;%s" % (var, k, f, q(fmt(mas[k][f]))))
