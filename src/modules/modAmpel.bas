@@ -273,6 +273,7 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
             nachf = CStr(cur(COL_VORGAENGER_ID))
         Loop
         If dEnde < D Then m("EINSATZDAUER") = (CDbl(dEnde - startK) + 1) / 30.4375 Else m("EINSATZDAUER") = (CDbl(D - startK) + 1) / 30.4375
+        If m("EINSATZDAUER") < 0 Then m("EINSATZDAUER") = 0#   ' Vertrag beginnt erst nach dem Datenstand
     End If
 
     ' Datenqualitaet: Anzahl erfuellter Bedingungen

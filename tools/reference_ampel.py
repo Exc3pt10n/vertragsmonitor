@@ -22,7 +22,7 @@ Regeln:
     FC_EUR_ENDE > MAX_EUR; REICHWEITE = REICHWEITE_DATUM - D, nur wenn REICHWEITE_DATUM < ENDE;
     UNTERAUSSCHOEPFUNG = FC_PT_ENDE/BUDGET_PT ab ZEIT_PCT >= UNTERAUSSCH_MIN_ZEIT_PCT; NACH_ENDE = Stunden in
     Monaten nach dem Monat des Vertragsendes (bis D); KONDITION = |BUDGET_PT * Tagessatz am Start - BUDGET_EUR|
-    / BUDGET_EUR; EINSATZDAUER = Monate (Tage/30,4375) vom Start des aeltesten Vorgaengers bis min(D, Ende).
+    / BUDGET_EUR; EINSATZDAUER = Monate (Tage/30,4375) vom Start des aeltesten Vorgaengers bis min(D, Ende), mindestens 0.
   - DATENQUALITAET (GRAU): kein Tagessatz; keine aktive Zuordnung; keine Buchung im Monat von D, obwohl am D
     eine aktive Zuordnung eines CATS-relevanten MA besteht und der Vertrag laeuft; offene Stunden (OFFEN) der
     aktiv zugeordneten MA im Vertragszeitraum bis D > GELB_AB (8 h). Messwert = Anzahl erfuellter Bedingungen.
@@ -152,7 +152,7 @@ def vertrag_ampel(v, k, stamm, sw, D):
         cur = vmap[cur["VORGAENGER_ID"]]
         if cur["START"] is not None and (start is None or cur["START"] < start):
             start = cur["START"]
-    m["EINSATZDAUER"] = ((min(D, E) - start).days + 1) / 30.4375 if start is not None and E is not None else None
+    m["EINSATZDAUER"] = max(0.0, ((min(D, E) - start).days + 1) / 30.4375) if start is not None and E is not None else None
     # Datenqualitaet
     akt = [z for z in stamm["zuordnung"] if z["VERTRAG_ID"] == vid and z.get("AKTIV") is not False]
     names = {x["MA_ID"]: x for x in stamm["mitarbeiter"]}
