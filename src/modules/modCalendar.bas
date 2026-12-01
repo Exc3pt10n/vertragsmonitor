@@ -24,12 +24,15 @@ Private mF31 As Double
 Private mFactors As Object      ' CLng(Datum) -> Faktor
 Private mYearsGen As Object     ' Jahr -> True (nur im generierten Modus)
 Private mCum As Object          ' Jahr -> Array(0..Tage) kumulierte Arbeitstage
+Private mCacheYear As Long      ' zuletzt benutztes Jahr (0 = keins) - erspart das Kopieren des Arrays je Aufruf
+Private mCacheArr() As Double
 
 '------------------------------------------------------------------------------
 ' Initialisierung
 '------------------------------------------------------------------------------
 
 Public Sub Reset()
+    mCacheYear = 0
     mInit = False
     mGenerated = False
     Set mFactors = Nothing
@@ -46,6 +49,7 @@ Public Sub InitFromTable()
     mLand = UCase$(Trim$(modConfig.GetText("BUNDESLAND", "NW")))
     Set mFactors = CreateObject("Scripting.Dictionary")
     Set mCum = CreateObject("Scripting.Dictionary")
+    mCacheYear = 0
 
     Set tb = New clsTable
     tb.Init T_FEIERTAG
@@ -83,6 +87,7 @@ Public Sub InitGenerated(ByVal land As String, Optional ByVal faktor24 As Double
     Set mFactors = CreateObject("Scripting.Dictionary")
     Set mYearsGen = CreateObject("Scripting.Dictionary")
     Set mCum = CreateObject("Scripting.Dictionary")
+    mCacheYear = 0
     mGenerated = True
     mInit = True
 End Sub
@@ -253,17 +258,28 @@ Private Function CumArray(ByVal y As Long) As Variant
     CumArray = a
 End Function
 
+' Kumulierte Arbeitstage bis Tag idx des Jahres. Das Jahresarray wird nur beim Jahreswechsel aus dem
+' Dictionary kopiert (vorher bei jedem Aufruf zweimal - bei 100.000 Aufrufen spuerbar).
 Private Function CumAt(ByVal y As Long, ByVal idx As Long) As Double
-    Dim a As Variant
-    a = CumArray(y)
-    CumAt = a(idx)
+    UseYear y
+    CumAt = mCacheArr(idx)
 End Function
 
 Private Function YearTotal(ByVal y As Long) As Double
-    Dim a As Variant
-    a = CumArray(y)
-    YearTotal = a(UBound(a))
+    UseYear y
+    YearTotal = mCacheArr(UBound(mCacheArr))
 End Function
+
+Private Sub UseYear(ByVal y As Long)
+    Dim a As Variant, i As Long
+    If y = mCacheYear And mInit Then Exit Sub
+    a = CumArray(y)
+    ReDim mCacheArr(LBound(a) To UBound(a))
+    For i = LBound(a) To UBound(a)
+        mCacheArr(i) = a(i)
+    Next i
+    mCacheYear = y
+End Sub
 
 '------------------------------------------------------------------------------
 ' Perioden (JJJJMM)

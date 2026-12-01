@@ -2,7 +2,8 @@ Attribute VB_Name = "modTest_Perf"
 '==============================================================================
 ' Performance-Test (Kriterium 17.3-4): 1.500 Vertraege / 150.000 CATS-Buchungen, Neuberechnung < 30 s.
 ' Start: Alt+F8 -> Test_Performance (nicht Teil von Test_RunAll).
-' Alles im Speicher (keine Tabellen): Regelkaskade, Monatsverdichtung, Kennzahlen und Forecast.
+' Alles im Speicher (keine Tabellen): Regelkaskade, Monatsverdichtung, Kennzahlen, Forecast und Ampeln.
+' Liest nur die Schwellen aus tbl_Schwellwert.
 ' Das Schreiben der Tabellen ist nicht enthalten; Richtwert aus modTest_Table: 5.000 Zeilen in 0,1 s.
 '==============================================================================
 Option Explicit
@@ -16,7 +17,7 @@ Public Sub RunTests()
     Dim ma As Collection, vt As Collection, zu As Collection, ko As Collection, leer As Collection
     Dim st As Object, ci As Object, data() As Variant, n As Long, i As Long, j As Long, t0 As Double, t1 As Double
     Dim agg As Object, monat As Collection, k As Variant, a As Variant, rec As Object, inp As Object, res As Object
-    Dim cfg As Object, d As Date, total As Double, offen As Long
+    Dim cfg As Object, d As Date, total As Double, offen As Long, det As Object
 
     CaseName "Performance 17.3-4"
     modCalendar.InitGenerated "NW", 0.5, 0.5
@@ -117,6 +118,12 @@ Public Sub RunTests()
     t1 = Timer
     Note "Kennzahlen und Forecast " & res("VERTRAG").Count & " Vertraege: " & Format$(t1 - t0, "0.0") & " s"
     AssertEqual ANZ_VERTRAG, res("VERTRAG").Count, "alle Vertraege berechnet"
+    total = total + (t1 - t0)
+
+    t0 = Timer
+    Set det = modAmpel.Apply(inp, res, DateSerial(2026, 9, 30), modAmpel.LoadSchwellen(), True)
+    t1 = Timer
+    Note "Ampeln (" & det.Count & " Detailzeilen): " & Format$(t1 - t0, "0.0") & " s"
     total = total + (t1 - t0)
     AssertTrue total < LIMIT_SEKUNDEN, "Zuordnung + Verdichtung + Berechnung unter " & LIMIT_SEKUNDEN & " s (" & Format$(total, "0.0") & " s)"
 End Sub

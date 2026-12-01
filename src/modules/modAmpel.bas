@@ -19,6 +19,7 @@ Public Const GRAU As String = "GRAU"
 Public Const GRUEN As String = "GRUEN"
 Public Const NA As String = "NA"
 Private Const UNTERAUSSCH_DEFAULT As Double = 0.25
+Private Const MAX_GRUND As Long = 2000
 
 Private Function NewDict() As Object
     Dim d As Object
@@ -61,11 +62,10 @@ Public Function BuildSchwellen(ByVal recs As Collection) As Object
     Dim d As Object, rec As Object, aktiv As Boolean
     Set d = NewDict()
     For Each rec In recs
-        aktiv = True
         If VarType(rec(COL_AKTIV)) = vbBoolean Then
             aktiv = rec(COL_AKTIV)
-        ElseIf UCase$(CStr(rec(COL_AKTIV))) = "FALSE" Or UCase$(CStr(rec(COL_AKTIV))) = "FALSCH" Then
-            aktiv = False
+        Else
+            aktiv = (UCase$(CStr(rec(COL_AKTIV))) = "TRUE" Or UCase$(CStr(rec(COL_AKTIV))) = "WAHR")
         End If
         d(CStr(rec(COL_INDIKATOR)) & "|" & CStr(rec(COL_GILT_FUER_ART))) = _
             Array(aktiv, NumOrEmpty(rec(COL_GELB_AB)), NumOrEmpty(rec(COL_ROT_AB)), Trim$(CStr(rec(COL_RICHTUNG))))
@@ -154,6 +154,8 @@ Private Function Gesamt(ByVal items As Collection, ByVal grauText As String) As 
         codes = codes & IIf(Len(codes) > 0, "|", "") & "DATENQUALITAET"
         txt = txt & IIf(Len(txt) > 0, "; ", "") & grauText
     End If
+    ' Excel-Zellen fassen hoechstens 32.767 Zeichen; lange Projektbegruendungen kuerzen
+    If Len(txt) > MAX_GRUND Then txt = Left$(txt, MAX_GRUND - 3) & "..."
     Gesamt = Array(amp, codes, txt)
 End Function
 
@@ -178,10 +180,10 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
                          ByVal D As Date, ByVal det As Object)
     Dim art As String, status As String, vid As String, m As Object, anw As Object, ind As Variant, s As Variant
     Dim e As String, items As Collection, row As Object, g As Variant, expo As Double, hasTime As Boolean
-    Dim S As Date, E As Date, q1 As Variant, q2 As Variant, pe As Long, pd As Long, rec As Object, std As Double
+    Dim dStart As Date, dEnde As Date, q1 As Variant, q2 As Variant, pe As Long, pd As Long, rec As Object, std As Double
     Dim satz As Variant, startK As Variant, cur As Object, seen As Object, nachf As String, dq As Long, dqText As String
     Dim zus As Collection, z As Object, amD As Boolean, gebucht As Boolean, mas As Object, offen As Double
-    Dim mrec As Object, x As Variant, mw As Variant
+    Dim mrec As Object, x As Variant, mw As Variant, y As Variant
 
     art = CStr(v(COL_VERTRAGSART))
     status = UCase$(CStr(v(COL_STATUS)))
@@ -197,8 +199,8 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
     End If
     hasTime = (VarType(v(COL_START)) = vbDate And VarType(v(COL_ENDE)) = vbDate)
     If hasTime Then
-        S = v(COL_START)
-        E = v(COL_ENDE)
+        dStart = v(COL_START)
+        dEnde = v(COL_ENDE)
     End If
 
     ' Messwerte
@@ -225,7 +227,7 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
     End If
     m("REICHWEITE") = Empty
     If VarType(k(COL_REICHWEITE_DATUM)) = vbDate And hasTime Then
-        If k(COL_REICHWEITE_DATUM) < E Then m("REICHWEITE") = CLng(k(COL_REICHWEITE_DATUM) - D)
+        If k(COL_REICHWEITE_DATUM) < dEnde Then m("REICHWEITE") = CLng(k(COL_REICHWEITE_DATUM) - D)
     End If
     m("UNTERAUSSCHOEPFUNG") = Empty
     If Not IsEmpty(k(COL_ZEIT_PCT)) Then
@@ -233,21 +235,19 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
     End If
     m("NACH_ENDE") = Empty
     If hasTime Then
-        pe = modCalc.Periode(E)
+        pe = modCalc.Periode(dEnde)
         pd = modCalc.Periode(D)
         std = 0
-        For Each rec In inp("MON")
-            If CStr(rec(COL_VERTRAG_ID)) = vid And modMaint.IsNumberValue(rec(COL_PERIODE)) Then
-                If rec(COL_PERIODE) > pe And rec(COL_PERIODE) <= pd And modMaint.IsNumberValue(rec(COL_STUNDEN)) Then
-                    std = std + rec(COL_STUNDEN)
-                End If
-            End If
-        Next rec
+        If inp("MON_V").Exists(vid) Then
+            For Each x In inp("MON_V")(vid).Keys
+                If x > pe And x <= pd Then std = std + inp("MON_V")(vid)(x)(3)
+            Next x
+        End If
         m("NACH_ENDE") = std
     End If
     m("KONDITION") = Empty
     If hasTime Then
-        satz = modCalc.SatzAm(vid, S, inp)
+        satz = modCalc.SatzAm(vid, dStart, inp)
         If Not IsEmpty(satz) And modMaint.IsNumberValue(v(COL_BUDGET_PT)) And modMaint.IsNumberValue(v(COL_BUDGET_EUR)) Then
             If v(COL_BUDGET_EUR) <> 0 Then m("KONDITION") = Abs(v(COL_BUDGET_PT) * satz - v(COL_BUDGET_EUR)) / v(COL_BUDGET_EUR)
         End If
@@ -255,7 +255,7 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
     ' Einsatzdauer ueber die Vorgaengerkette
     m("EINSATZDAUER") = Empty
     If hasTime Then
-        startK = S
+        startK = dStart
         Set cur = v
         Set seen = NewDict()
         nachf = CStr(cur(COL_VORGAENGER_ID))
@@ -268,7 +268,7 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
             End If
             nachf = CStr(cur(COL_VORGAENGER_ID))
         Loop
-        If E < D Then m("EINSATZDAUER") = (CDbl(E - startK) + 1) / 30.4375 Else m("EINSATZDAUER") = (CDbl(D - startK) + 1) / 30.4375
+        If dEnde < D Then m("EINSATZDAUER") = (CDbl(dEnde - startK) + 1) / 30.4375 Else m("EINSATZDAUER") = (CDbl(D - startK) + 1) / 30.4375
     End If
 
     ' Datenqualitaet: Anzahl erfuellter Bedingungen
@@ -287,7 +287,7 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
         dqText = AddText(dqText, modText.T("AMP_DQ_ZUORDNUNG"))
     End If
     If hasTime Then
-        If S <= D And D <= E Then
+        If dStart <= D And D <= dEnde Then
             amD = False
             For Each z In zus
                 If ZuAmTag(z, D) And inp("MA").Exists(CStr(z(COL_MA_ID))) Then
@@ -299,13 +299,11 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
             Next z
             If amD Then
                 gebucht = False
-                For Each rec In inp("MON")
-                    If CStr(rec(COL_VERTRAG_ID)) = vid And modMaint.IsNumberValue(rec(COL_PERIODE)) Then
-                        If rec(COL_PERIODE) = modCalc.Periode(D) And modMaint.IsNumberValue(rec(COL_PT)) Then
-                            If rec(COL_PT) <> 0 Then gebucht = True
-                        End If
+                If inp("MON_V").Exists(vid) Then
+                    If inp("MON_V")(vid).Exists(modCalc.Periode(D)) Then
+                        gebucht = (inp("MON_V")(vid)(modCalc.Periode(D))(0) <> 0)
                     End If
-                Next rec
+                End If
                 If Not gebucht Then
                     dq = dq + 1
                     dqText = AddText(dqText, modText.T("AMP_DQ_BUCHUNG"))
@@ -320,13 +318,15 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
                     mas(CStr(z(COL_MA_ID))) = True
                 Next z
                 offen = 0
-                For Each rec In inp("MON")
-                    If CStr(rec(COL_VERTRAG_ID)) = modCatsZuord.V_OFFEN And mas.Exists(CStr(rec(COL_MA_ID))) And _
-                       modMaint.IsNumberValue(rec(COL_PERIODE)) And modMaint.IsNumberValue(rec(COL_STUNDEN)) Then
-                        If rec(COL_PERIODE) >= modCalc.Periode(S) And rec(COL_PERIODE) <= modCalc.Periode(D) And _
-                           rec(COL_PERIODE) <= modCalc.Periode(E) Then offen = offen + rec(COL_STUNDEN)
+                For Each x In mas.Keys
+                    If inp("OFFEN_MA").Exists(CStr(x)) Then
+                        For Each y In inp("OFFEN_MA")(CStr(x)).Keys
+                            If y >= modCalc.Periode(dStart) And y <= modCalc.Periode(D) And y <= modCalc.Periode(dEnde) Then
+                                offen = offen + inp("OFFEN_MA")(CStr(x))(y)
+                            End If
+                        Next y
                     End If
-                Next rec
+                Next x
                 If offen > s(1) Then
                     dq = dq + 1
                     dqText = AddText(dqText, modText.T("AMP_DQ_OFFEN", modUI.FormatUserNumber(offen, 0)))
@@ -419,7 +419,18 @@ Private Function AddText(ByVal s As String, ByVal t As String) As String
 End Function
 
 Private Function Pct(ByVal v As Variant) As String
-    If modMaint.IsNumberValue(v) Then Pct = Format$(v, "0%")
+    If modMaint.IsNumberValue(v) Then Pct = Format$(v, "0.0%")
+End Function
+
+' Zahl mit Vorzeichen (+/-), ohne Nachkommastellen; leer -> "-"
+Private Function Signed(ByVal v As Variant) As String
+    If Not modMaint.IsNumberValue(v) Then
+        Signed = "-"
+    ElseIf v > 0 Then
+        Signed = "+" & modUI.FormatUserNumber(v, 0)
+    Else
+        Signed = modUI.FormatUserNumber(v, 0)
+    End If
 End Function
 
 ' Begruendungstext je Indikator (Vorlagen AMP_* in texte.csv)
@@ -427,11 +438,25 @@ Private Function IndikatorText(ByVal ind As String, ByVal mw As Variant, ByVal k
     Dim a As String, b As String, c As String, d As String
     Select Case ind
         Case "LAUFZEIT"
-            a = CStr(mw)
             b = modUI.FormatUserDate(k(COL_ENDE))
+            If modMaint.IsNumberValue(mw) Then
+                If mw < 0 Then
+                    a = CStr(-mw)
+                    IndikatorText = modText.T("AMP_LAUFZEIT_VORBEI", a, b)
+                    Exit Function
+                End If
+            End If
+            a = CStr(mw)
             IndikatorText = modText.T("AMP_LAUFZEIT", a, b)
         Case "ENTSCHEIDUNG"
             a = modUI.FormatUserDate(k(COL_ENTSCHEIDUNG_BIS))
+            If modMaint.IsNumberValue(mw) Then
+                If mw < 0 Then
+                    b = CStr(-mw)
+                    IndikatorText = modText.T("AMP_ENTSCHEIDUNG_VORBEI", a, b)
+                    Exit Function
+                End If
+            End If
             b = CStr(mw)
             IndikatorText = modText.T("AMP_ENTSCHEIDUNG", a, b)
         Case "BUDGET_PT"
@@ -455,8 +480,8 @@ Private Function IndikatorText(ByVal ind As String, ByVal mw As Variant, ByVal k
         Case "FORECAST"
             a = modUI.FormatUserNumber(k(COL_FC_PT_ENDE), 0)
             b = Pct(mw)
-            c = modUI.FormatUserNumber(k(COL_FC_ABW_PT), 0)
-            d = modUI.FormatUserNumber(k(COL_FC_ABW_EUR), 0)
+            c = Signed(k(COL_FC_ABW_PT))
+            d = Signed(k(COL_FC_ABW_EUR))
             IndikatorText = modText.T("AMP_FORECAST", a, b, c, d)
         Case "REICHWEITE"
             a = modUI.FormatUserDate(k(COL_REICHWEITE_DATUM))
@@ -485,7 +510,7 @@ End Function
 Private Sub MaAmpeln(ByVal inp As Object, ByVal res As Object, ByVal D As Date, ByVal sw As Object, _
                      ByVal internPersonenbezug As Boolean)
     Dim ma As Variant, o As Object, z As Object, v As Object, items As Collection, vids As Object, ueb As Double
-    Dim e As String, g As Variant, vid As Variant, anzRot As Long, a As String
+    Dim e As String, g As Variant, vid As Variant, anzRot As Long, a As String, zs As Collection
     For Each ma In res("MA").Keys
         Set o = res("MA")(ma)
         If Not internPersonenbezug And CStr(o(COL_MA_ART)) = "INTERN" Then
@@ -497,8 +522,10 @@ Private Sub MaAmpeln(ByVal inp As Object, ByVal res As Object, ByVal D As Date, 
         Else
             Set vids = NewDict()
             ueb = 0
-            For Each z In inp("ZU")
-                If CStr(z(COL_MA_ID)) = CStr(ma) And Not IsFalseVal(z(COL_AKTIV)) And inp("IDS").Exists(CStr(z(COL_VERTRAG_ID))) Then
+            Set zs = New Collection
+            If inp("ZU_MA").Exists(CStr(ma)) Then Set zs = inp("ZU_MA")(CStr(ma))
+            For Each z In zs
+                If Not IsFalseVal(z(COL_AKTIV)) And inp("IDS").Exists(CStr(z(COL_VERTRAG_ID))) Then
                     Set v = inp("IDS")(CStr(z(COL_VERTRAG_ID)))
                     If ZuAmTag(z, D) And VarType(v(COL_START)) = vbDate And VarType(v(COL_ENDE)) = vbDate Then
                         If v(COL_START) <= D And D <= v(COL_ENDE) Then

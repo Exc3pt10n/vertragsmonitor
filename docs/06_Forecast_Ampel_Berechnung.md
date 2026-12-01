@@ -240,7 +240,11 @@ Spezifikation: `tools/reference_ampel.py` (Golden File `tests/golden/ampel.csv`)
 - **Mitarbeiter:** Verträge mit aktiver Zuordnung, die am `D` laufen; `UEBERBUCHUNG` = Summe der gepflegten
   Auslastungen dieser Zuordnungen. **Projekt:** alle berechneten Verträge des Projekts; `PROJEKTBUDGET` =
   Summe Forecast-EUR / Projektbudget.
-- **Begründung:** Texte der roten, dann gelben Indikatoren (Vorlagen `AMP_*` in `texte.csv`), Datenqualität am Ende.
+- **Abweichungen zur Referenz bewusst klein gehalten:** Die Buchungsprüfung im Monat von `D` nutzt die Monatssumme
+  (Plus- und Minusbuchungen, die sich aufheben, gelten als „keine Buchung“); „kein Tagessatz“ zählt nur
+  Konditionen mit gültigem Datum und Satz.
+- **Begründung:** Texte der roten, dann gelben Indikatoren (Vorlagen `AMP_*` in `texte.csv`, für überschrittene Termine eigene Vorlagen), Datenqualität am Ende;
+  höchstens 2.000 Zeichen (Projekte mit vielen Verträgen).
   Je Indikator eine Zeile in `tbl_Ampel_Detail` mit Messwert, Schwellen, Ergebnis und Text.
 
 ### 14.6 Hysterese (V2)

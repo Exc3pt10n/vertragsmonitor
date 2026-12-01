@@ -158,15 +158,16 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
     Next rec
     inp.Add "PROJ", d
 
-    ' Ist je Vertrag und Periode: Array(PT, EUR, EUR vorhanden)
+    ' Ist je Vertrag und Periode: Array(PT, EUR, EUR vorhanden, Stunden)
     Set d = NewDict()
     For Each rec In monat
         vid = CStr(rec(COL_VERTRAG_ID))
         If ids.Exists(vid) And modMaint.IsNumberValue(rec(COL_PERIODE)) Then
             per = CLng(rec(COL_PERIODE))
             If Not d.Exists(vid) Then d.Add vid, NewDict()
-            If d(vid).Exists(per) Then a = d(vid)(per) Else a = Array(0#, 0#, False)
+            If d(vid).Exists(per) Then a = d(vid)(per) Else a = Array(0#, 0#, False, 0#)
             a(0) = a(0) + Num(rec(COL_PT))
+            a(3) = a(3) + Num(rec(COL_STUNDEN))
             eur = rec(COL_EUR)
             If modMaint.IsNumberValue(eur) Then
                 a(1) = a(1) + CDbl(eur)
@@ -187,6 +188,24 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
         End If
     Next rec
     inp.Add "MON_MA", d
+
+    ' offene Stunden je Mitarbeiter und Periode (Datenqualitaet), Zuordnungen je Mitarbeiter (Ampeln)
+    Set d = NewDict()
+    For Each rec In monat
+        If CStr(rec(COL_VERTRAG_ID)) = modCatsZuord.V_OFFEN And Len(CStr(rec(COL_MA_ID))) > 0 And _
+           modMaint.IsNumberValue(rec(COL_PERIODE)) Then
+            If Not d.Exists(CStr(rec(COL_MA_ID))) Then d.Add CStr(rec(COL_MA_ID)), NewDict()
+            per = CLng(rec(COL_PERIODE))
+            d(CStr(rec(COL_MA_ID)))(per) = d(CStr(rec(COL_MA_ID)))(per) + Num(rec(COL_STUNDEN))
+        End If
+    Next rec
+    inp.Add "OFFEN_MA", d
+    Set d = NewDict()
+    For Each rec In zuordnungen
+        If Not d.Exists(CStr(rec(COL_MA_ID))) Then d.Add CStr(rec(COL_MA_ID)), New Collection
+        d(CStr(rec(COL_MA_ID))).Add rec
+    Next rec
+    inp.Add "ZU_MA", d
 
     ' Tagessaetze je Vertrag: Array(ab, bis, Satz)
     Set d = NewDict()

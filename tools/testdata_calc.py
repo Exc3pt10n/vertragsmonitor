@@ -29,7 +29,7 @@ Szenarien (VERTRAG_ID):
   C01 Verlaengerungsbedarf JA und Entscheidungstermin vorbei (ENTSCHEIDUNG rot, Exposure + Monatskosten),
   offene Stunden von M1 (DATENQUALITAET), C05 EXTERN_ANUE mit Vorgaenger C03 und Bedarf NEIN,
   C08 Buchungen nach Vertragsende (NACH_ENDE), C22 Forecast ueber MAX_PT, C03 beendet (neutral),
-  C15 Entwurf ohne Laufzeit. Schwellen aus schema/seeds/schwellwerte.csv. Variante AMPEL_INTERN_AUS:
+  C15 Entwurf ohne Laufzeit, C24 Forecast 107 % des Budgets (sonst gelb), aber ueber MAX_PT -> rot. Schwellen aus schema/seeds/schwellwerte.csv. Variante AMPEL_INTERN_AUS:
   Datenschutzschalter INTERN_PERSONENBEZUG = FALSCH (keine MA-Ampel fuer Interne).
 Variante SAISON: Saisonfaktoren aktiv (Juli 0,85, August 0,7, Dezember 0,6).
 """
@@ -79,6 +79,7 @@ VERTRAG = [
     _v("C21", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
     _v("C22", D(2026, 1, 1), D(2026, 12, 31), 140.0, 133000.0, max_pt=150.0),
     _v("C23", D(2026, 1, 1), D(2026, 12, 31), 80.0, 76000.0),
+    _v("C24", D(2026, 1, 1), D(2026, 12, 31), 112.0, 106400.0, projekt="PRJ2", max_pt=115.0),
 ]
 
 MITARBEITER = [
@@ -147,6 +148,7 @@ CATS_MONAT = (
     _monat("C21", "M4", {p: 10 for p in range(202601, 202610)}) +
     _monat("C22", "M2", {p: 14 for p in range(202601, 202610)}) +
     _monat("C23", "M2", {p: 10 for p in range(202601, 202610)}) +
+    _monat("C24", "M2", {p: 10 for p in range(202601, 202610)}) +
     _monat("OFFEN", "M1", {202609: 2}, satz=None) +
     _monat("C01", "M1", {202610: 5})    # nach dem Datenstand: zaehlt nicht
 )
@@ -157,7 +159,7 @@ def _k(vid, ab, bis, satz):
 
 # Tagessaetze (EUR je PT); C13 bewusst ohne
 KONDITION = ([_k(v, D(2026, 1, 1), D(2026, 12, 31), 950.0) for v in
-              ("C01", "C06", "C08", "C09", "C10", "C11", "C18", "C19", "C20", "C21", "C22", "C23")] +
+              ("C01", "C06", "C08", "C09", "C10", "C11", "C18", "C19", "C20", "C21", "C22", "C23", "C24")] +
              [_k("C02", D(2026, 11, 1), D(2027, 4, 30), 950.0), _k("C03", D(2026, 1, 1), D(2026, 6, 30), 950.0),
               _k("C04", D(2026, 8, 1), D(2027, 1, 31), 950.0), _k("C05", D(2026, 5, 1), D(2027, 4, 30), 950.0),
               _k("C07", D(2026, 3, 16), D(2026, 12, 15), 950.0), _k("C12", D(2026, 9, 10), D(2027, 12, 31), 950.0),

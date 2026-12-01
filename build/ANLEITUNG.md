@@ -243,16 +243,20 @@ Voraussetzung: Testmappe aus den bisherigen Handtests, keine aktiven Forecast-An
 
 1. **Kennzahlen berechnen.** Alle Verträge sind Entwürfe; bewertet werden nur Laufzeit und Entscheidung →
    in `R_Kennzahl` überall `AMPEL` GRUEN. `R_AmpelDetail` hat je Vertrag 13 Zeilen (die meisten NA).
-2. Vertrag 4500000001/10 im Vertragsassistenten auf Status **AKTIV** setzen, speichern, **Kennzahlen berechnen**.
-   Erwartet: `AMPEL` GELB, Grund „Forecast nur 8 % des Budgets – Unterausschöpfung“ (25 % der Laufzeit vorbei,
-   Forecast 15 von 200 PT). In `R_AmpelDetail` für diesen Vertrag `UNTERAUSSCHOEPFUNG` GELB, die übrigen GRUEN.
+2. Vertrag 4500000001/10 im Vertragsassistenten auf Status **AKTIV** setzen. Eine Statusänderung braucht einen
+   **Änderungsgrund** (Seite 5, z. B. `Test Ampel`); die Warnung „Entscheidungstermin überschritten“ beim Speichern
+   ist richtig (sie bezieht sich auf heute) und kann bestätigt werden. Dann **Kennzahlen berechnen**.
+   Erwartet: `AMPEL` GELB, Grund „Forecast nur 7,5% des Budgets – Unterausschöpfung“ (25 % der Laufzeit vorbei,
+   Forecast 15 von 200 PT). In `R_AmpelDetail` für diesen Vertrag `UNTERAUSSCHOEPFUNG` GELB, `REICHWEITE` und
+   `EINSATZDAUER` NA (Budget reicht bzw. Indikator nur für Arbeitnehmerüberlassung), die übrigen GRUEN.
 3. Im selben Vertrag **Verlängerungsbedarf JA** und **Kündigungsfrist 300 Tage** eintragen, speichern, neu
-   berechnen. Entscheidungstermin 23.01.2026 liegt vor dem Datenstand → `AMPEL` ROT, Grund beginnt mit
-   „Verlängerungsentscheidung fällig am 23.01.2026 (-67 Tage)“, `EXPOSURE_EUR` 1.200 (Ø Monatskosten),
-   `RISIKO_SCORE` 3.001.200.
+   berechnen. Der Entscheidungstermin 23.01.2026 liegt vor dem Datenstand → `AMPEL` ROT, Grund beginnt mit
+   „Verlängerungsentscheidung seit 67 Tagen überfällig (fällig am 23.01.2026)“, `EXPOSURE_EUR` 1.200
+   (Ø Monatskosten), `RISIKO_SCORE` 3.001.200.
 4. `R_MaKennzahl`: Max Muster und Erika Beispiel (am 31.03. dem Vertrag zugeordnet) haben `AMPEL` ROT,
    `ANZ_KRITISCH` 1.
-5. Zum Aufräumen Verlängerungsbedarf, Kündigungsfrist und Status zurücksetzen.
+5. Zum Aufräumen Verlängerungsbedarf, Kündigungsfrist und Status zurücksetzen (Statusänderung wieder mit Grund).
+6. `Test_Performance` erneut ausführen: Das Protokoll enthält jetzt auch die Zeit für die Ampeln; Summe unter 30 s.
 
 ## Was ich zurückbrauche
 

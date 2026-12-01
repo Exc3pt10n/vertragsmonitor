@@ -509,19 +509,30 @@ End Function
 Public Function Aggregate(ByRef data As Variant, ByVal n As Long, ByVal ci As Object, ByVal st As Object) As Object
     Dim res As Object, i As Long, vid As String, ma As String, proj As String, per As Long, k As String
     Dim a As Variant, d As Date, m0 As Date, m1 As Date, v As Object, von As Date, bis As Date
+    Dim cV As Long, cD As Long, cMa As Long, cProj As Long, cStd As Long, cPt As Long, cEur As Long, sv As Object
+
+    ' Spaltenpositionen einmal ermitteln (je Zeile waeren es acht Dictionary-Zugriffe)
+    cV = ci(COL_VERTRAG_ID)
+    cD = ci(COL_DATUM)
+    cMa = ci(COL_MA_ID)
+    cProj = ci(COL_PROJEKT_ID)
+    cStd = ci(COL_STUNDEN)
+    cPt = ci(COL_PT)
+    cEur = ci(COL_EUR)
+    Set sv = st("V")
 
     Set res = NewDict()
     For i = 1 To n
-        vid = CStr(data(i, ci(COL_VERTRAG_ID)))
+        vid = CStr(data(i, cV))
         If vid <> V_IGNORIEREN Then
-            d = data(i, ci(COL_DATUM))
-            ma = CStr(data(i, ci(COL_MA_ID)))
-            If st("V").Exists(vid) Then
-                Set v = st("V")(vid)
+            d = data(i, cD)
+            ma = CStr(data(i, cMa))
+            If sv.Exists(vid) Then
+                Set v = sv(vid)
                 proj = CStr(v(COL_PROJEKT_ID))
             Else
                 vid = V_OFFEN
-                proj = CStr(data(i, ci(COL_PROJEKT_ID)))
+                proj = CStr(data(i, cProj))
             End If
             per = Year(d) * 100 + Month(d)
             k = vid & "|" & ma & "|" & per & "|" & proj
@@ -543,11 +554,11 @@ Public Function Aggregate(ByRef data As Variant, ByVal n As Long, ByVal ci As Ob
                     a(7) = modCalendar.Arbeitstage(von, bis)
                 End If
             End If
-            a(4) = a(4) + CDbl(data(i, ci(COL_STUNDEN)))
-            a(5) = a(5) + CDbl(data(i, ci(COL_PT)))
-            If Not IsEmpty(data(i, ci(COL_EUR))) Then
+            a(4) = a(4) + CDbl(data(i, cStd))
+            a(5) = a(5) + CDbl(data(i, cPt))
+            If Not IsEmpty(data(i, cEur)) Then
                 If IsEmpty(a(6)) Then a(6) = 0#
-                a(6) = a(6) + CDbl(data(i, ci(COL_EUR)))
+                a(6) = a(6) + CDbl(data(i, cEur))
             End If
             res(k) = a
         End If

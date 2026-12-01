@@ -95,6 +95,35 @@ def lint(path):
     procs = {m.lower(): m for m in re.findall(
         r"^\s*(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+(\w+)",
         "\n".join(strip_code(l) for l in lines), re.M | re.I)}
+    # Doppelte Deklaration in einer Prozedur (z. B. "s As Variant" und "S As Date") - VBA: "Mehrfachdeklaration"
+    scope = {}
+    for n, line in enumerate(lines, 1):
+        code = strip_code(line)
+        if re.match(r"^\s*(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+\w+",
+                    code, re.I):
+            scope = {}
+            m = re.search(r"\((.*)\)", code)
+            if m:
+                for part in m.group(1).split(","):
+                    toks = [t for t in re.split(r"[\s(]", part.strip()) if t and t.lower() not in
+                            ("optional", "byval", "byref", "paramarray")]
+                    if toks:
+                        scope[toks[0].lower()] = toks[0]
+            continue
+        if re.match(r"^\s*End\s+(Sub|Function|Property)\b", code, re.I):
+            scope = {}
+            continue
+        m = re.match(r"^\s*(?:Dim|Static)\s+(.*)", code, re.I)
+        if m:
+            for part in m.group(1).split(","):
+                nm = re.split(r"[\s(]", part.strip())[0]
+                if not nm:
+                    continue
+                if nm.lower() in scope:
+                    errs.append("%s:%d: '%s' ist in dieser Prozedur schon als '%s' deklariert (Gross-/Kleinschreibung "
+                                "zaehlt in VBA nicht)" % (rel, n, nm, scope[nm.lower()]))
+                else:
+                    scope[nm.lower()] = nm
     for n, line in enumerate(lines, 1):
         code = strip_code(line)
         names = []
