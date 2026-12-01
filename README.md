@@ -4,7 +4,7 @@ Excel-VBA-Anwendung zur Vertrags-, Budget- und Forecastüberwachung für interne
 Mitarbeiter auf Basis von SAP-Exporten (Bestellungen, CATS). SAP bleibt führend, Excel ist das
 Analyse-, Forecast- und Steuerungswerkzeug.
 
-**Status:** Phase 0 und 1 umgesetzt – Schema, Prüfwerkzeuge und automatischer Build.
+**Status:** Phase 0 und 1 abgeschlossen und unter Windows abgenommen (Build zweimal fehlerfrei, idempotent – Protokolle in `tests/results/`). Nächste Phase: 2 (Datenzugriff, Kalender, Tests).
 Noch keine Fachfunktionen. Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
 
 ## Repository-Struktur
