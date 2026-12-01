@@ -556,7 +556,7 @@ Public Function Commit(ByVal plan As clsImportPlan, ByVal importId As String, By
     modLog.LogInfo "modImportFLM", "Commit", "Import " & importId & ": " & plan.CountAll(AKT_NEU) & " neu, " & _
                    plan.CountAll(AKT_AENDERN) & " geaendert"
     ' Automatische Freigabe der Entwuerfe (Projekt ueber Kontierungsmuster, Verantwortlicher, Status)
-    Commit = Summary(plan) & vbLf & modFreigabe.Ausfuehren()
+    Commit = Summary(plan) & vbLf & modFreigabe.AusfuehrenSicher()   ' Fehler dort brechen den Import nicht ab
 End Function
 
 Private Function OpenTable(ByVal tableName As String, ByVal keyCol As String) As clsTable

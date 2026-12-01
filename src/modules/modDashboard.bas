@@ -1113,7 +1113,7 @@ End Function
 ' Datenschutzschalter aus tbl_Config (WAHR/TRUE/leer = personenbezogen erlaubt)
 Private Function InternAus() As String
     InternAus = "LET(x_,XLOOKUP(""INTERN_PERSONENBEZUG""," & TC(T_CONFIG, COL_SCHLUESSEL) & "," & TC(T_CONFIG, COL_WERT) & _
-                ",TRUE),OR(x_=FALSE,UPPER(x_&"""")=""FALSE"",UPPER(x_&"""")=""FALSCH""))"
+                ",TRUE),OR(x_=FALSE,UPPER(x_&"""")=""FALSE"",UPPER(x_&"""")=""FALSCH"",UPPER(x_&"""")=""NEIN"",x_&""""=""0""))"
 End Function
 
 Private Function AW(ByVal col As String) As String
@@ -1222,10 +1222,11 @@ Private Sub MaVertraege(ByVal ws As Worksheet)
     Dim m As String, ab As String, bis As String, sortiert As String, keine As String, d As String
     keine = Q(modText.T("DB_KEINE"))
     m = "(" & ZU(COL_MA_ID) & "=" & MaId() & ")*(" & ZU(COL_AKTIV) & "<>FALSE)*(" & MaId() & "<>"""")"
-    ab = "IF(" & ZU(COL_GUELTIG_AB) & "="""",XLOOKUP(" & ZU(COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & _
-         TC(T_VERTRAG, COL_START) & ",""""),"  & ZU(COL_GUELTIG_AB) & ")"
-    bis = "IF(" & ZU(COL_GUELTIG_BIS) & "="""",XLOOKUP(" & ZU(COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & _
-          TC(T_VERTRAG, COL_ENDE) & ",""""),"  & ZU(COL_GUELTIG_BIS) & ")"
+    ' Zeitraum der Zuordnung, sonst Laufzeit des Vertrags; leere Vertragsdaten liefert XLOOKUP als 0 -> ""
+    ab = "IF(" & ZU(COL_GUELTIG_AB) & "="""",LET(w_,XLOOKUP(" & ZU(COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & _
+         "," & TC(T_VERTRAG, COL_START) & ",""""),IF(w_=0,"""",w_)),"  & ZU(COL_GUELTIG_AB) & ")"
+    bis = "IF(" & ZU(COL_GUELTIG_BIS) & "="""",LET(w_,XLOOKUP(" & ZU(COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & _
+          "," & TC(T_VERTRAG, COL_ENDE) & ",""""),IF(w_=0,"""",w_)),"  & ZU(COL_GUELTIG_BIS) & ")"
     ' Sortierung: Beginn absteigend, dann Vertrag (leerer Beginn = ganz alt)
     sortiert = "TAKE(SORTBY(FILTER(x_,m_),FILTER(IF(" & ab & "="""",0," & ab & "),m_),-1,FILTER(" & ZU(COL_VERTRAG_ID) & _
                ",m_),1),12)"
@@ -1247,7 +1248,7 @@ Private Sub MaVertraege(ByVal ws As Worksheet)
     ' Zeitleiste: Vertrag + 11 Monate (1 = Zuordnung beruehrt den Monat)
     Ueberschrift ws, "B48", modText.T("DB_A_ZEITLEISTE")
     d = "MAX(" & K(COL_DATENSTAND) & ")"
-    SetF ws, "C49", "EDATE(DATE(YEAR(" & d & "),MONTH(" & d & "),1),SEQUENCE(1,11,-5))", , "mmm yy"
+    SetF ws, "C49", "IFERROR(EDATE(DATE(YEAR(" & d & "),MONTH(" & d & "),1),SEQUENCE(1,11,-5)),"""")", , "mmm yy"
     ws.Range("C49:M49").NumberFormat = "mmm yy"
     ws.Range("C49:M49").Font.Bold = True
     ws.Range("C49:M49").HorizontalAlignment = xlCenter

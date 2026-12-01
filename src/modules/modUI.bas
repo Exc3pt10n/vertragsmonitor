@@ -124,10 +124,14 @@ End Sub
 ' Offene Entwuerfe: Freigabe erneut pruefen und Liste zeigen
 Public Sub Btn_Freigabe()
     On Error GoTo EH
-    If modSecurity.CanEdit() Then modFreigabe.Ausfuehren
+    Dim frei As Boolean
+    If modSecurity.CanEdit() Then
+        modFreigabe.Ausfuehren
+        frei = (modFreigabe.LetzteFreigaben() > 0)
+    End If
     modApp.BeginBulk
     modListen.RefreshFreigabe
-    If modFreigabe.LetzteFreigaben() > 0 Then modListen.RefreshVertraege
+    If frei Then modListen.RefreshVertraege
     modApp.EndBulk
     GotoSheet modListen.SHEET_L_FREIGABE
     Exit Sub
@@ -457,7 +461,7 @@ Public Sub OpenProjekt(ByVal projektId As String)
     If saved Then
         modListen.RefreshProjekte
         ' neue Kontierungsmuster koennen Entwuerfe freigeben
-        msg = modFreigabe.Ausfuehren()
+        msg = modFreigabe.AusfuehrenSicher()
         modListen.RefreshFreigabe
         If modFreigabe.LetzteFreigaben() > 0 Then
             modListen.RefreshVertraege
@@ -474,8 +478,11 @@ Public Sub OpenVertrag(ByVal vertragId As String)
     saved = f.Saved
     Unload f
     If saved Then
+        ' ergaenzte Pflichtangaben koennen einen importierten Entwurf freigeben
+        If modSecurity.CanEdit() Then modFreigabe.AusfuehrenSicher
         modListen.RefreshVertraege
         modListen.RefreshProjekte
+        modListen.RefreshFreigabe
     End If
 End Sub
 

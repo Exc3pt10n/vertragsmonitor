@@ -43,9 +43,23 @@ Public Sub RunTests()
     AssertEqual "", e(modFreigabe.E_STATUS), "manuell: keine Freigabe"
     AssertEqual "", e(modFreigabe.E_PROJEKT), "manuell: kein Projekt gesetzt"
     AssertEqual modFreigabe.G_MANUELL, e(modFreigabe.E_GRUND), "Grund manuell"
-    ' von Hand angelegt
+    ' von Hand angelegt: nicht Sache der Automatik
     e = modFreigabe.Entscheide(V("ENTWURF", "", "", "", #1/1/2026#, #12/31/2026#), "PRJ1", "Frau Eins", 1, False, HEUTE)
-    AssertEqual modFreigabe.G_NICHT_IMPORTIERT, e(modFreigabe.E_GRUND), "nicht importiert"
+    AssertTrue IsEmpty(e), "nicht importiert: keine Freigabe, nicht in der Liste"
+    ' Ende vor Beginn
+    e = modFreigabe.Entscheide(V("ENTWURF", "PRJ1", "Herr X", "IMP1", #12/31/2026#, #1/1/2026#), "", "", 1, False, HEUTE)
+    AssertEqual modFreigabe.G_KEINE_LAUFZEIT, e(modFreigabe.E_GRUND), "Ende vor Beginn"
+    ' ohne Budget
+    Dim w As Object
+    Set w = V("ENTWURF", "PRJ1", "Herr X", "IMP1", #1/1/2026#, #12/31/2026#)
+    w(COL_BUDGET_EUR) = Empty
+    e = modFreigabe.Entscheide(w, "", "", 1, False, HEUTE)
+    AssertEqual modFreigabe.G_KEIN_BUDGET, e(modFreigabe.E_GRUND), "ohne Budget"
+    ' extern ohne Lieferant
+    Set w = V("ENTWURF", "PRJ1", "Herr X", "IMP1", #1/1/2026#, #12/31/2026#)
+    w(COL_LIEFERANT_ID) = ""
+    e = modFreigabe.Entscheide(w, "", "", 1, False, HEUTE)
+    AssertEqual modFreigabe.G_KEIN_LIEFERANT, e(modFreigabe.E_GRUND), "extern ohne Lieferant"
     ' kein Entwurf
     e = modFreigabe.Entscheide(V("AKTIV", "PRJ1", "Herr X", "IMP1", #1/1/2026#, #12/31/2026#), "", "", 1, False, HEUTE)
     AssertTrue IsEmpty(e), "aktive Vertraege bleiben unberuehrt"
@@ -64,5 +78,9 @@ Private Function V(ByVal status As String, ByVal projekt As String, ByVal verant
     r(COL_KONTIERUNG) = "P-1"
     r(COL_START) = startD
     r(COL_ENDE) = endeD
+    r(COL_BUDGET_PT) = 100
+    r(COL_BUDGET_EUR) = 95000
+    r(COL_VERTRAGSART) = "EXTERN_DL"
+    r(COL_LIEFERANT_ID) = "L1"
     Set V = r
 End Function

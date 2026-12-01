@@ -556,7 +556,6 @@ FG_KEIN_VERANTW;Projekt ohne Verantwortlichen – im Projekt oder im Vertrag erg
 FG_KEINE_LAUFZEIT;Beginn oder Ende fehlt
 FG_KEIN_SATZ;Kein Tagessatz
 FG_MANUELL;Status wurde von Hand gesetzt – keine automatische Freigabe
-FG_NICHT_IMPORTIERT;Von Hand angelegt – Freigabe in der Maske
 DB_A_TITEL;Mitarbeiter-Dashboard
 DB_A_AUSWAHL;Mitarbeiter
 DB_A_K_VERTRAEGE;Verträge aktiv
@@ -573,3 +572,6 @@ DB_A_VERTRAEGE;Verträge und Zuordnungen (neueste zuerst)
 DB_A_SP_AUSLASTUNG;Auslastung
 DB_A_ZEITLEISTE;Zeitleiste der Zuordnungen
 BTN_MA_DASHBOARD;Mitarbeiter-Dashboard
+FG_KEIN_BUDGET;Budget PT oder EUR fehlt
+FG_KEIN_LIEFERANT;Externer Vertrag ohne Lieferant
+FG_FEHLER;Automatische Freigabe nicht ausgeführt (Fehler, siehe Protokoll). Knopf „Offene Freigaben“ auf der Startseite wiederholt sie.
