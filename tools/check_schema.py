@@ -17,7 +17,7 @@ IMPORT_ZWISCHENFELDER = {
     "MITARBEITER": set(),
     # Fremdleistungsmanagement Zuordnungen: Person <-> Bestellposition (docs Kap. 11.5)
     "ZUORDNUNG": {"PERNR_HR", "LIEFERANT_NAME", "MENGE", "MENGENEINHEIT", "PREIS", "WAEHRUNG",
-                  "LEISTUNGSART", "PERS_SPERRKZ", "PERS_LOESCHKZ"},
+                  "LEISTUNGSART", "PERS_SPERRKZ", "PERS_LOESCHKZ", "ZU_GELOESCHT"},
 }
 IMPORT_ZIELTABELLE = {
     "VERTRAG": ["tbl_Vertrag"],

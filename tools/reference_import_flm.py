@@ -181,11 +181,19 @@ def unit_kind(u):
     return "H", False
 
 
+def is_true(v):
+    """Wahrheitswert aus SAP-Export: true/wahr/x/ja/1 (Excel liefert Boolean je nach Sprache als True/Wahr)."""
+    return str(v or "").strip().lower() in ("true", "wahr", "x", "ja", "1")
+
+
 def analyze(records):
     hints = 0
     lief, ma, vertr, zu = {}, {}, {}, {}
     order_v = []
     for r in records:
+        if is_true(r.get("ZU_GELOESCHT")):
+            hints += 1          # geloeschte Personenzuordnung: Zeile wird nicht importiert
+            continue
         pk = norm_key(r.get("PERNR"))
         vk = norm_key(r.get("SAP_EBELN")) + "/" + norm_key(r.get("SAP_EBELP"))
         lid = r.get("LIEFERANT_ID", "")

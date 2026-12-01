@@ -199,8 +199,10 @@ als Alternativen im Mapping. Die Kopfzeilen der echten Exporte liegen ohne Daten
 `tests/data/kopf_flm_export.txt` bzw. `kopf_cats_export.txt`; `tools/check_export_headers.py` (Teil von `check_all`)
 prüft, dass alle Pflicht- und erwarteten Felder erkannt werden.
 
-Noch nicht ausgewertete FLM-Spalten mit fachlicher Bedeutung (zu klären): **Löschkz-Zuordnung** (gelöschte
-Personenzuordnung – derzeit wird sie wie eine gültige importiert), **Personalart**, **Endlieferung**.
+**Löschkz-Zuordnung** (Werte `true`/`false`): Zeilen mit `true` sind in SAP gelöschte Personenzuordnungen. Sie werden
+nicht importiert und erscheinen als Hinweis; eine bereits vorhandene Zuordnung bleibt bestehen und wird vom
+Anwender im Vertrag beendet (Feldname `ZU_GELOESCHT`, erkannt werden true/wahr/x/ja/1).
+**Personalart** (im Beispiel `1`) und **Endlieferung** (im Beispiel leer) werden vorerst nicht ausgewertet.
 
 ### 11.5a Automatische Freigabe importierter Verträge (Phase 8c)
 
@@ -269,8 +271,7 @@ Im MVP wird **kein** SD-Import gebaut, solange K11 offen ist.
 
 **Echter Export (01.12.2026):** Kopfzeile in Zeile 3, Spalten u. a. „Personalnummer“, „Nachname“, „Vorname“,
 „Einkaufsbeleg“, „Position“, „Arbeitstag“, „PSP-Element“, „Stunden“, „Statustext“, „Status“. Es gibt **keine
-Einheitenspalte** – die Menge wird als Stunden gelesen. `CATS_STATUS_FILTER` (Vorgabe `30`) muss zu den Werten der
-Spalte „Status“ passen; steht dort Text statt Code, den Filter anpassen oder leeren. Als Anzeigename dient „Nachname“.
+Einheitenspalte** – die Menge ist immer in Stunden, dezimal (8,25 = 8 h 15 min). „Status“ `30` = genehmigt, passend zu `CATS_STATUS_FILTER` (Vorgabe `30`). Als Anzeigename dient „Nachname“.
 
 ### 12.2 Grundsatzentscheidung: Periodenersatz
 

@@ -38,6 +38,7 @@ ZUORDNUNG;KOSTENSTELLE;Kostenstelle;FALSE;TEXT;FLM
 ZUORDNUNG;KONTIERUNG;PSP-Element;FALSE;TEXT;FLM - Hauptschlüssel der CATS-Zuordnung (R2)
 ZUORDNUNG;LEISTUNGSART;Leistungsart;FALSE;TEXT;FLM - Abgleich mit CATS-Leistungsart
 ZUORDNUNG;PERS_SPERRKZ;Per.Sperrkenn.|Per.Sperrk;FALSE;TEXT;FLM - Sperrkennzeichen der Person
+ZUORDNUNG;ZU_GELOESCHT;Löschkz-Zuordnung;FALSE;TEXT;FLM - true = Personenzuordnung gelöscht, Zeile wird nicht importiert
 ZUORDNUNG;PERS_LOESCHKZ;Per.Löschkenn.|Per.Löschk;FALSE;TEXT;FLM - Löschkennzeichen der Person
 CATS;PERNR;Personalnummer|Personalnr|Pers.-Nr.|PersNr|PERNR;TRUE;TEXT;CATS - fehlt im Export vom 01.12.2026, Spalte im Layout ergänzen
 CATS;MA_NAME;Name des Mitarbeiters bzw. Bewerbers|Nachname;FALSE;TEXT;CATS - nur zur Anzeige in der Klärungsliste, kein Schlüssel

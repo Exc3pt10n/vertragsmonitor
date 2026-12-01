@@ -641,3 +641,4 @@ SP_V_IMPORT;Import
 SP_V_RECHNEN;Neuberechnung
 SP_V_NEUZUORDNUNG;CATS neu zuordnen
 VL_ERR_HAT_NACHFOLGER;Vertrag {0} hat bereits den Folgevertrag {1}.
+IMP_ZU_GELOESCHT;Personenzuordnung {0} auf {1} ist in SAP gelöscht und wird nicht importiert. Eine bereits vorhandene Zuordnung bitte im Vertrag beenden.

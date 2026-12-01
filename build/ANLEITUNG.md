@@ -133,8 +133,9 @@ Spalten-Mapping nicht übernommen. Danach `Build_Run` und `Test_RunAll`.
    Beispielwert. Die Spalten „Telefon Dienstleister“ und „E-Mail DL“ werden ignoriert.
 4. **Weiter → Schritt 3:** Zusammenfassung 3 Lieferanten, 4 Mitarbeiter, 4 Verträge, 4 Tagessätze,
    5 Zuordnungen neu; 2 Fehler (Zeile 8 ohne Personalnummer, Zeile 9 mit Datum 31.02.2026) und
-   2 Hinweise (gleiche Menge bei zwei Personen auf 4500000001/10, Person mit Löschkennzeichen).
-5. **Importieren:** Es kommt die Rückfrage wegen der hohen Fehlerquote (2 von 7 Zeilen) → **Ja**.
+   3 Hinweise (gleiche Menge bei zwei Personen auf 4500000001/10, Person mit Löschkennzeichen, in SAP gelöschte
+   Personenzuordnung in Zeile 11).
+5. **Importieren:** Es kommt die Rückfrage wegen der hohen Fehlerquote (2 von 8 Zeilen) → **Ja**.
    Schritt 4 zeigt die Import-ID und die Zusammenfassung.
 6. Kontrolle: **Liste Verträge** zeigt 4 Verträge im Status Entwurf, **Liste Mitarbeiter** die neuen externen
    Mitarbeiter (Test, Tina inaktiv). Einen Vertrag öffnen: Bestellnummer und Position sind gesperrt.
@@ -387,3 +388,15 @@ Danach mit **OK** und dem Stopp-Symbol (■) im VBA-Editor beenden.
 Wer im VBA-Editor direkt etwas ändert, sichert das mit `Alt+F8` → `Build_ExportAll`. Das schreibt
 alle Module zurück in den Repository-Ordner. `modSchema` wird dabei bewusst nicht exportiert, weil
 es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run` die Änderungen.
+
+## Anpassung an die echten Exporte (01.12.2026)
+
+`modBootstrap` muss **nicht** neu importiert werden. `Build_Run` ersetzt das Spalten-Mapping (`S_ImportMapping`).
+
+1. `Build_Run`, `Test_RunAll` (modTest_Import prüft jetzt 3 Hinweise, darunter die gelöschte Zuordnung).
+2. Mit dem echten FLM-Export (nur auf dem Arbeitsrechner): Schritt 2 des Assistenten zeigt für alle Felder eine
+   Spalte, u. a. Personalnummer, Geschäftspartner, Bestellmengeneinheit, Beginn GültZeitraum, Ende GültigkZeitr.,
+   Organisationseinheit, Löschkz-Zuordnung. Zeilen mit `Löschkz-Zuordnung` = true erscheinen in Schritt 3 als Hinweis
+   und werden nicht importiert.
+3. Mit dem echten CATS-Export: Kopfzeile in Zeile 3, Datum aus „Arbeitstag“, Stunden dezimal (8,25 = 8 h 15 min),
+   nur Status 30 (genehmigt).

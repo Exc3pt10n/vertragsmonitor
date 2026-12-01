@@ -119,6 +119,18 @@ Private Function LaterDate(ByVal a As Variant, ByVal b As Variant) As Boolean
     End If
 End Function
 
+' Wahrheitswert aus SAP-Export: true/wahr/x/ja/1 (Boolean-Zellen liefern je nach Sprache "Wahr"/"True")
+Public Function IstWahr(ByVal v As Variant) As Boolean
+    Dim s As String
+    If IsError(v) Or IsEmpty(v) Or IsNull(v) Then Exit Function
+    If VarType(v) = vbBoolean Then
+        IstWahr = v
+        Exit Function
+    End If
+    s = LCase$(Trim$(CStr(v)))
+    IstWahr = (s = "true" Or s = "wahr" Or s = "x" Or s = "ja" Or s = "1")
+End Function
+
 Public Function VertragKey(ByVal ebeln As Variant, ByVal ebelp As Variant) As String
     VertragKey = modParse.NormKey(ebeln) & "/" & modParse.NormKey(ebelp)
 End Function
@@ -151,6 +163,12 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
     For Each rec In records
         pk = modParse.NormKey(rec.Item(COL_PERNR))
         vk = VertragKey(rec.Item(COL_SAP_EBELN), rec.Item(COL_SAP_EBELP))
+        If IstWahr(rec.Item("ZU_GELOESCHT")) Then
+            ' geloeschte Personenzuordnung: nicht importieren (bestehende Zuordnungen bleiben unveraendert)
+            plan.AddMessage rec.Item("_ROW"), "ZU_GELOESCHT", CStr(rec.Item(COL_PERNR)), "WARNUNG", _
+                            modText.T("IMP_ZU_GELOESCHT", CStr(rec.Item(COL_PERNR)), vk)
+            GoTo NaechsteZeile
+        End If
         lid = CStr(rec.Item(COL_LIEFERANT_ID))
         If Len(lid) > 0 Then
             If Not lief.Exists(lid) Then lief.Add lid, ""
@@ -175,6 +193,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal state As Object, ByVal pla
             vOrder.Add vk
         End If
         vRows(vk).Add rec
+NaechsteZeile:
     Next rec
 
     ' 2. Lieferanten
