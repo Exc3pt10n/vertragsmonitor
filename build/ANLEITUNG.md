@@ -42,9 +42,20 @@ Das Protokoll liegt unter `tests\results\build_JJJJMMTT_HHMMSS.txt` im Repositor
 - Datei schließen und wieder öffnen: Es darf keine Meldung erscheinen (Prüfung der Schemaversion),
   Excel springt auf die Startseite.
 
+## Tests ausführen (ab Phase 2)
+
+1. Nach dem Build `Alt+F8` → `Test_RunAll` → **Ausführen**.
+2. Der Testlauf dauert einige Sekunden. Er legt kurz ein Blatt `X_Test` an und entfernt es wieder.
+   Echte Daten werden dabei nicht verändert.
+3. Am Ende erscheint eine Meldung mit der Zahl der bestandenen und fehlgeschlagenen Prüfungen.
+   Das Protokoll liegt unter `tests\results\test_JJJJMMTT_HHMMSS.txt`.
+
+Die Tests prüfen Zahlen- und Datumserkennung, den Feiertagskalender gegen eine unabhängige
+Python-Berechnung, das Lesen von CSV- und Excel-Dateien sowie den Tabellenzugriff.
+
 ## Was ich zurückbrauche
 
-Den Inhalt der Datei `tests\results\build_….txt` von **beiden** Builds, als Text in den Chat
+Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat
 einfügen oder als Datei hochladen. Die Protokolle enthalten keine Benutzernamen und keine
 vollständigen Pfade.
 

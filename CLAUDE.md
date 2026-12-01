@@ -31,7 +31,15 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
 - Namenspräfixe: `mod` Standardmodul, `cls` Klasse, `I` Interface, `frm` Formular, `tbl_` Tabelle;
   Blätter `UI_`, `DB_`, `L_`, `D_`, `R_`, `S_`, `X_`.
 
+## Tests
+- VBA-Tests liegen in `tests/vba/` (`modTestRunner` + `modTest_*.bas`) und werden vom Build mit importiert.
+  Neue Testmodule in `modTestRunner.RunSuite` eintragen. Tests arbeiten nur auf der temporären Tabelle
+  `tblXTest` (Blatt `X_Test`), nie auf echten Daten.
+- Erwartete Werte kommen aus Python-Referenzen (`tools/reference_*.py` → `tests/golden/`), Testdateien
+  aus `tools/gen_testdata.py` (→ `tests/data/`). Spezifikation zuerst in Python, dann VBA.
+
 ## Prüfungen vor jedem Commit
 - `python3 tools/normalize_vba.py` (CRLF setzen, nach dem Schreiben von VBA-Dateien)
-- `python3 tools/check_all.py` (modSchema aktuell, Schema-Konsistenz, VBA-Lint)
+- `python3 tools/check_all.py` (modSchema aktuell, Schema-Konsistenz, VBA-Lint inkl. Namenskollisionen,
+  Kalender-Golden-Files aktuell)
 - `python3 tools/reference_calc.py --check` (ab Phase 5/6)

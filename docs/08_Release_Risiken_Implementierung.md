@@ -176,12 +176,14 @@ menschlicher Tests und Abstimmung.
 - **Abnahme:** Reproduzierbarer Build einer Datei mit allen Blättern und leeren Tabellen; zweiter Build
   ist idempotent.
 
-#### Phase 2 – Datenzugriff, Kalender, Tests (4–5 PT)
-- **Claude Code:** `clsTable`, Repositories, `clsIdGenerator`, `modCalendar` (inkl. Osterformel,
-  Feiertage je Bundesland), `modParse`, `modFile` (CSV UTF-8, XLSX lesen); Mini-Testframework
-  `modTestRunner` (Assert, Ergebnisdatei `tests/results/*.txt`); Tests für Parser und Kalender.
-  `gen_testdata.py` (Basisdaten).
-- **Abnahme:** Alle Tests grün auf Windows; Kalenderwerte stimmen mit Python-Referenz überein.
+#### Phase 2 – Datenzugriff, Kalender, Tests (4–5 PT) – ✅ umgesetzt
+- **Claude Code:** `clsTable` (arraybasiert, Index, Flush in einem Schreibvorgang, auch auf geschützten
+  Blättern), `modIds` (Nummernkreise; statt einer Klasse, weil zustandslos), `modCalendar`
+  (Osterformel, Feiertage je Bundesland, halbe Tage, Arbeitstage über kumulierte Jahresarrays, Perioden),
+  `modParse`, `modFile` (CSV mit BOM/Zeichensatz, XLSX, CRC32); Testrahmen `modTestRunner` mit
+  Testmodulen; `reference_calendar.py` + `gen_testdata.py` (Golden Files, Testdateien).
+- Entitäts-Repositories (`clsRepo*`) wandern in Phase 3, wo die Domänenklassen entstehen.
+- **Abnahme:** `Test_RunAll` unter Windows ohne Fehler; Kalenderwerte stimmen mit der Python-Referenz überein.
 
 #### Phase 3 – Stammdatenpflege (6–8 PT)
 - **Claude Code:** Formular-Builder, `frmAuswahl`, `frmSuche`, `frmMitarbeiter`, `frmProjekt`,
