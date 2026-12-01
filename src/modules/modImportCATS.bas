@@ -118,7 +118,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
             If Not st("MA").Exists(pk) And Not unknown.Exists(pk) Then
                 unknown(pk) = True
                 plan.AddMessage rec("_ROW"), COL_PERNR, CStr(rec(COL_PERNR)), "WARNUNG", _
-                                modText.T("IMP_CATS_PERNR_UNBEKANNT", CStr(rec(COL_PERNR)), TextOf(rec, "MA_NAME"))
+                                modText.T("IMP_CATS_PERNR_UNBEKANNT", CStr(rec(COL_PERNR)), TextOf(rec, COL_MA_NAME))
             End If
             kept.Add Array(rec, h)
         End If
@@ -167,7 +167,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
         data(n, ci(COL_LEISTUNGSART)) = TextOf(rec, COL_LEISTUNGSART)
         data(n, ci(COL_CATS_STATUS)) = TextOf(rec, COL_CATS_STATUS)
         data(n, ci(COL_CATS_KEY)) = TextOf(rec, COL_CATS_KEY)
-        If ci.Exists(COL_MA_NAME) Then data(n, ci(COL_MA_NAME)) = TextOf(rec, "MA_NAME")
+        If ci.Exists(COL_MA_NAME) Then data(n, ci(COL_MA_NAME)) = TextOf(rec, COL_MA_NAME)
         data(n, cSrc) = rec("_ROW")
     Next x
 

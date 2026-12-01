@@ -216,12 +216,14 @@ Public Function NewOverride(ByVal pernr As String, ByVal kont As String, ByVal a
     Set NewOverride = rec
 End Function
 
-' Fehlertexte (leer = gueltig). validIds: gueltige Zielvertraege (Dictionary VERTRAG_ID -> ...).
+' ValidateOverride(rec, vorhandeneRegeln, gueltigeZiele): Fehlertexte (leer = gueltig).
+' validIds: gueltige Zielvertraege (Dictionary VERTRAG_ID -> ...). Veraendert rec nicht.
 ' Gleiche Person und gleiche Kontierung (bzw. beide ohne) mit ueberschneidendem Zeitraum ist nicht
 ' erlaubt, weil sonst unklar waere, welche Regel gilt.
 Public Function ValidateOverride(ByVal rec As Object, ByVal existing As Collection, ByVal validIds As Object) As Collection
-    Dim errs As Collection, o As Object, pk As String
+    Dim errs As Collection, o As Object, pk As String, ownId As String
     Set errs = New Collection
+    If rec.Exists(COL_OVERRIDE_ID) Then ownId = CStr(rec(COL_OVERRIDE_ID))
     pk = modParse.NormKey(rec(COL_PERNR))
     If Len(pk) = 0 Then errs.Add modText.T("KL_ERR_PERNR")
     If VarType(rec(COL_GUELTIG_AB)) <> vbDate Or VarType(rec(COL_GUELTIG_BIS)) <> vbDate Then
@@ -237,7 +239,7 @@ Public Function ValidateOverride(ByVal rec As Object, ByVal existing As Collecti
     If Len(CStr(rec(COL_BEGRUENDUNG))) < 5 Then errs.Add modText.T("KL_ERR_BEGRUENDUNG")
     If errs.Count = 0 Then
         For Each o In existing
-            If CStr(o(COL_OVERRIDE_ID)) <> CStr(rec(COL_OVERRIDE_ID)) And modParse.NormKey(o(COL_PERNR)) = pk Then
+            If CStr(o(COL_OVERRIDE_ID)) <> ownId And modParse.NormKey(o(COL_PERNR)) = pk Then
                 If StrComp(Trim$(CStr(o(COL_KONTIERUNG))), CStr(rec(COL_KONTIERUNG)), vbTextCompare) = 0 Then
                     If Overlaps(DateOrEmpty(o(COL_GUELTIG_AB)), DateOrEmpty(o(COL_GUELTIG_BIS)), _
                                 rec(COL_GUELTIG_AB), rec(COL_GUELTIG_BIS)) Then
@@ -339,6 +341,7 @@ End Function
 
 Public Function GrundText(ByVal regel As String) As String
     Select Case regel
+        Case "R0": GrundText = modText.T("ZUORD_OFFEN_R0")
         Case modCatsZuord.REGEL_OFFEN_PERNR: GrundText = modText.T("ZUORD_OFFEN_PERNR")
         Case modCatsZuord.REGEL_MEHRDEUTIG: GrundText = modText.T("ZUORD_OFFEN_MEHRDEUTIG")
         Case Else: GrundText = modText.T("ZUORD_OFFEN")

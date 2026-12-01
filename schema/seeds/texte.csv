@@ -169,7 +169,7 @@ PRUEF_OK;Keine Fehler gefunden.
 PRUEF_FEHLER;FEHLER: {0}
 PRUEF_HINWEIS;HINWEIS: {0}
 PRUEF_AENDERUNG;ÄNDERUNG: {0}
-INFO_LAUFZEIT;Laufzeit {0} Arbeitstage ({1} bis {2}).{n}Entscheidungstermin: {3} (Ende − {4} Tage Kündigungsfrist − {5} Tage Beschaffungsvorlauf).{n}Noch {6} Kalendertage bis zum Entscheidungstermin.
+INFO_LAUFZEIT;Laufzeit {0} Arbeitstage ({1} bis {2}).{n}Entscheidungstermin: {3} (Ende – {4} Tage Kündigungsfrist – {5} Tage Beschaffungsvorlauf).{n}Noch {6} Kalendertage bis zum Entscheidungstermin.
 INFO_LAUFZEIT_UNVOLLSTAENDIG;Beginn und Ende eingeben, um Laufzeit und Entscheidungstermin zu berechnen.
 INFO_PLAUSI;Budget PT × erster Tagessatz = {0} EUR ({1} zum Budget EUR).
 INFO_ZU_SUMME;Summe Kontingente: {0} PT von {1} PT Budget. Summe Auslastung: {2}.
@@ -228,8 +228,8 @@ START_BEREICH_IMPORT;Import aus SAP
 FRM_IMPORT;Import aus SAP
 IMP_PFLICHT_JA;ja
 IMP_TYP_CATS;CATS-Arbeitszeiten (Einzelbuchungen, ersetzt den gewählten Zeitraum)
-IMP_ANLEITUNG_FLM;Export in SAP: Auswertung „Fremdleistungsmanagement Zuordnungen“ → Tabellenkalkulation (XLSX). Empfohlen: Layoutvariante nur mit den benötigten Spalten (Personalnummer, Einkaufsbeleg, Position, Name, Kurztext, Lieferant, Preis, Menge, BME, Gültigkeiten, OrgEinheit, Kostenstelle, PSP-Element, Leistungsart, Sperr-/Löschkennzeichen). Adressen, Telefon und E-Mail werden nicht übernommen. Der Import schreibt erst nach der Vorschau.
-IMP_ANLEITUNG_CATS;Export in SAP: CATS-Arbeitszeiten (z. B. CATS_DA) → Tabellenkalkulation (XLSX). Benötigt: Personalnummer, Datum, Anzahl, Maßeinheit, Kontierung – empfohlen: Einkaufsbeleg/Position, Leistungsart, Status. Erfassungsuhrzeit und Erfassungsdatum werden nicht übernommen.{n}{n}Alle Buchungen im gewählten Zeitraum werden durch die Datei ersetzt. Empfehlung: monatlich den Vormonat und die zwei Monate davor importieren, damit Nachbuchungen und Stornos übernommen werden.
+IMP_ANLEITUNG_FLM;Export in SAP: Auswertung „Fremdleistungsmanagement Zuordnungen“ » Tabellenkalkulation (XLSX). Empfohlen: Layoutvariante nur mit den benötigten Spalten (Personalnummer, Einkaufsbeleg, Position, Name, Kurztext, Lieferant, Preis, Menge, BME, Gültigkeiten, OrgEinheit, Kostenstelle, PSP-Element, Leistungsart, Sperr-/Löschkennzeichen). Adressen, Telefon und E-Mail werden nicht übernommen. Der Import schreibt erst nach der Vorschau.
+IMP_ANLEITUNG_CATS;Export in SAP: CATS-Arbeitszeiten (z. B. CATS_DA) » Tabellenkalkulation (XLSX). Benötigt: Personalnummer, Datum, Anzahl, Maßeinheit, Kontierung – empfohlen: Einkaufsbeleg/Position, Leistungsart, Status. Erfassungsuhrzeit und Erfassungsdatum werden nicht übernommen.{n}{n}Alle Buchungen im gewählten Zeitraum werden durch die Datei ersetzt. Empfehlung: monatlich den Vormonat und die zwei Monate davor importieren, damit Nachbuchungen und Stornos übernommen werden.
 IMP_CATS_EINHEIT;Einheit „{0}“ unbekannt, wird als Stunden behandelt.
 IMP_CATS_STD_HOCH;Ungewöhnlich viele Stunden in einer Buchung: {0}.
 IMP_CATS_ZUKUNFT;Die Buchung liegt in der Zukunft ({0}).
@@ -239,10 +239,10 @@ IMP_CATS_MONAT_LEER;Monat {0}: Im Bestand stehen {1} Stunden, in der Datei keine
 IMP_CATS_ZUSAMMENFASSUNG;Gelesen: {0} Zeilen, davon {1} fehlerhaft (werden übersprungen). Hinweise: {2}.{n}Statusfilter: {3} Buchungen nicht übernommen. Außerhalb des Zeitraums: {4}.{n}Zeitraum {5} bis {6}: {7} Buchungen aus der Datei ersetzen {8} vorhandene.{n}Stunden: {9}, davon zugeordnet {10} ({11}). Offene Buchungen: {12}.
 IMP_CATS_ERGEBNIS;Import {0} abgeschlossen.{n}{n}{1}{n}{n}Nach Pflege von Zuordnungen, Kontierungen oder Mitarbeitern auf der Startseite „CATS neu zuordnen“ ausführen.
 IMP_CATS_ERSETZEN_FRAGE;Der Import ersetzt {0} vorhandene Buchungen im Zeitraum {1} bis {2} durch {3} Buchungen aus der Datei. Fortfahren?
-IMP_ZEITRAUM_UNGUELTIG;Bitte einen gültigen Zeitraum eingeben (von ≤ bis).
+IMP_ZEITRAUM_UNGUELTIG;Bitte einen gültigen Zeitraum eingeben („von“ nicht nach „bis“).
 IMP_BEREICH_MONAT;Monat
 IMP_BEREICH_OFFEN;Offen
-IMP_CATS_MONAT_ZEILE;Stunden bisher {0} → neu {1}, davon zugeordnet {2}
+IMP_CATS_MONAT_ZEILE;Stunden bisher {0} » neu {1}, davon zugeordnet {2}
 IMP_CATS_OFFEN_ZEILE;Kontierung {0}: {1} Stunden – {2}
 ZUORD_OFFEN;keine passende Zuordnung
 ZUORD_OFFEN_PERNR;Personalnummer unbekannt
@@ -270,7 +270,7 @@ KL_NAME_UNBEKANNT;(im Tool nicht angelegt)
 KL_NUR_KONTIERUNG;Nur für Kontierung {0} (sonst für alle Buchungen der Person im Zeitraum)
 KL_VORSCHLAG;Vorschlag
 KL_ERR_PERNR;Die Personalnummer fehlt.
-KL_ERR_ZEITRAUM;Bitte einen gültigen Zeitraum eingeben (Gültig ab ≤ Gültig bis).
+KL_ERR_ZEITRAUM;Bitte einen gültigen Zeitraum eingeben („Gültig ab“ nicht nach „Gültig bis“).
 KL_ERR_ZIEL;Bitte einen Vertrag wählen (oder „Ignorieren“).
 KL_ERR_BEGRUENDUNG;Bitte eine Begründung angeben (mindestens 5 Zeichen).
 KL_ERR_UEBERSCHNEIDUNG;Für diese Person und Kontierung gibt es im Zeitraum schon die Regel {0}. Bitte diese löschen oder den Zeitraum anpassen.
@@ -281,3 +281,5 @@ KL_MA_ANGELEGT;Mitarbeiter angelegt.{n}{n}{0}
 KL_KEINE_REGEL_GEWAEHLT;Bitte zuerst eine Regel in der Liste auswählen.
 IMP_SICHERUNG;Sicherungskopie vor dem Import: Ordner „Sicherung“, Datei {0}
 IMP_SICHERUNG_KEINE;Keine Sicherungskopie angelegt (Arbeitsmappe nicht lokal gespeichert, siehe Protokoll).
+ZUORD_OFFEN_R0;manuelle Regel verweist auf einen ungültigen (z. B. stornierten) Vertrag – Regel löschen und neu anlegen
+KL_NEUZUORDNUNG_FEHLER;Die Neuzuordnung ist fehlgeschlagen (siehe Protokoll S_Log). Die Änderung ist gespeichert – bitte auf der Startseite „CATS neu zuordnen“ ausführen.

@@ -241,7 +241,7 @@ def overlaps(ab, bis, von, bis2):
 def vorschlag(st, ma, proj, von, bis):
     a = sorted({vid for vid, ab, b in st.zu.get(ma, []) if overlaps(ab, b, von, bis)}) if ma else []
     p = sorted(v for v, rec in st.v.items()
-               if proj and (rec.get("PROJEKT_ID") or "").strip().lower() == proj.lower() and v not in a)
+               if proj and (rec.get("PROJEKT_ID") or "").strip().lower() == proj.strip().lower() and v not in a)
     return a + p
 
 

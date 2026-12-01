@@ -341,7 +341,8 @@ Private Sub CleanupBackups(ByVal folder As String, ByVal prefix As String, ByVal
     Set names = New Collection
     f = Dir$(folder & "\" & prefix & "*")
     Do While Len(f) > 0
-        names.Add f
+        ' nur eigene Sicherungen (Praefix + Zeitstempel), nicht die einer gleichnamigen anderen Mappe
+        If Mid$(f, Len(prefix) + 1, 15) Like "########-######" Then names.Add f
         f = Dir$()
     Loop
     If names.Count <= keep Then Exit Sub

@@ -179,8 +179,9 @@ importiert werden.
    Liste verschwunden, die Regel steht in `D_CATS_Override`.
 5. **Regel prüfen und löschen:** Doppelklick auf 77777777. Vertrag zuweisen (beliebiger Vertrag), Zeitraum
    `01.02.2026` bis `28.02.2026`, Begründung `Test Februar` → speichern (die Januar-Buchung bleibt offen).
-   Erneut Doppelklick auf 77777777: Die Regel steht unten in der Liste. Dieselbe Regel noch einmal speichern →
-   Meldung „gibt es im Zeitraum schon die Regel …“. Regel in der Liste markieren → **Regel löschen** → Ja.
+   Erneut Doppelklick auf 77777777: Die Regel steht unten in der Liste. Den Zeitraum wieder auf `01.02.2026` bis
+   `28.02.2026` ändern (vorbelegt ist der Januar!), Vertrag und Begründung eintragen, speichern → Meldung
+   „gibt es im Zeitraum schon die Regel …“. Regel in der Liste markieren → **Regel löschen** → Ja.
 6. **Mitarbeiter anlegen:** Doppelklick auf 77777777 → **Mitarbeiter anlegen …**: Personalnummer 77777777,
    Nachname „Neu“, Vorname „Nina“ sind vorbelegt → speichern. Erwartet: weiterhin 2 offene Buchungen; in der
    Klärungsliste hat 77777777 jetzt den Grund „keine passende Zuordnung“, in `D_CATS` ist `MA_NAME` leer.

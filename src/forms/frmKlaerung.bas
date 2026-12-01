@@ -102,6 +102,7 @@ Private Sub FillVertraege()
         i = i + 1
     Next x
     cboVertrag.List = a
+    cboVertrag.TextColumn = 2
     If n > 0 Then cboVertrag.ListIndex = 0
 End Sub
 
@@ -152,12 +153,14 @@ End Sub
 '------------------------------------------------------------------------------
 
 Private Sub cmdRegel_Click()
-    Dim ab As Date, bis As Date, abV As Variant, bisV As Variant, ziel As String, kont As String
+    Dim abV As Variant, bisV As Variant, ziel As String, kont As String, ok As Boolean
     Dim rec As Object, errs As Collection, x As Variant, msg As String
     On Error GoTo EH
     If mReadOnly Then Exit Sub
-    If modParse.TryParseDate(txtAb.Value, "", ab) Then abV = ab
-    If modParse.TryParseDate(txtBis.Value, "", bis) Then bisV = bis
+    abV = modUI.ParseUserDate(CStr(txtAb.Value), ok)
+    If Not ok Then abV = Empty
+    bisV = modUI.ParseUserDate(CStr(txtBis.Value), ok)
+    If Not ok Then bisV = Empty
     If optIgnorieren.Value Then
         ziel = modCatsZuord.V_IGNORIEREN
     ElseIf cboVertrag.ListIndex >= 0 Then
@@ -173,8 +176,9 @@ Private Sub cmdRegel_Click()
         MsgBox msg, vbExclamation, modText.T("APP_TITEL")
         Exit Sub
     End If
-    mResult = modText.T("KL_GESPEICHERT", CStr(rec(COL_OVERRIDE_ID)), modImportCATS.Neuzuordnen())
+    ' Regel ist gespeichert: Formular schliessen, Neuzuordnung getrennt (Fehler dort -> Hinweis)
     Me.Hide
+    mResult = modText.T("KL_GESPEICHERT", CStr(rec(COL_OVERRIDE_ID)), RunNeuzuordnen())
     Exit Sub
 EH:
     modErr.Handle "frmKlaerung", "cmdRegel_Click"
@@ -190,8 +194,8 @@ Private Sub cmdMitarbeiter_Click()
     Unload f
     If Not saved Then Exit Sub
     modListen.RefreshMitarbeiter
-    mResult = modText.T("KL_MA_ANGELEGT", modImportCATS.Neuzuordnen())
     Me.Hide
+    mResult = modText.T("KL_MA_ANGELEGT", RunNeuzuordnen())
     Exit Sub
 EH:
     modErr.Handle "frmKlaerung", "cmdMitarbeiter_Click"
@@ -209,12 +213,22 @@ Private Sub cmdRegelLoeschen_Click()
     If MsgBox(modText.T("KL_LOESCHEN_FRAGE", id), vbQuestion + vbYesNo + vbDefaultButton2, _
               modText.T("APP_TITEL")) <> vbYes Then Exit Sub
     modKlaerung.DeleteOverride id
-    mResult = modText.T("KL_GELOESCHT", id, modImportCATS.Neuzuordnen())
     Me.Hide
+    mResult = modText.T("KL_GELOESCHT", id, RunNeuzuordnen())
     Exit Sub
 EH:
     modErr.Handle "frmKlaerung", "cmdRegelLoeschen_Click"
 End Sub
+
+' Neuzuordnung nach einer gespeicherten Aenderung; ein Fehler bricht die gespeicherte Aenderung nicht ab
+Private Function RunNeuzuordnen() As String
+    On Error GoTo EH
+    RunNeuzuordnen = modImportCATS.Neuzuordnen()
+    Exit Function
+EH:
+    modErr.Handle "frmKlaerung", "RunNeuzuordnen", False
+    RunNeuzuordnen = modText.T("KL_NEUZUORDNUNG_FEHLER")
+End Function
 
 Private Sub cmdClose_Click()
     Me.Hide

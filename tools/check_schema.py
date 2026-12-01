@@ -140,6 +140,11 @@ def main():
             wr = "%s:%d" % (sd["DATEI"], r["_line"])
             if r["_ncols"] != len(header):
                 err(wr, "erwartet %d Felder, gefunden %d" % (len(header), r["_ncols"]))
+            # Texte erscheinen auch in MsgBox (ANSI): nur Zeichen aus Windows-1252
+            for h in header:
+                bad = sorted({ch for ch in (r.get(h) or "") if not ch.encode("cp1252", "ignore")})
+                if bad:
+                    err(wr, "Zeichen %s nicht in Windows-1252 (MsgBox zeigt '?')" % "".join(bad))
             kv = tuple(r.get(k, "") for k in keys)
             if kv in seenkeys:
                 err(wr, "Schluessel %s doppelt" % (kv,))
