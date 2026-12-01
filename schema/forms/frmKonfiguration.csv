@@ -1,7 +1,7 @@
 # Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
 # Konfiguration: Parameter (tbl_Config) und Ampel-Schwellwerte (tbl_Schwellwert); speichern nur ADMIN
 TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
-FORM;frmKonfiguration;;;;620;480;Konfiguration;StartUpPosition=1
+FORM;frmKonfiguration;;;;620;500;Konfiguration;StartUpPosition=1
 MULTIPAGE;mpgKonfig;;6;6;600;372;;Pages=1 Parameter,2 Ampel-Schwellwerte
 LISTBOX;lstParameter;mpgKonfig:0;8;8;580;220;;"ColumnCount=3|ColumnWidths=160 pt;110 pt;290 pt"
 LABEL;lblParamName;mpgKonfig:0;8;238;580;14;;FontBold=True

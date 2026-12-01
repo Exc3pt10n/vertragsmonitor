@@ -262,11 +262,11 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 - **Abnahme:** Alle Szenarien ± 1e-6 gegen Golden Files; Performance-Test 17.3-4 mit generierten
   Massendaten.
 
-#### Phase 7 – Ampel & Listen (3–4 PT) – in Arbeit
+#### Phase 7 – Ampel & Listen (3–4 PT) – abgenommen
 - **7a ✅ abgenommen** (Handtest und Performance 01.12.2026): `modAmpel` – 13 Vertragsindikatoren, Gesamtampel, Begründung, Exposure, Risiko-Score,
   `tbl_Ampel_Detail`, Mitarbeiter- (inkl. Überbuchung, Datenschutzschalter) und Projektampel (inkl. Projektbudget);
   `tools/reference_ampel.py`. Präzisierungen in Kap. 14.5a. *Abweichung:* Modul statt `IRiskIndicator`/`clsRiskService`.
-- **7b – umgesetzt, Abnahme unter Windows steht aus:** Listen `L_Vertraege` (KPIs mit Ampel), `L_Risiken`,
+- **7b ✅ abgenommen** (Tests, automatisierter Handtest `Test_Handtest` und Performance 01.12.2026): Listen `L_Vertraege` (KPIs mit Ampel), `L_Risiken`,
   `L_Auslauf`, `L_ImportHistorie` (Regeln Kap. 16.8, `tools/reference_listen.py`), `frmKonfiguration` mit Reitern
   Parameter und Ampel-Schwellwerte (`modKonfiguration`), Zahlenformate (Raten 4 Nachkommastellen,
   Restreichweite „> 60“). Neuer Parameter `VERL_HINWEIS_FC_QUOTE`.
@@ -274,6 +274,8 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   Importzeilen sind `clsRow` (Werte-Array mit gemeinsamem Feldindex), Ist je Vertrag als `MON_VP`
   („Vertrag|Periode“), Hilfs-Dictionaries werden je Durchgang wiederverwendet. Damit sind auch Neuberechnung
   (`Recalculate`) und CATS-Import (ein Dictionary je Excel-Zeile) entlastet.
+  Performance-Test danach **20,2 s** (vorher 22,5 s): Kennzahlen/Forecast 1.500 Verträge 4,1 s (vorher 7,7 s),
+  Ampeln 0,8 s (vorher 1,7 s); verbleibend Regelkaskade 9,3 s, Verdichtung 4,1 s, BuildInputs 2,7 s.
 - **Claude Code:** `IRiskIndicator` + Indikatoren, `clsRiskService`, Begründungstexte, Risiko-Score,
   `tbl_Ampel_Detail`, `clsListService` (`L_*`), `frmKonfiguration` (Schwellwerte).
 - **Abnahme:** Ampel-Szenarien gegen Golden Files; Schwellwertänderung wirkt nach Neuberechnung.
