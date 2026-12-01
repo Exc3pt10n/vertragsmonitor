@@ -33,6 +33,14 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
 - Namenspräfixe: `mod` Standardmodul, `cls` Klasse, `I` Interface, `frm` Formular, `tbl_` Tabelle;
   Blätter `UI_`, `DB_`, `L_`, `D_`, `R_`, `S_`, `X_`.
 
+## Formulare (UserForms)
+- Layout in `schema/forms/<frmName>.csv` (Format im Kopf von `frmAuswahl.csv`), Code in `src/forms/<frmName>.bas`.
+  Der Build erzeugt bzw. leert und befüllt die Formulare über den VBA-Designer; `.frm/.frx` gibt es nicht.
+- Beschriftungen mit Umlauten stehen in der Formular-CSV (UTF-8); Meldungen im Code über `T()`.
+- Formulare enthalten nur UI-Logik; Speichern über Fachmodule (`modProjekt` …) und `modMaint`
+  (Audit, Änderungsprotokoll, Feldhoheit). Öffnen immer als neue Instanz: `Set f = New frmX: f.OpenFor …: Unload f`.
+- `check_schema.py` prüft die Formular-CSVs und dass im Code nur vorhandene Steuerelemente verwendet werden.
+
 ## Tests
 - VBA-Tests liegen in `tests/vba/` (`modTestRunner` + `modTest_*.bas`) und werden vom Build mit importiert.
   Neue Testmodule in `modTestRunner.RunSuite` eintragen. Tests arbeiten nur auf der temporären Tabelle

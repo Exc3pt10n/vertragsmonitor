@@ -53,6 +53,26 @@ Das Protokoll liegt unter `tests\results\build_JJJJMMTT_HHMMSS.txt` im Repositor
 Die Tests prüfen Zahlen- und Datumserkennung, den Feiertagskalender gegen eine unabhängige
 Python-Berechnung, das Lesen von CSV- und Excel-Dateien sowie den Tabellenzugriff.
 
+## Projektmaske von Hand testen (ab Phase 3a)
+
+Auf der Startseite gibt es jetzt die Schaltflächen **Projekt anlegen** und **Projekt bearbeiten**.
+
+1. **Projekt anlegen** → Projekt-ID `TEST-1`, Name `Testprojekt`, Budget `12.500,50`.
+   Unter Kontierungen `P-4711*` (Typ PSP, Prio 10) hinzufügen → **Speichern**.
+   Erwartung: Meldung „gespeichert“. In `D_Projekt` steht eine Zeile, in `D_Kontierung` eine Zeile,
+   in `S_Aenderung` stehen zwei Einträge „angelegt“.
+2. **Projekt bearbeiten** → Filter „test“ eingeben → `TEST-1` doppelklicken.
+   Erwartung: Daten sind geladen, die Projekt-ID ist gesperrt, unten stehen Angelegt-Datum und Benutzer.
+   Budget auf `13.000` ändern, eine zweite Kontierung `P-4712*` hinzufügen, **Speichern**.
+   Erwartung: In `S_Aenderung` steht die Budgetänderung mit altem und neuem Wert.
+3. **Fehlerfälle:** Ein zweites Projekt `TEST-2` mit der Kontierung `P-4711*` anlegen → Meldung „bereits
+   dem Projekt TEST-1 zugeordnet“. Projekt ohne Namen speichern → Meldung „Pflichtfeld“.
+   Budget `abc` → Meldung „muss eine Zahl sein“.
+4. **Abbrechen** nach einer Änderung → Rückfrage „Ungespeicherte Änderungen verwerfen?“.
+
+Bitte notieren, was sich anders verhält oder unpraktisch ist (Layout, Tastatur, Texte). Die Testprojekte
+können danach in `D_Projekt`/`D_Kontierung` von Hand gelöscht werden (Entwicklermodus).
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

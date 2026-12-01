@@ -185,10 +185,17 @@ menschlicher Tests und Abstimmung.
 - Entitäts-Repositories (`clsRepo*`) wandern in Phase 3, wo die Domänenklassen entstehen.
 - **Abnahme:** `Test_RunAll` unter Windows ohne Fehler; Kalenderwerte stimmen mit der Python-Referenz überein.
 
-#### Phase 3 – Stammdatenpflege (6–8 PT)
-- **Claude Code:** Formular-Builder, `frmAuswahl`, `frmSuche`, `frmMitarbeiter`, `frmProjekt`,
-  `frmVertrag` (Assistent), `frmZuordnung`, `clsMaintenanceService` (Validierung, Audit,
-  Änderungsprotokoll), `UI_Start` mit Buttons, Rollen.
+#### Phase 3 – Stammdatenpflege (6–8 PT) – in Arbeit
+Aufgeteilt, damit der riskante Masken-Generator früh unter Windows geprüft wird:
+- **3a ✅ umgesetzt:** Masken-Generator im Build (`schema/forms/*.csv` → UserForms über den VBA-Designer),
+  `modMaint` (Speichern mit Audit, Änderungsprotokoll, Feldhoheit SAP), Projektpflege (`frmProjekt` mit
+  Kontierungsmustern), `frmAuswahl` (Filterliste), Schaltflächen auf `UI_Start`.
+- **3b:** `frmSuche`, `frmMitarbeiter`, Listenblätter (`L_…`), Doppelklick-Navigation, Rollen.
+- **3c:** `frmVertrag` (Assistent mit MultiPage), `frmZuordnung`, Konditionen.
+- **Entscheidung:** Für die Pflege werden Datensätze als Dictionary (Spalte → Wert) an eine allgemeine
+  Speicherlogik übergeben statt je Entität eine Repository-Klasse zu schreiben. *Begründung:* Audit,
+  Protokoll und Feldhoheit sind für alle Tabellen gleich; Fachregeln liegen in Fachmodulen (`modProjekt` …).
+  Domänenklassen (`clsVertrag` …) entstehen in Phase 6, wo gerechnet wird.
 - **Abnahme:** Anlage/Bearbeitung aller Stammdaten ohne Tabellenzugriff; Änderungsprotokoll korrekt;
   SAP-Felder gesperrt.
 
