@@ -10,7 +10,7 @@ Attribute VB_Name = "frmMitarbeiter"
 Option Explicit
 
 Private mIsNew As Boolean
-Private mId As String
+Private mRecId As String
 Private mReadOnly As Boolean
 Private mSaved As Boolean
 Private mDirty As Boolean
@@ -23,7 +23,7 @@ End Property
 Public Sub OpenFor(ByVal maId As String, Optional ByVal readOnly As Boolean = False, _
                    Optional ByVal prefillPernr As String = "", Optional ByVal prefillName As String = "")
     Dim p As Long
-    mId = maId
+    mRecId = maId
     mIsNew = (Len(maId) = 0)
     mReadOnly = readOnly
     mLoading = True
@@ -34,7 +34,7 @@ Public Sub OpenFor(ByVal maId As String, Optional ByVal readOnly As Boolean = Fa
         p = InStr(prefillName, ",")
         If p > 0 Then
             txtNachname.Value = Trim$(Left$(prefillName, p - 1))
-            txtVorname.Value = Trim$(Mid$(prefillName, p + 1))
+            txtVorname.Value = Trim$(Right$(prefillName, Len(prefillName) - p))   ' nicht Mid$: Variable mRecId ueberdeckt Mid
         Else
             txtNachname.Value = Trim$(prefillName)
         End If
@@ -64,15 +64,15 @@ Private Sub InitControls()
         cboStatus.Value = "AKTIV"
         lblInfo.Caption = ""
     Else
-        Me.Caption = modText.T("FRM_MITARBEITER_BEARBEITEN", mId)
+        Me.Caption = modText.T("FRM_MITARBEITER_BEARBEITEN", mRecId)
     End If
 End Sub
 
 Private Sub LoadData()
     Dim rec As Object
-    Set rec = modMitarbeiter.LoadMitarbeiter(mId)
+    Set rec = modMitarbeiter.LoadMitarbeiter(mRecId)
     If rec Is Nothing Then
-        modErr.RaiseErr ERR_VALIDATION, "frmMitarbeiter", modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_MITARBEITER"), mId)
+        modErr.RaiseErr ERR_VALIDATION, "frmMitarbeiter", modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_MITARBEITER"), mRecId)
     End If
     txtId.Value = CStr(rec(COL_MA_ID))
     If CStr(rec(COL_MA_ART)) = "INTERN" Then optIntern.Value = True Else optExtern.Value = True
@@ -132,7 +132,7 @@ Private Sub cmdSave_Click()
     Dim rec As Object, errs As Collection, ok As Boolean, d As Variant, info As String
     On Error GoTo EH
     Set rec = modMaint.NewRecord()
-    If Not mIsNew Then rec(COL_MA_ID) = mId
+    If Not mIsNew Then rec(COL_MA_ID) = mRecId
     rec(COL_MA_ART) = IIf(optIntern.Value, "INTERN", "EXTERN")
     ' gesperrte Personalnummer (aus SAP) nicht mitschreiben - sie bleibt unveraendert
     If txtPernr.Enabled Or mIsNew Then rec(COL_PERNR) = Trim$(txtPernr.Value)

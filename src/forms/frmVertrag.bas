@@ -11,7 +11,7 @@ Option Explicit
 Private Const LAST_PAGE As Long = 4
 
 Private mIsNew As Boolean
-Private mId As String
+Private mRecId As String
 Private mReadOnly As Boolean
 Private mSaved As Boolean
 Private mDirty As Boolean
@@ -27,7 +27,7 @@ Public Property Get Saved() As Boolean
 End Property
 
 Public Sub OpenFor(ByVal vertragId As String, Optional ByVal readOnly As Boolean = False)
-    mId = vertragId
+    mRecId = vertragId
     mIsNew = (Len(vertragId) = 0)
     mReadOnly = readOnly
     mLoading = True
@@ -68,7 +68,7 @@ Private Sub InitControls()
         cboAbrech.Value = "TAG"
         lblInfo.Caption = ""
     Else
-        Me.Caption = modText.T("FRM_VERTRAG_BEARBEITEN", mId)
+        Me.Caption = modText.T("FRM_VERTRAG_BEARBEITEN", mRecId)
     End If
 End Sub
 
@@ -91,9 +91,9 @@ End Sub
 
 Private Sub LoadData()
     Dim rec As Object, k As Variant
-    Set rec = modVertrag.LoadVertrag(mId)
+    Set rec = modVertrag.LoadVertrag(mRecId)
     If rec Is Nothing Then
-        modErr.RaiseErr ERR_VALIDATION, "frmVertrag", modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_VERTRAG"), mId)
+        modErr.RaiseErr ERR_VALIDATION, "frmVertrag", modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_VERTRAG"), mRecId)
     End If
     Set mOldRec = rec
     mFromImport = Not modMaint.IsBlankValue(rec(COL_IMPORT_ID))
@@ -128,11 +128,11 @@ Private Sub LoadData()
     txtMaxPt.Value = modUI.FormatUserNumber(rec(COL_MAX_PT))
     txtMaxEur.Value = modUI.FormatUserNumber(rec(COL_MAX_EUR))
 
-    Set mOldKond = modVertrag.LoadKonditionen(mId)
+    Set mOldKond = modVertrag.LoadKonditionen(mRecId)
     For Each k In mOldKond
         mKond.Add k
     Next k
-    For Each k In modVertrag.LoadZuordnungen(mId)
+    For Each k In modVertrag.LoadZuordnungen(mRecId)
         mZu.Add k
     Next k
 
@@ -227,7 +227,7 @@ End Function
 Private Function BuildRec(ByVal errs As Collection) As Object
     Dim rec As Object
     Set rec = modMaint.NewRecord()
-    If Not mIsNew Then rec(COL_VERTRAG_ID) = mId
+    If Not mIsNew Then rec(COL_VERTRAG_ID) = mRecId
     rec(COL_BEZEICHNUNG) = Trim$(txtBez.Value)
     rec(COL_VERTRAGSNR) = Trim$(txtVertragsnr.Value)
     rec(COL_SAP_EBELN) = Trim$(txtEbeln.Value)

@@ -31,6 +31,8 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
   dann eine Speicheradresse statt des Werts (Windows-Test 01.12.2026). Wert vorher in eine Variable legen oder
   umwandeln (`CStr(e(0))`). Neue Prozeduren möglichst mit `Optional ByVal`-Parametern statt `ParamArray`.
   `lint_vba.py` meldet solche Aufrufe.
+- **Keine Variablen/Parameter mit dem Namen einer VBA-Funktion** (auch nicht in anderer Schreibweise, z. B. `mId`
+  verdeckt `Mid$` → „Erwartet: Datenfeld“, Windows-Test 01.12.2026). `lint_vba.py` prüft eine Liste solcher Namen.
 - Late Binding für `Scripting.Dictionary`, `ADODB.Stream`, `VBIDE` usw.; keine zusätzlichen Verweise.
 - Jede öffentliche Einstiegsprozedur hat `On Error GoTo EH` und stellt im Fehlerpfad über
   `modApp.EndBulk` ScreenUpdating/Calculation/Events/AutoSave wieder her.

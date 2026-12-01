@@ -9,7 +9,7 @@ Attribute VB_Name = "frmProjekt"
 Option Explicit
 
 Private mIsNew As Boolean
-Private mId As String
+Private mRecId As String
 Private mKont As Collection      ' Array(KONTIERUNG, KONT_TYP, PRIORITAET)
 Private mDirty As Boolean
 Private mLoading As Boolean
@@ -22,7 +22,7 @@ Public Property Get Saved() As Boolean
 End Property
 
 Public Sub OpenFor(ByVal projektId As String, Optional ByVal readOnly As Boolean = False)
-    mId = projektId
+    mRecId = projektId
     mIsNew = (Len(projektId) = 0)
     mReadOnly = readOnly
     mLoading = True
@@ -45,7 +45,7 @@ Private Sub InitControls()
         cboStatus.Value = "AKTIV"
         lblInfo.Caption = ""
     Else
-        Me.Caption = modText.T("FRM_PROJEKT_BEARBEITEN", mId)
+        Me.Caption = modText.T("FRM_PROJEKT_BEARBEITEN", mRecId)
         txtId.Enabled = False
     End If
     RefreshKontList
@@ -66,9 +66,9 @@ End Sub
 
 Private Sub LoadData()
     Dim rec As Object, k As Variant
-    Set rec = modProjekt.LoadProjekt(mId)
+    Set rec = modProjekt.LoadProjekt(mRecId)
     If rec Is Nothing Then
-        modErr.RaiseErr ERR_VALIDATION, "frmProjekt", modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_PROJEKT"), mId)
+        modErr.RaiseErr ERR_VALIDATION, "frmProjekt", modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_PROJEKT"), mRecId)
     End If
     txtId.Value = CStr(rec(COL_PROJEKT_ID))
     txtName.Value = CStr(rec(COL_PROJEKTNAME))
@@ -80,7 +80,7 @@ Private Sub LoadData()
         lblInfo.Caption = lblInfo.Caption & vbLf & _
             modText.T("INFO_GEAENDERT", modMaint.ValueText(rec(COL_GEAENDERT_AM)), CStr(rec(COL_GEAENDERT_VON)))
     End If
-    For Each k In modProjekt.LoadKontierungen(mId)
+    For Each k In modProjekt.LoadKontierungen(mRecId)
         mKont.Add k
     Next k
     RefreshKontList

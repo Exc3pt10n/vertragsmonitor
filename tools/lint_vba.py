@@ -109,6 +109,9 @@ def lint(path):
                 if toks:
                     names.append(toks[0])
         for nm in names:
+            if nm.lower() in VBA_BUILTINS:
+                errs.append("%s:%d: '%s' verdeckt die VBA-Funktion '%s' (z. B. mId -> Mid$ kompiliert nicht)"
+                            % (rel, n, nm, nm))
             if nm.lower() in procs and nm != "":
                 errs.append("%s:%d: '%s' verdeckt Prozedur '%s' (VBA unterscheidet keine Gross-/Kleinschreibung)"
                             % (rel, n, nm, procs[nm.lower()]))
@@ -120,6 +123,17 @@ def lint(path):
         if o != c:
             errs.append("%s: %d x '%s' aber %d x '%s'" % (rel, o, opener, c, closer))
     return errs
+
+
+# Eingebaute VBA-Funktionen, die als Variablen-/Parametername den Aufruf der Funktion im Modul brechen
+VBA_BUILTINS = {x.lower() for x in (
+    "Mid", "Left", "Right", "Len", "Trim", "LTrim", "RTrim", "UCase", "LCase", "InStr", "InStrRev", "Replace",
+    "Split", "Join", "Format", "Val", "Str", "CStr", "CLng", "CDbl", "CDate", "CBool", "CInt", "CVar",
+    "Date", "Time", "Now", "Year", "Month", "Day", "Hour", "Minute", "Second", "Weekday", "DateSerial",
+    "DateAdd", "DateDiff", "IsEmpty", "IsNull", "IsNumeric", "IsDate", "IsArray", "IsError", "IsObject",
+    "Array", "UBound", "LBound", "Dir", "Abs", "Int", "Fix", "Round", "Sgn", "Chr", "ChrW", "Asc", "AscW",
+    "Space", "String", "Hex", "Timer", "TypeName", "VarType", "IIf", "Choose", "Switch", "Error", "Filter",
+    "Environ", "FileLen", "FileDateTime", "Kill", "MkDir", "Name", "Shell", "StrComp", "StrConv")}
 
 
 def split_args(s):
