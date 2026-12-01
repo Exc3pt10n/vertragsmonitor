@@ -123,6 +123,24 @@ Private Sub TestEnsureHolidays()
     AssertEqual 1, dup, "Dublette entfernt"
     tb.Load
     AssertEqual 13, tb.RowCount, "13 Zeilen"
+
+    ' Diagnose: alter Abgleich ueber den clsTable-Index (Datum zuerst im Schluessel)
+    CaseName "Index mit Datum als erstem Schluesselteil"
+    Dim h As Collection, e As Variant, hits As Long, firstMiss As String
+    tb.Load
+    tb.BuildIndex "DATUM", "BUNDESLAND"
+    AssertTrue tb.FindRow(DateSerial(2026, 1, 1), "ALLE") > 0, "FindRow(DateSerial, ""ALLE"")"
+    Set h = modCalendar.Holidays(2026, "NW", 0.5, 0.5)
+    For Each e In h
+        If tb.FindRow(e(0), IIf(e(3), "ALLE", "NW")) > 0 Then
+            hits = hits + 1
+        ElseIf Len(firstMiss) = 0 Then
+            firstMiss = TypeName(e(0)) & " " & CStr(e(0)) & " / Tabelle: " & TypeName(tb.Value(1, "DATUM")) & " " & _
+                        CStr(tb.Value(1, "DATUM")) & " / " & tb.Value(1, "BUNDESLAND")
+        End If
+    Next e
+    AssertEqual 13, hits, "alle Feiertage ueber den Index gefunden"
+    If Len(firstMiss) > 0 Then Note "erster Fehltreffer: " & firstMiss
     DropTempTable
 End Sub
 
