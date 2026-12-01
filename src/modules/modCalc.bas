@@ -365,7 +365,6 @@ Private Function CalcVertrag(ByVal v As Object, ByVal inp As Object, ByVal D As 
     Dim zus As Collection, z As Object, soll As Double, gepflegt As Boolean, von As Date, bis As Date
     Dim ms As Collection, a As Double, n As Long, per As Long, kuend As Long, vorlauf As Double
     Dim periods As Object, keys() As Long, i As Long, j As Long, t As Long, kp As Double, ke As Double, f As Variant
-    Dim r As Object
 
     Set o = NewDict()
     vid = CStr(v(COL_VERTRAG_ID))
@@ -507,19 +506,11 @@ Private Function CalcVertrag(ByVal v As Object, ByVal inp As Object, ByVal D As 
             keys(j + 1) = t
         Next i
         For i = 1 To UBound(keys)
-            Set r = NewDict()
-            r(COL_VERTRAG_ID) = vid
-            r(COL_PERIODE) = keys(i)
-            r(COL_TYP) = "IST"
-            r(COL_PT) = Num(pts(keys(i)))
-            r(COL_EUR) = Num(eurs(keys(i)))
-            kp = kp + r(COL_PT)
-            ke = ke + r(COL_EUR)
-            r(COL_KUM_PT) = kp
-            r(COL_KUM_EUR) = ke
-            r(COL_BUDGET_PT) = budgetPt
-            r(COL_BUDGET_EUR) = budgetEur
-            ist.Add vid & "|" & keys(i), r
+            ' Zeile als Array in der Reihenfolge von MonatFelder() (CreateObject je Zeile waere teuer)
+            kp = kp + Num(pts(keys(i)))
+            ke = ke + Num(eurs(keys(i)))
+            ist.Add vid & "|" & keys(i), Array(vid, keys(i), "IST", Num(pts(keys(i))), Num(eurs(keys(i))), kp, ke, _
+                                              budgetPt, budgetEur)
         Next i
     End If
     Set CalcVertrag = o
@@ -988,17 +979,7 @@ Private Sub Forecast(ByVal v As Object, ByVal o As Object, ByVal inp As Object, 
             kp = kp + fpt
             If IsEmpty(feur) Then eurOk = False
             If IsEmpty(ke) Or IsEmpty(feur) Then ke = Empty Else ke = ke + feur
-            Set row = NewDict()
-            row(COL_VERTRAG_ID) = vid
-            row(COL_PERIODE) = mm(0)
-            row(COL_TYP) = "FC"
-            row(COL_PT) = fpt
-            row(COL_EUR) = feur
-            row(COL_KUM_PT) = kp
-            row(COL_KUM_EUR) = ke
-            row(COL_BUDGET_PT) = bpt
-            row(COL_BUDGET_EUR) = beur
-            fcRows.Add vid & "|" & mm(0), row
+            fcRows.Add vid & "|" & mm(0), Array(vid, mm(0), "FC", fpt, feur, kp, ke, bpt, beur)
             vals.Add Array(fpt, feur)
         Next mm
         o(COL_FC_PT_ENDE) = kp
@@ -1190,8 +1171,8 @@ Public Function Recalculate() As String
     ' Ampeln (Kap. 14) ergaenzen die Ergebnisse, bevor geschrieben wird
     Set det = modAmpel.Apply(inp, res, D, modAmpel.LoadSchwellen(), modConfig.GetBool("INTERN_PERSONENBEZUG", True))
     WriteResult T_KENNZAHL, res("VERTRAG"), COL_VERTRAG_ID
-    WriteResult T_AMPEL_DETAIL, det, ""
-    WriteResult T_FORECAST_MONAT, MergeDicts(res("IST"), res("FC")), ""
+    WriteRows T_AMPEL_DETAIL, det, modAmpel.DetailFelder()
+    WriteRows T_FORECAST_MONAT, MergeDicts(res("IST"), res("FC")), MonatFelder()
     WriteSnapshot D, res("VERTRAG")
     WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
     WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
@@ -1207,6 +1188,43 @@ EH:
     modApp.EndBulk True
     Err.Raise nr, "modCalc.Recalculate", ds
 End Function
+
+' Feldreihenfolge der Monatszeilen (Arrays) fuer tbl_Forecast_Monat
+Public Function MonatFelder() As Variant
+    MonatFelder = Array(COL_VERTRAG_ID, COL_PERIODE, COL_TYP, COL_PT, COL_EUR, COL_KUM_PT, COL_KUM_EUR, COL_BUDGET_PT, _
+                        COL_BUDGET_EUR)
+End Function
+
+' Wert eines Feldes aus einer Array-Zeile (Tests, Auswertungen)
+Public Function FieldValue(ByVal row As Variant, ByVal fields As Variant, ByVal nm As String) As Variant
+    Dim i As Long
+    For i = LBound(fields) To UBound(fields)
+        If fields(i) = nm Then
+            FieldValue = row(i - LBound(fields))
+            Exit Function
+        End If
+    Next i
+End Function
+
+' Ersetzt den Tabelleninhalt durch Array-Zeilen; fields = Spaltennamen in Zeilenreihenfolge
+Private Sub WriteRows(ByVal tableName As String, ByVal rows As Object, ByVal fields As Variant)
+    Dim tb As clsTable, k As Variant, row As Variant, r As Long, j As Long, cols() As Long
+    Set tb = New clsTable
+    tb.Init tableName
+    tb.Load True
+    ReDim cols(LBound(fields) To UBound(fields))
+    For j = LBound(fields) To UBound(fields)
+        If tb.HasColumn(CStr(fields(j))) Then cols(j) = tb.ColIndex(CStr(fields(j)))
+    Next j
+    For Each k In rows.Keys
+        row = rows(k)
+        r = tb.AddRow
+        For j = LBound(fields) To UBound(fields)
+            If cols(j) > 0 Then tb.SetValueAt r, cols(j), row(j - LBound(fields))
+        Next j
+    Next k
+    tb.Flush
+End Sub
 
 ' Ersetzt den Tabelleninhalt; keyCol = Spalte, die den Schluessel des Dictionaries aufnimmt ("" = in den Feldern)
 Private Sub WriteResult(ByVal tableName As String, ByVal rows As Object, ByVal keyCol As String)

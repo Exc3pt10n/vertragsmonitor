@@ -82,6 +82,10 @@ Private Sub TestVariant(ByVal variante As String, ByVal internPersonenbezug As B
                     If art = "DETAIL" Then Set bereich = det Else Set bereich = res(art)
                     If Not bereich.Exists(schluessel) Then
                         AssertTrue False, art & " fehlt: " & schluessel
+                    ElseIf art = "DETAIL" Then
+                        ' Detailzeilen sind Arrays (Feldreihenfolge DetailFelder)
+                        actual = modCalc.FieldValue(bereich(schluessel), modAmpel.DetailFelder(), feld)
+                        modTest_Calc.CompareValue wert, actual, art & " " & schluessel & " " & feld
                     Else
                         Set rec = bereich(schluessel)
                         If feld = "GRUENDE" Then feld = "_GRUENDE"

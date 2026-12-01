@@ -105,15 +105,19 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
                 AssertEqual CLng(wert), res(schluessel).Count, "Anzahl " & schluessel
             Else
                 Set bereich = res(art)
-                If bereich.Exists(schluessel) Then
+                If Not bereich.Exists(schluessel) Then
+                    AssertTrue False, art & " fehlt: " & schluessel
+                ElseIf art = "IST" Or art = "FC" Then
+                    ' Monatszeilen sind Arrays (Feldreihenfolge MonatFelder)
+                    CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MonatFelder(), feld), _
+                                 art & " " & schluessel & " " & feld
+                Else
                     Set rec = bereich(schluessel)
                     If rec.Exists(feld) Then
                         CompareValue wert, rec(feld), art & " " & schluessel & " " & feld
                     Else
                         CompareValue wert, Empty, art & " " & schluessel & " " & feld
                     End If
-                Else
-                    AssertTrue False, art & " fehlt: " & schluessel
                 End If
             End If
             n = n + 1

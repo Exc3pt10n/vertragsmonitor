@@ -33,6 +33,30 @@ Public Function Indikatoren() As Variant
                         "REICHWEITE", "UNTERAUSSCHOEPFUNG", "NACH_ENDE", "DATENQUALITAET", "EINSATZDAUER", "KONDITION")
 End Function
 
+' Feldreihenfolge der Detailzeilen (Arrays) fuer tbl_Ampel_Detail
+Public Function DetailFelder() As Variant
+    DetailFelder = Array(COL_VERTRAG_ID, COL_INDIKATOR, COL_MESSWERT, COL_GELB_AB, COL_ROT_AB, COL_ERGEBNIS, COL_TEXT)
+End Function
+
+' Position eines Indikators in Indikatoren()
+Private Function Ix(ByVal ind As String) As Long
+    Select Case ind
+        Case "LAUFZEIT": Ix = 0
+        Case "ENTSCHEIDUNG": Ix = 1
+        Case "BUDGET_PT": Ix = 2
+        Case "BUDGET_EUR": Ix = 3
+        Case "REST_PT": Ix = 4
+        Case "BURN_INDEX": Ix = 5
+        Case "FORECAST": Ix = 6
+        Case "REICHWEITE": Ix = 7
+        Case "UNTERAUSSCHOEPFUNG": Ix = 8
+        Case "NACH_ENDE": Ix = 9
+        Case "DATENQUALITAET": Ix = 10
+        Case "EINSATZDAUER": Ix = 11
+        Case "KONDITION": Ix = 12
+    End Select
+End Function
+
 Public Function AmpelWert(ByVal ampel As String) As Long
     Select Case ampel
         Case ROT: AmpelWert = 3
@@ -182,7 +206,8 @@ End Function
 
 Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Object, ByVal sw As Object, _
                          ByVal D As Date, ByVal det As Object)
-    Dim art As String, status As String, vid As String, m As Object, anw As Object, ind As Variant, s As Variant
+    Dim art As String, status As String, vid As String, mv(0 To 12) As Variant, anw(0 To 12) As Boolean, ind As Variant
+    Dim s As Variant, inds As Variant, ii As Long, txt As String, gb As Variant, rb As Variant
     Dim e As String, items As Collection, row As Object, g As Variant, expo As Double, hasTime As Boolean
     Dim dStart As Date, dEnde As Date, q1 As Variant, q2 As Variant, pe As Long, pd As Long, rec As Object, std As Double
     Dim satz As Variant, startK As Variant, cur As Object, seen As Object, nachf As String, dq As Long, dqText As String
@@ -192,14 +217,14 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
     art = CStr(v(COL_VERTRAGSART))
     status = UCase$(CStr(v(COL_STATUS)))
     vid = CStr(v(COL_VERTRAG_ID))
-    Set anw = NewDict()
+    inds = Indikatoren()
     If status = "AKTIV" Then
-        For Each ind In Indikatoren()
-            anw(CStr(ind)) = True
-        Next ind
+        For ii = 0 To UBound(inds)
+            anw(ii) = True
+        Next ii
     ElseIf status = "ENTWURF" Then
-        anw("LAUFZEIT") = True
-        anw("ENTSCHEIDUNG") = True
+        anw(Ix("LAUFZEIT")) = True
+        anw(Ix("ENTSCHEIDUNG")) = True
     End If
     hasTime = (VarType(v(COL_START)) = vbDate And VarType(v(COL_ENDE)) = vbDate)
     If hasTime Then
@@ -207,37 +232,36 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
         dEnde = v(COL_ENDE)
     End If
 
-    ' Messwerte
-    Set m = NewDict()
-    m("LAUFZEIT") = k(COL_REST_KT)
-    m("ENTSCHEIDUNG") = Empty
+    ' Messwerte (Array statt Dictionary: CreateObject ist in VBA teuer, siehe Performance-Test)
+    mv(Ix("LAUFZEIT")) = k(COL_REST_KT)
+    mv(Ix("ENTSCHEIDUNG")) = Empty
     If VarType(k(COL_ENTSCHEIDUNG_BIS)) = vbDate And UCase$(CStr(v(COL_VERL_BEDARF))) <> "NEIN" Then
-        m("ENTSCHEIDUNG") = CLng(k(COL_ENTSCHEIDUNG_BIS) - D)
+        mv(Ix("ENTSCHEIDUNG")) = CLng(k(COL_ENTSCHEIDUNG_BIS) - D)
     End If
-    m("BUDGET_PT") = k(COL_VERBRAUCH_PT_PCT)
-    m("BUDGET_EUR") = k(COL_VERBRAUCH_EUR_PCT)
-    m("REST_PT") = k(COL_REST_PT)
-    m("BURN_INDEX") = k(COL_BURN_INDEX)
+    mv(Ix("BUDGET_PT")) = k(COL_VERBRAUCH_PT_PCT)
+    mv(Ix("BUDGET_EUR")) = k(COL_VERBRAUCH_EUR_PCT)
+    mv(Ix("REST_PT")) = k(COL_REST_PT)
+    mv(Ix("BURN_INDEX")) = k(COL_BURN_INDEX)
     q1 = Quote(k(COL_FC_PT_ENDE), v(COL_BUDGET_PT))
     q2 = Quote(k(COL_FC_EUR_ENDE), v(COL_BUDGET_EUR))
     If IsEmpty(q1) Then
-        m("FORECAST") = q2
+        mv(Ix("FORECAST")) = q2
     ElseIf IsEmpty(q2) Then
-        m("FORECAST") = q1
+        mv(Ix("FORECAST")) = q1
     ElseIf q1 > q2 Then
-        m("FORECAST") = q1
+        mv(Ix("FORECAST")) = q1
     Else
-        m("FORECAST") = q2
+        mv(Ix("FORECAST")) = q2
     End If
-    m("REICHWEITE") = Empty
+    mv(Ix("REICHWEITE")) = Empty
     If VarType(k(COL_REICHWEITE_DATUM)) = vbDate And hasTime Then
-        If k(COL_REICHWEITE_DATUM) < dEnde Then m("REICHWEITE") = CLng(k(COL_REICHWEITE_DATUM) - D)
+        If k(COL_REICHWEITE_DATUM) < dEnde Then mv(Ix("REICHWEITE")) = CLng(k(COL_REICHWEITE_DATUM) - D)
     End If
-    m("UNTERAUSSCHOEPFUNG") = Empty
+    mv(Ix("UNTERAUSSCHOEPFUNG")) = Empty
     If Not IsEmpty(k(COL_ZEIT_PCT)) Then
-        If k(COL_ZEIT_PCT) >= Unterausschoepfung(inp) Then m("UNTERAUSSCHOEPFUNG") = q1
+        If k(COL_ZEIT_PCT) >= Unterausschoepfung(inp) Then mv(Ix("UNTERAUSSCHOEPFUNG")) = q1
     End If
-    m("NACH_ENDE") = Empty
+    mv(Ix("NACH_ENDE")) = Empty
     If hasTime Then
         pe = modCalc.Periode(dEnde)
         pd = modCalc.Periode(D)
@@ -247,22 +271,22 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
                 If x > pe And x <= pd Then std = std + inp("MON_V")(vid)(x)(3)
             Next x
         End If
-        m("NACH_ENDE") = std
+        mv(Ix("NACH_ENDE")) = std
     End If
-    m("KONDITION") = Empty
+    mv(Ix("KONDITION")) = Empty
     If hasTime Then
         satz = modCalc.SatzAm(vid, dStart, inp)
         If Not IsEmpty(satz) And modMaint.IsNumberValue(v(COL_BUDGET_PT)) And modMaint.IsNumberValue(v(COL_BUDGET_EUR)) Then
-            If v(COL_BUDGET_EUR) <> 0 Then m("KONDITION") = Abs(v(COL_BUDGET_PT) * satz - v(COL_BUDGET_EUR)) / v(COL_BUDGET_EUR)
+            If v(COL_BUDGET_EUR) <> 0 Then mv(Ix("KONDITION")) = Abs(v(COL_BUDGET_PT) * satz - v(COL_BUDGET_EUR)) / v(COL_BUDGET_EUR)
         End If
     End If
     ' Einsatzdauer ueber die Vorgaengerkette
-    m("EINSATZDAUER") = Empty
+    mv(Ix("EINSATZDAUER")) = Empty
     If hasTime Then
         startK = dStart
         Set cur = v
-        Set seen = NewDict()
         nachf = CStr(cur(COL_VORGAENGER_ID))
+        If Len(nachf) > 0 Then Set seen = NewDict()
         Do While Len(nachf) > 0
             If seen.Exists(nachf) Or Not inp("ALLV").Exists(nachf) Then Exit Do
             seen(nachf) = True
@@ -272,8 +296,8 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
             End If
             nachf = CStr(cur(COL_VORGAENGER_ID))
         Loop
-        If dEnde < D Then m("EINSATZDAUER") = (CDbl(dEnde - startK) + 1) / 30.4375 Else m("EINSATZDAUER") = (CDbl(D - startK) + 1) / 30.4375
-        If m("EINSATZDAUER") < 0 Then m("EINSATZDAUER") = 0#   ' Vertrag beginnt erst nach dem Datenstand
+        If dEnde < D Then mv(Ix("EINSATZDAUER")) = (CDbl(dEnde - startK) + 1) / 30.4375 Else mv(Ix("EINSATZDAUER")) = (CDbl(D - startK) + 1) / 30.4375
+        If mv(Ix("EINSATZDAUER")) < 0 Then mv(Ix("EINSATZDAUER")) = 0#   ' Vertrag beginnt erst nach dem Datenstand
     End If
 
     ' Datenqualitaet: Anzahl erfuellter Bedingungen
@@ -318,7 +342,7 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
         s = Schwelle(sw, "DATENQUALITAET", art)
         If Not IsEmpty(s) Then
             If Not IsEmpty(s(1)) Then
-                Set mas = NewDict()
+                Set mas = NewDict()   ' nur hier noetig
                 For Each z In zus
                     mas(CStr(z(COL_MA_ID))) = True
                 Next z
@@ -339,13 +363,14 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
             End If
         End If
     End If
-    m("DATENQUALITAET") = dq
+    mv(Ix("DATENQUALITAET")) = dq
 
     ' Bewertung je Indikator
     Set items = New Collection
-    For Each ind In Indikatoren()
+    For ii = 0 To UBound(inds)
+        ind = inds(ii)
         s = Schwelle(sw, CStr(ind), art)
-        If Not anw.Exists(CStr(ind)) Then
+        If Not anw(ii) Then
             e = NA
         ElseIf ind = "DATENQUALITAET" Then
             e = NA
@@ -355,30 +380,25 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
                 End If
             End If
         Else
-            e = Bewerte(m(CStr(ind)), s)
+            e = Bewerte(mv(ii), s)
             If ind = "FORECAST" And e <> NA Then
                 If UeberMax(k(COL_FC_PT_ENDE), v(COL_MAX_PT)) Or UeberMax(k(COL_FC_EUR_ENDE), v(COL_MAX_EUR)) Then e = ROT
             End If
         End If
-        mw = m(CStr(ind))
+        mw = mv(ii)
         ' Texte nur, wo sie gebraucht werden (gelb/rot/grau) - spart viele Formatierungen
-        If e = ROT Or e = GELB Or e = GRAU Then
-            items.Add Array(CStr(ind), e, IndikatorText(CStr(ind), mw, k, dqText))
-        Else
-            items.Add Array(CStr(ind), e, "")
-        End If
-        Set row = NewDict()
-        row(COL_VERTRAG_ID) = vid
-        row(COL_INDIKATOR) = CStr(ind)
-        row(COL_MESSWERT) = mw
+        txt = ""
+        If e = ROT Or e = GELB Or e = GRAU Then txt = IndikatorText(CStr(ind), mw, k, dqText)
+        items.Add Array(CStr(ind), e, txt)
+        gb = Empty
+        rb = Empty
         If Not IsEmpty(s) Then
-            row(COL_GELB_AB) = s(1)
-            row(COL_ROT_AB) = s(2)
+            gb = s(1)
+            rb = s(2)
         End If
-        row(COL_ERGEBNIS) = e
-        If e = ROT Or e = GELB Or e = GRAU Then row(COL_TEXT) = items(items.Count)(2)
-        det.Add vid & "|" & CStr(ind), row
-    Next ind
+        ' Detailzeile als Array in der Reihenfolge von DetailFelder()
+        det.Add vid & "|" & CStr(ind), Array(vid, CStr(ind), mw, gb, rb, e, txt)
+    Next ii
 
     g = Gesamt(items, IndikatorText("DATENQUALITAET", dq, k, dqText))
     k(COL_AMPEL) = g(0)
@@ -387,7 +407,7 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
     k("_GRUENDE") = g(1)
     expo = 0
     If modMaint.IsNumberValue(k(COL_MEHRKOSTEN_EUR)) Then expo = k(COL_MEHRKOSTEN_EUR)
-    If det(vid & "|ENTSCHEIDUNG")(COL_ERGEBNIS) = ROT And UCase$(CStr(v(COL_VERL_BEDARF))) = "JA" Then
+    If det(vid & "|ENTSCHEIDUNG")(5) = ROT And UCase$(CStr(v(COL_VERL_BEDARF))) = "JA" Then
         If modMaint.IsNumberValue(k(COL_AVG_EUR_MONAT)) Then expo = expo + k(COL_AVG_EUR_MONAT)
     End If
     k(COL_EXPOSURE_EUR) = expo
