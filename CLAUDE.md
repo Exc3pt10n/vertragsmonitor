@@ -27,6 +27,10 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
   Tabellen auf geschützten Blättern lassen sich auch mit `UserInterfaceOnly` nicht erweitern – schreibende
   Funktionen heben den Blattschutz kurz auf (siehe `modData`); Formulare enthalten keine
   Fachlogik und greifen nie direkt auf Blätter zu.
+- **Keine Array-Elemente direkt an `ParamArray`-Parameter übergeben** (z. B. `T("X", e(0))`): 64-Bit-VBA übergibt
+  dann eine Speicheradresse statt des Werts (Windows-Test 01.12.2026). Wert vorher in eine Variable legen oder
+  umwandeln (`CStr(e(0))`). Neue Prozeduren möglichst mit `Optional ByVal`-Parametern statt `ParamArray`.
+  `lint_vba.py` meldet solche Aufrufe.
 - Late Binding für `Scripting.Dictionary`, `ADODB.Stream`, `VBIDE` usw.; keine zusätzlichen Verweise.
 - Jede öffentliche Einstiegsprozedur hat `On Error GoTo EH` und stellt im Fehlerpfad über
   `modApp.EndBulk` ScreenUpdating/Calculation/Events/AutoSave wieder her.

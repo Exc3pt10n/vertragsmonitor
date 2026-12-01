@@ -209,15 +209,24 @@ End Sub
 ' Index
 '------------------------------------------------------------------------------
 
-' Baut einen Index ueber eine oder mehrere Spalten. Bei doppelten Schluesseln
+' Baut einen Index ueber bis zu vier Spalten. Bei doppelten Schluesseln
 ' liefert FindRow die erste Zeile; DuplicateCount zaehlt die ueberzaehligen Zeilen.
-Public Sub BuildIndex(ParamArray colNames() As Variant)
-    Dim i As Long, n As Long
+' Bewusst ohne ParamArray: 64-Bit-VBA uebergibt Array-Elemente (z. B. e(0)) an einen
+' ParamArray als Speicheradresse statt als Wert (Windows-Test 01.12.2026).
+Public Sub BuildIndex(ByVal col1 As String, Optional ByVal col2 As String = "", _
+                      Optional ByVal col3 As String = "", Optional ByVal col4 As String = "")
+    Dim i As Long, n As Long, names(1 To 4) As String
     EnsureLoaded
-    n = UBound(colNames) - LBound(colNames) + 1
+    names(1) = col1
+    names(2) = col2
+    names(3) = col3
+    names(4) = col4
+    For i = 1 To 4
+        If Len(names(i)) > 0 Then n = i Else Exit For
+    Next i
     ReDim mIndexCols(1 To n)
     For i = 1 To n
-        mIndexCols(i) = ColIndex(CStr(colNames(LBound(colNames) + i - 1)))
+        mIndexCols(i) = ColIndex(names(i))
     Next i
     Set mIndex = CreateObject("Scripting.Dictionary")
     mIndex.CompareMode = vbTextCompare
@@ -239,14 +248,19 @@ Public Property Get DuplicateCount() As Long
 End Property
 
 ' Zeile zum Schluessel (Werte in Reihenfolge der Indexspalten); 0 = nicht gefunden.
-Public Function FindRow(ParamArray keyValues() As Variant) As Long
-    ' Elemente einzeln kopieren: Wird ein Array-Element (z. B. e(0)) uebergeben, kommt es
-    ' im ParamArray als Verweis an und wuerde sonst nicht als Datum erkannt (Windows-Test 01.12.2026).
-    Dim a() As Variant, i As Long
-    ReDim a(LBound(keyValues) To UBound(keyValues))
-    For i = LBound(keyValues) To UBound(keyValues)
-        a(i) = keyValues(i)
-    Next i
+' ByVal-Parameter statt ParamArray: VBA kopiert die Werte beim Aufruf (siehe BuildIndex).
+Public Function FindRow(ByVal key1 As Variant, Optional ByVal key2 As Variant, _
+                        Optional ByVal key3 As Variant, Optional ByVal key4 As Variant) As Long
+    Dim a() As Variant, n As Long
+    n = 1
+    If Not IsMissing(key2) Then n = 2
+    If Not IsMissing(key3) Then n = 3
+    If Not IsMissing(key4) Then n = 4
+    ReDim a(0 To n - 1)
+    a(0) = key1
+    If n >= 2 Then a(1) = key2
+    If n >= 3 Then a(2) = key3
+    If n >= 4 Then a(3) = key4
     FindRow = FindRowArr(a)
 End Function
 
@@ -450,21 +464,6 @@ End Sub
 
 ' Einheitliche Schluesseldarstellung: Datum ISO, Zahlen ohne Gebietsschema,
 ' Text getrimmt (Vergleich ohne Gross-/Kleinschreibung ueber CompareMode).
-' Diagnose (Tests): beschreibt, wie die uebergebenen Werte im Schluessel ankommen.
-Public Function DebugKey(ParamArray keyValues() As Variant) As String
-    Dim i As Long, v As Variant, s As String
-    For i = LBound(keyValues) To UBound(keyValues)
-        v = keyValues(i)
-        s = s & "[" & i & ": VarType=" & VarType(keyValues(i)) & "/" & VarType(v) & " TypeName=" & TypeName(v) & _
-            " IsArray=" & IsArray(v) & " -> '" & KeyPart(v) & "'] "
-    Next i
-    DebugKey = s
-End Function
-
-Public Function DebugRowKey(ByVal row As Long) As String
-    DebugRowKey = Replace(RowKey(row), KEY_SEP, "|")
-End Function
-
 Private Function KeyPart(ByVal v As Variant) As String
     If IsError(v) Or IsEmpty(v) Or IsNull(v) Then
         KeyPart = ""

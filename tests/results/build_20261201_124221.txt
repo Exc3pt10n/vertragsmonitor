@@ -1,0 +1,95 @@
+INFO  Build gestartet 2026-12-01 12:42:20
+INFO  Repository-Ordner: vertragsmonitor-claude-gifted-davinci-wbsh4n
+INFO  Excel 16.0 (Build 20625)
+INFO  --- 1 VBA-Code importieren
+INFO  aktualisiert: modApp
+INFO  aktualisiert: modCalendar
+INFO  aktualisiert: modConfig
+INFO  aktualisiert: modData
+INFO  aktualisiert: modErr
+INFO  aktualisiert: modFile
+INFO  aktualisiert: modIds
+INFO  aktualisiert: modListen
+INFO  aktualisiert: modLog
+INFO  aktualisiert: modMaint
+INFO  aktualisiert: modMitarbeiter
+INFO  aktualisiert: modNavigation
+INFO  aktualisiert: modParse
+INFO  aktualisiert: modProjekt
+INFO  aktualisiert: modSchema
+INFO  aktualisiert: modSecurity
+INFO  aktualisiert: modSuche
+INFO  aktualisiert: modText
+INFO  aktualisiert: modUI
+INFO  aktualisiert: clsTable
+INFO  aktualisiert: modTestRunner
+INFO  aktualisiert: modTest_Calendar
+INFO  aktualisiert: modTest_File
+INFO  aktualisiert: modTest_Forms
+INFO  aktualisiert: modTest_Ids
+INFO  aktualisiert: modTest_Maint
+INFO  aktualisiert: modTest_Mitarbeiter
+INFO  aktualisiert: modTest_Parse
+INFO  aktualisiert: modTest_Table
+INFO  Arbeitsmappen-Code eingefuegt in DieseArbeitsmappe
+INFO  --- 1b Formulare erzeugen
+INFO  Formular erzeugt: frmAuswahl (6 Steuerelemente)
+INFO  Formular erzeugt: frmMitarbeiter (31 Steuerelemente)
+INFO  Formular erzeugt: frmProjekt (23 Steuerelemente)
+INFO  Formular erzeugt: frmSuche (11 Steuerelemente)
+INFO  --- 2 Schema lesen
+INFO  36 Blaetter, 33 Tabellen, 368 Spalten im Schema
+INFO  --- 3 Blaetter anlegen
+INFO  --- 4 Tabellen anlegen/ergaenzen
+INFO  Tabelle vorhanden: tbl_Mitarbeiter (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Lieferant (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Projekt (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Kontierung (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Vertrag (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Vertragsgruppe (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Kondition (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Vertragsaenderung (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Zuordnung (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_CATS (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_CATS_Override (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_CATS_Monat (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Massnahme (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_ForecastOverride (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Kennzahl (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Ampel_Detail (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Forecast_Monat (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Snapshot (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_MA_Kennzahl (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Projekt_Kennzahl (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Config (27 Zeilen)
+INFO  Tabelle vorhanden: tbl_Schwellwert (15 Zeilen)
+INFO  Tabelle vorhanden: tbl_Feiertag (117 Zeilen)
+INFO  Tabelle vorhanden: tbl_Saison (12 Zeilen)
+INFO  Tabelle vorhanden: tbl_ImportMapping (48 Zeilen)
+INFO  Tabelle vorhanden: tbl_Import (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_ImportFehler (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Aenderung (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Log (6 Zeilen)
+INFO  Tabelle vorhanden: tbl_Benutzer (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Nummernkreis (9 Zeilen)
+INFO  Tabelle vorhanden: tbl_Sperre (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Text (123 Zeilen)
+INFO  --- 5 Vorbelegungen laden
+INFO  Vorbelegung tbl_Config: 0 neu, 27 bereits vorhanden
+INFO  Vorbelegung tbl_Schwellwert: 0 neu, 15 bereits vorhanden
+INFO  Vorbelegung tbl_ImportMapping: 0 neu, 48 bereits vorhanden
+INFO  Vorbelegung tbl_Nummernkreis: 0 neu, 9 bereits vorhanden
+INFO  Vorbelegung tbl_Saison: 0 neu, 12 bereits vorhanden
+INFO  Vorbelegung tbl_Text: 0 neu, 123 bereits vorhanden
+INFO  --- 6 Schemaversion setzen und aufraeumen
+INFO  SCHEMA_VERSION = 2
+INFO  --- 7 Anwendung initialisieren und Selbsttest
+INFO  Selbsttest: INFO: Feiertag-Datum vor dem Abgleich gelesen als Date / Format dd.mm.yyyy
+INFO  Selbsttest: OK: Feiertage ergaenzt: 0, Dubletten entfernt: 0
+INFO  Selbsttest: OK: 33 von 33 Tabellen vorhanden
+INFO  Selbsttest: OK: Konfiguration lesbar (STD_JE_PT_DEFAULT = 8)
+INFO  Selbsttest: OK: Texte lesbar
+INFO  Selbsttest: OK: Kalender 2026: 252 Arbeitstage
+INFO  Selbsttest: OK: Protokoll beschreibbar
+INFO  Dauer: 3,4 s
+INFO  ERGEBNIS: OK (0 Fehler, 0 Warnungen)

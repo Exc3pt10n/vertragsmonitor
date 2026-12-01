@@ -110,7 +110,7 @@ Public Function SaveRecord(ByVal tb As clsTable, ByVal tableName As String, ByVa
     ReDim keyVals(0 To UBound(keyCols) - LBound(keyCols))
     For i = LBound(keyCols) To UBound(keyCols)
         If Not rec.Exists(keyCols(i)) Then
-            modErr.RaiseErr ERR_VALIDATION, "modMaint.SaveRecord", modText.T("VAL_PFLICHT", keyCols(i))
+            modErr.RaiseErr ERR_VALIDATION, "modMaint.SaveRecord", modText.T("VAL_PFLICHT", CStr(keyCols(i)))
         End If
         keyVals(i - LBound(keyCols)) = rec(keyCols(i))
         keyText = keyText & IIf(Len(keyText) > 0, " / ", "") & ValueText(rec(keyCols(i)))

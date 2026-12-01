@@ -86,7 +86,7 @@ Private Sub SearchProjekte(ByVal text As String, ByVal inclInactive As Boolean, 
         id = CStr(tb.Value(r, COL_PROJEKT_ID))
         If inclInactive Or (Not (VarType(tb.Value(r, COL_AKTIV)) = vbBoolean And tb.Value(r, COL_AKTIV) = False) _
                             And CStr(tb.Value(r, COL_STATUS)) <> "ABGESCHLOSSEN") Then
-            If Matches(text, id, tb.Value(r, COL_PROJEKTNAME), tb.Value(r, COL_VERANTWORTLICHER), kont(id)) Then
+            If Matches(text, id, tb.Value(r, COL_PROJEKTNAME), tb.Value(r, COL_VERANTWORTLICHER), CStr(kont(id))) Then
                 info = CStr(tb.Value(r, COL_STATUS))
                 If Len(kont(id)) > 0 Then info = info & " / " & kont(id)
                 hits.Add Array(TYP_PROJEKT, modText.T("SUCHE_TYP_PROJEKT"), id, CStr(tb.Value(r, COL_PROJEKTNAME)), info)

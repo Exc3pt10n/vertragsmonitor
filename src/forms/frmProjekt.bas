@@ -177,7 +177,7 @@ Private Sub cmdSave_Click()
         modUI.ShowErrors errs
         Exit Sub
     End If
-    MsgBox modText.T("MSG_GESPEICHERT", modText.T("LBL_PROJEKT"), rec(COL_PROJEKT_ID)), vbInformation, modText.T("APP_TITEL")
+    MsgBox modText.T("MSG_GESPEICHERT", modText.T("LBL_PROJEKT"), CStr(rec(COL_PROJEKT_ID))), vbInformation, modText.T("APP_TITEL")
     mDirty = False
     mSaved = True
     Me.Hide

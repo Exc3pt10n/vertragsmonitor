@@ -122,11 +122,57 @@ def lint(path):
     return errs
 
 
+def split_args(s):
+    """Argumente auf oberster Klammerebene (s beginnt nach der oeffnenden Klammer bzw. dem Namen)."""
+    args, depth, cur, in_str = [], 0, "", False
+    for ch in s:
+        if ch == '"':
+            in_str = not in_str
+        if not in_str:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif ch == "," and depth == 0:
+                args.append(cur)
+                cur = ""
+                continue
+        cur += ch
+    args.append(cur)
+    return args
+
+
+def lint_paramarray(files):
+    """Array-Elemente (name(0), name(i)(1) ...) duerfen nicht direkt an ParamArray-Prozeduren gehen."""
+    errs, names = [], set()
+    texts = {f: open(f, "rb").read().decode("ascii", "replace").replace("\r\n", "\n") for f in files}
+    for f, t in texts.items():
+        for m in re.finditer(r"^\s*(?:Public|Private|Friend)?\s*(?:Sub|Function)\s+(\w+)\s*\(([^)]*ParamArray[^)]*)\)", t, re.M | re.I):
+            names.add(m.group(1).lower())
+    elem = re.compile(r"^\s*[a-z]\w*(\([^()]*\))+\s*$")
+    for f, t in texts.items():
+        rel = os.path.relpath(f, ROOT)
+        joined = re.sub(r" _\n\s*", " ", t)
+        for n, line in enumerate(joined.split("\n"), 1):
+            code = re.sub(r"'.*", "", line)
+            for m in re.finditer(r"\b(\w+)\s*(\(|\s)", code):
+                if m.group(1).lower() not in names or re.match(r"\s*(Sub|Function)\b", code[:m.start()].split()[-1] if code[:m.start()].split() else "", re.I):
+                    continue
+                rest = code[m.end():] if m.group(2) == "(" else code[m.end() - 1:]
+                for a in split_args(rest)[1:] if m.group(2) == "(" else split_args(rest):
+                    if elem.match(a) and not re.match(r"^\s*(CStr|CLng|CDbl|CDate|CBool|Trim|Format)", a, re.I):
+                        errs.append("%s:%d: Array-Element %s direkt an ParamArray-Prozedur %s - vorher in Variable/CStr" % (rel, n, a.strip(), m.group(1)))
+    return errs
+
+
 def main():
     files = sorted({p for pat in PATTERNS for p in glob.glob(os.path.join(ROOT, pat), recursive=True)})
     errs = []
     for f in files:
         errs.extend(lint(f))
+    errs.extend(lint_paramarray(files))
     if errs:
         print("\n".join("FEHLER " + e for e in errs))
         print("%d Fehler in %d Dateien" % (len(errs), len(files)))
