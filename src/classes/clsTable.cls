@@ -37,7 +37,8 @@ Private mCap As Long
 Private mCols As Long
 Private mColMap As Object       ' Spaltenname -> Index
 Private mColNames() As String
-Private mIndex As Object        ' Schluessel -> Zeile
+Private mIndex As Object        ' Schluessel -> Zeile (erste lebende Zeile mit diesem Schluessel)
+Private mKeyCount As Object     ' Schluessel -> Anzahl lebender Zeilen
 Private mIndexCols() As Long
 Private mLoaded As Boolean
 Private mDirty As Boolean
@@ -197,7 +198,10 @@ Public Sub Clear()
     mCap = 16
     ReDim mData(1 To mCap, 1 To mCols)
     ReDim mDeleted(1 To mCap)
-    If Not mIndex Is Nothing Then mIndex.RemoveAll
+    If Not mIndex Is Nothing Then
+        mIndex.RemoveAll
+        mKeyCount.RemoveAll
+    End If
     mDirty = True
 End Sub
 
@@ -206,7 +210,7 @@ End Sub
 '------------------------------------------------------------------------------
 
 ' Baut einen Index ueber eine oder mehrere Spalten. Bei doppelten Schluesseln
-' gewinnt die erste Zeile; DuplicateCount liefert die Anzahl der Dubletten.
+' liefert FindRow die erste Zeile; DuplicateCount zaehlt die ueberzaehligen Zeilen.
 Public Sub BuildIndex(ParamArray colNames() As Variant)
     Dim i As Long, n As Long
     EnsureLoaded
@@ -217,10 +221,22 @@ Public Sub BuildIndex(ParamArray colNames() As Variant)
     Next i
     Set mIndex = CreateObject("Scripting.Dictionary")
     mIndex.CompareMode = vbTextCompare
+    Set mKeyCount = CreateObject("Scripting.Dictionary")
+    mKeyCount.CompareMode = vbTextCompare
     For i = 1 To mRows
         If Not mDeleted(i) Then IndexAdd i
     Next i
 End Sub
+
+' Anzahl Zeilen, deren Schluessel bereits in einer frueheren Zeile vorkommt.
+Public Property Get DuplicateCount() As Long
+    Dim k As Variant, n As Long
+    If mKeyCount Is Nothing Then Exit Property
+    For Each k In mKeyCount.Keys
+        If mKeyCount(k) > 1 Then n = n + mKeyCount(k) - 1
+    Next k
+    DuplicateCount = n
+End Property
 
 ' Zeile zum Schluessel (Werte in Reihenfolge der Indexspalten); 0 = nicht gefunden.
 Public Function FindRow(ParamArray keyValues() As Variant) As Long
@@ -244,6 +260,7 @@ Public Sub Flush()
     Dim tbl As ListObject, ws As Worksheet, wasProt As Boolean
     Dim outArr() As Variant, live As Long, i As Long, j As Long, k As Long
     Dim curRows As Long, nr As Long, ds As String, newData() As Variant, newDel() As Boolean
+    Dim isText() As Boolean
 
     EnsureLoaded
     live = LiveCount
@@ -260,13 +277,27 @@ Public Sub Flush()
     End If
 
     If live > 0 Then
+        ' Spalten ohne Textformat: Excel wuerde Text wie "30", "01.12." oder "=x" beim
+        ' Schreiben umdeuten. Solche Texte werden mit Apostroph als Text geschrieben.
+        ReDim isText(1 To mCols)
+        For j = 1 To mCols
+            isText(j) = (tbl.HeaderRowRange.Cells(1, j).Offset(1, 0).NumberFormat = "@")
+        Next j
         ReDim outArr(1 To live, 1 To mCols)
         k = 0
         For i = 1 To mRows
             If Not mDeleted(i) Then
                 k = k + 1
                 For j = 1 To mCols
-                    outArr(k, j) = mData(i, j)
+                    If Not isText(j) And VarType(mData(i, j)) = vbString Then
+                        If Len(mData(i, j)) > 0 Then
+                            outArr(k, j) = "'" & mData(i, j)
+                        Else
+                            outArr(k, j) = Empty
+                        End If
+                    Else
+                        outArr(k, j) = mData(i, j)
+                    End If
                 Next j
             End If
         Next i
@@ -360,22 +391,44 @@ End Function
 Private Sub IndexAdd(ByVal row As Long)
     Dim k As String
     If mIndex Is Nothing Then Exit Sub
+    If mDeleted(row) Then Exit Sub
     k = RowKey(row)
-    If Not mIndex.Exists(k) Then mIndex.Add k, row
+    mKeyCount(k) = mKeyCount(k) + 1
+    If Not mIndex.Exists(k) Then
+        mIndex.Add k, row
+    ElseIf row < mIndex(k) Then
+        mIndex(k) = row
+    End If
 End Sub
 
 Private Sub IndexRemove(ByVal row As Long)
-    Dim k As String
+    Dim k As String, i As Long
     If mIndex Is Nothing Then Exit Sub
+    If mDeleted(row) Then Exit Sub
     k = RowKey(row)
-    If mIndex.Exists(k) Then
-        If mIndex(k) = row Then mIndex.Remove k
+    If Not mKeyCount.Exists(k) Then Exit Sub
+    mKeyCount(k) = mKeyCount(k) - 1
+    If mKeyCount(k) <= 0 Then
+        mKeyCount.Remove k
+        If mIndex.Exists(k) Then mIndex.Remove k
+    ElseIf mIndex(k) = row Then
+        ' naechste lebende Zeile mit demselben Schluessel suchen (nur bei Dubletten)
+        mIndex.Remove k
+        For i = 1 To mRows
+            If i <> row And Not mDeleted(i) Then
+                If RowKey(i) = k Then
+                    mIndex.Add k, i
+                    Exit For
+                End If
+            End If
+        Next i
     End If
 End Sub
 
 Private Sub RebuildIndex()
     Dim i As Long
     mIndex.RemoveAll
+    mKeyCount.RemoveAll
     For i = 1 To mRows
         If Not mDeleted(i) Then IndexAdd i
     Next i

@@ -100,6 +100,43 @@ Public Sub RunTests()
     AssertEqual 4001, tb.FindRow("M4000"), "Index bei Massendaten"
     Note "5.000 Zeilen schreiben und lesen: " & Format$(Timer - t0, "0.00") & " s"
 
+    CaseName "Text in Spalte ohne Textformat"
+    tb.Clear
+    r = tb.AddRow
+    tb.SetValue r, "ID", "T1"
+    tb.SetValue r, "WERT", "30"
+    r = tb.AddRow
+    tb.SetValue r, "ID", "T2"
+    tb.SetValue r, "WERT", "01.12.2026"
+    r = tb.AddRow
+    tb.SetValue r, "ID", "T3"
+    tb.SetValue r, "WERT", 42
+    tb.Flush
+    tb.Load
+    AssertEqual "30", tb.Value(1, "WERT"), "Ziffern-Text bleibt Text"
+    AssertEqual "01.12.2026", tb.Value(2, "WERT"), "Datums-Text bleibt Text"
+    AssertEqual 42, tb.Value(3, "WERT"), "Zahl bleibt Zahl"
+    tb.Flush
+    tb.Load
+    AssertEqual "30", tb.Value(1, "WERT"), "auch nach erneutem Flush"
+
+    CaseName "Dubletten im Index"
+    tb.Clear
+    AddTestRow tb, "X", DateSerial(2026, 1, 1), 1, "a"
+    AddTestRow tb, "Y", DateSerial(2026, 1, 1), 2, "b"
+    AddTestRow tb, "X", DateSerial(2026, 1, 1), 3, "c"
+    tb.BuildIndex "ID"
+    AssertEqual 1, tb.DuplicateCount, "eine Dublette"
+    AssertEqual 1, tb.FindRow("X"), "erste Zeile gewinnt"
+    tb.DeleteRow 1
+    AssertEqual 3, tb.FindRow("X"), "nach Loeschen die naechste Zeile"
+    AssertEqual 0, tb.DuplicateCount, "keine Dublette mehr"
+    tb.SetValue 3, "ID", "Z"
+    AssertEqual 0, tb.FindRow("X"), "Schluessel ganz weg"
+    tb.SetValue 1, "ID", "W"
+    AssertEqual 0, tb.FindRow("W"), "geloeschte Zeile kommt nicht in den Index"
+    tb.Flush
+
     CaseName "Fehlerfaelle"
     On Error Resume Next
     tb.ColIndex "GIBTSNICHT"

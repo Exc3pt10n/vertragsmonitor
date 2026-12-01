@@ -126,7 +126,8 @@ def build():
     files["kalender_feiertage.csv"] = "\n".join(lines) + "\n"
 
     lines = ["LAND;VON;BIS;ARBEITSTAGE"]
-    years = range(2023, 2032)
+    # Feiertage fuer alle Jahre, die ein Zeitraum beruehren kann (2024 + 2500 + 900 Tage < 2035)
+    years = range(2023, 2036)
     for land in ("NW", "BY"):
         fmap = day_factor_map(land, years)
         for y in range(2024, 2031):
