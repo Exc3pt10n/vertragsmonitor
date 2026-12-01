@@ -250,10 +250,11 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 - **6b ✅ abgenommen** (Handtest 01.12.2026, 7.374 Tests grün): Forecast nach Kap. 13 (Blending, effektives Ende, Monatsforecast mit Tagessatz, Korridor,
   Reichweite, Abweichungen), Overrides mit `frmForecastOverride` und Vorschau, Snapshots und Budgettrend,
   Forecast je Mitarbeiter und Projekt, `Test_Performance`. Schema 5 (`ENDE_EFF`, `FC_DELTA_*`). Regeln in Kap. 15.8.
-  **Performance (Windows, 01.12.2026, im Speicher):** Regelkaskade 150.000 Buchungen 9,1 s, Monatsverdichtung
-  5,1 s, Kennzahlen und Forecast 1.500 Verträge 14,0 s – zusammen 28,2 s, knapp unter der Grenze von 30 s;
-  das Schreiben der Tabellen kommt hinzu (Richtwert 150.000 Zeilen ≈ 3 s). *Maßnahme Phase 9:* Spaltenindizes
-  in den Schleifen zwischenspeichern, Dictionary-Erzeugung je Vertrag reduzieren, Zeitmessung je Schritt.
+  **Performance (Windows, 01.12.2026, im Speicher, 1.500 Verträge / 150.000 Buchungen):** zuerst 28,2 s, mit
+  Ampeln 35,1 s. Ursache laut Zeitmessung je Durchgang: `CreateObject("Scripting.Dictionary")` je Monats- und
+  Ampel-Detailzeile (~0,3 ms je Objekt). Nach Umstellung dieser Zeilen auf Arrays: Regelkaskade 9,0 s,
+  Verdichtung 4,1 s, Kennzahlen/Forecast 7,7 s, Ampeln 1,7 s – **zusammen 22,5 s** (Grenze 30 s).
+  *Regel für weitere Entwicklung:* in Schleifen über Verträge/Buchungen keine Dictionaries je Element erzeugen.
 - **Claude Code:** `clsCalcService` (Orchestrierung 7.3), Kennzahlen 15.1, `IForecastMethod` +
   Implementierungen, Korridor, Reichweite, Trend, Overrides (`frmForecastOverride`), Snapshots,
   `tbl_Forecast_Monat`; Referenzimplementierung vollständig, Golden Files für ≥ 15 Szenarien
@@ -262,7 +263,7 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   Massendaten.
 
 #### Phase 7 – Ampel & Listen (3–4 PT) – in Arbeit
-- **7a ✅ umgesetzt:** `modAmpel` – 13 Vertragsindikatoren, Gesamtampel, Begründung, Exposure, Risiko-Score,
+- **7a ✅ abgenommen** (Handtest und Performance 01.12.2026): `modAmpel` – 13 Vertragsindikatoren, Gesamtampel, Begründung, Exposure, Risiko-Score,
   `tbl_Ampel_Detail`, Mitarbeiter- (inkl. Überbuchung, Datenschutzschalter) und Projektampel (inkl. Projektbudget);
   `tools/reference_ampel.py`. Präzisierungen in Kap. 14.5a. *Abweichung:* Modul statt `IRiskIndicator`/`clsRiskService`.
 - **7b:** Listen `L_Vertraege` (mit Ampel), `L_Risiken`, `L_Auslauf`, `L_ImportHistorie`, `frmKonfiguration`,

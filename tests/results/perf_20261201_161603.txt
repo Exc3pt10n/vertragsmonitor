@@ -1,0 +1,18 @@
+Testlauf 2026-12-01 16:15:39, Version 0.10.0, Schema 5
+Excel 16.0 (Build 20625)
+INFO    modTest_Perf: Regelkaskade 150000 Buchungen: 9,0 s
+INFO    modTest_Perf: Monatsverdichtung (13500 Zeilen): 4,1 s
+INFO    modTest_Perf:   Eingaben vorbereiten (BuildInputs): 3,31 s
+INFO    modTest_Perf: Kennzahlen und Forecast 1500 Vertraege: 7,7 s
+INFO    modTest_Perf: Ampeln (19500 Detailzeilen): 1,7 s
+INFO    modTest_Perf:   davon Kennzahlen: 2,32 s
+INFO    modTest_Perf:   davon Forecast: 0,68 s
+INFO    modTest_Perf:   davon Budgettrend: 0,19 s
+INFO    modTest_Perf:   davon Mitarbeiter: 1,05 s
+INFO    modTest_Perf:   davon Projekte: 0,13 s
+INFO    modTest_Perf:   davon Ampel Vertraege: 1,02 s
+INFO    modTest_Perf:   davon Ampel Mitarbeiter: 0,48 s
+INFO    modTest_Perf:   davon Ampel Projekte: 0,15 s
+OK      modTest_Perf: 3 bestanden, 0 fehlgeschlagen
+Dauer: 24,5 s
+ERGEBNIS: OK (3 bestanden, 0 fehlgeschlagen)
