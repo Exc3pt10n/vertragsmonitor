@@ -240,8 +240,13 @@ End Property
 
 ' Zeile zum Schluessel (Werte in Reihenfolge der Indexspalten); 0 = nicht gefunden.
 Public Function FindRow(ParamArray keyValues() As Variant) As Long
-    Dim a As Variant
-    a = keyValues
+    ' Elemente einzeln kopieren: Wird ein Array-Element (z. B. e(0)) uebergeben, kommt es
+    ' im ParamArray als Verweis an und wuerde sonst nicht als Datum erkannt (Windows-Test 01.12.2026).
+    Dim a() As Variant, i As Long
+    ReDim a(LBound(keyValues) To UBound(keyValues))
+    For i = LBound(keyValues) To UBound(keyValues)
+        a(i) = keyValues(i)
+    Next i
     FindRow = FindRowArr(a)
 End Function
 
@@ -251,8 +256,10 @@ Public Function FindRowArr(ByVal keyValues As Variant) As Long
     If mIndex Is Nothing Then
         modErr.RaiseErr ERR_BASE + 20, "clsTable.FindRow", "Kein Index fuer " & mName & " (BuildIndex fehlt)"
     End If
+    Dim v As Variant
     For i = LBound(keyValues) To UBound(keyValues)
-        k = k & KEY_SEP & KeyPart(keyValues(i))
+        v = keyValues(i)
+        k = k & KEY_SEP & KeyPart(v)
     Next i
     If mIndex.Exists(k) Then FindRowArr = mIndex(k)
 End Function
@@ -446,8 +453,8 @@ End Sub
 Private Function KeyPart(ByVal v As Variant) As String
     If IsError(v) Or IsEmpty(v) Or IsNull(v) Then
         KeyPart = ""
-    ElseIf VarType(v) = vbDate Then
-        KeyPart = Format$(v, "yyyy-mm-dd")
+    ElseIf VarType(v) = vbDate Or (VarType(v) <> vbString And TypeName(v) = "Date") Then
+        KeyPart = Format$(CDate(v), "yyyy-mm-dd")
     ElseIf VarType(v) = vbBoolean Then
         KeyPart = IIf(v, "TRUE", "FALSE")
     ElseIf IsNumeric(v) And VarType(v) <> vbString Then

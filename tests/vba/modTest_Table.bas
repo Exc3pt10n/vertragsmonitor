@@ -47,6 +47,12 @@ Public Sub RunTests()
     tb.BuildIndex "ID", "DATUM"
     AssertEqual 1, tb.FindRow("A1", DateSerial(2026, 1, 1)), "zusammengesetzter Schluessel"
     AssertEqual 0, tb.FindRow("A1", DateSerial(2026, 1, 2)), "zusammengesetzt, falsches Datum"
+    Dim keys As Variant
+    keys = Array("A1", DateSerial(2026, 1, 1))
+    AssertEqual 1, tb.FindRow(keys(0), keys(1)), "Schluessel als Array-Elemente (Verweis im ParamArray)"
+    tb.BuildIndex "DATUM", "ID"
+    AssertEqual 1, tb.FindRow(keys(1), keys(0)), "Datum als erster Schluesselteil aus Array-Element"
+    tb.BuildIndex "ID", "DATUM"
 
     CaseName "loeschen"
     tb.BuildIndex "ID"
