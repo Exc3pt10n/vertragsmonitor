@@ -191,6 +191,17 @@ Dann verlassen die übrigen Daten SAP gar nicht erst; das erleichtert die Abstim
 | F4 | Bestellmenge je Person oder je Position? | ◐ vermutlich je Person – Schalter `FLM_MENGE_JE_PERSON`, Gegenprobe s. o. |
 | F5 | Transaktionsname der FLM-Auswertung? | ⏳ offen, nur zur Dokumentation |
 
+**Abgleich mit den echten Exporten (01.12.2026).** Die ersten Mappings beruhten auf gekürzten Spaltennamen aus einem
+Screenshot („Personalnr“, „GeschPartner“, „BME“, „GültBeginn“ …); der echte FLM-Export hat die langen Namen
+(„Personalnummer“, „Geschäftspartner“, „Bestellmengeneinheit“, „Beginn GültZeitraum“, „Ende GültigkZeitr.“,
+„Organisationseinheit“, „Per.Sperrkenn.“, „Per.Löschkenn.“, „Personalnummer HR“). Beide Schreibweisen stehen jetzt
+als Alternativen im Mapping. Die Kopfzeilen der echten Exporte liegen ohne Daten in
+`tests/data/kopf_flm_export.txt` bzw. `kopf_cats_export.txt`; `tools/check_export_headers.py` (Teil von `check_all`)
+prüft, dass alle Pflicht- und erwarteten Felder erkannt werden.
+
+Noch nicht ausgewertete FLM-Spalten mit fachlicher Bedeutung (zu klären): **Löschkz-Zuordnung** (gelöschte
+Personenzuordnung – derzeit wird sie wie eine gültige importiert), **Personalart**, **Endlieferung**.
+
 ### 11.5a Automatische Freigabe importierter Verträge (Phase 8c)
 
 Neue Verträge aus dem FLM-Import kommen als ENTWURF. Damit im Normalbetrieb nur noch importiert werden muss,
@@ -255,6 +266,11 @@ Im MVP wird **kein** SD-Import gebaut, solange K11 offen ist.
 | Status-/Prozessierungskennzeichen | `CATS_STATUS` | ✔ Werte mit Daten prüfen (Filter `CATS_STATUS_FILTER`) |
 | Kurztext | – | wird nicht übernommen |
 | Wochentaginformation, Erstellt am, **Erfassungsuhrzeit**, Letzte Änderung | – | **bewusst nicht übernehmen.** Erfassungszeitpunkte erlauben Rückschlüsse auf Arbeitsverhalten und sind für die Vertragsüberwachung nicht nötig. Am besten aus dem Layout entfernen |
+
+**Echter Export (01.12.2026):** Kopfzeile in Zeile 3, Spalten u. a. „Personalnummer“, „Nachname“, „Vorname“,
+„Einkaufsbeleg“, „Position“, „Arbeitstag“, „PSP-Element“, „Stunden“, „Statustext“, „Status“. Es gibt **keine
+Einheitenspalte** – die Menge wird als Stunden gelesen. `CATS_STATUS_FILTER` (Vorgabe `30`) muss zu den Werten der
+Spalte „Status“ passen; steht dort Text statt Code, den Filter anpassen oder leeren. Als Anzeigename dient „Nachname“.
 
 ### 12.2 Grundsatzentscheidung: Periodenersatz
 

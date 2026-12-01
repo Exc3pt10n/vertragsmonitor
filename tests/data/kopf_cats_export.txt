@@ -1,0 +1,20 @@
+# Spaltenueberschriften des echten Exports (nur Kopfzeile, keine Daten), Stand 01.12.2026, Kopfzeile in Excel-Zeile 3
+Exception
+ZCATS Mitarbeitergruppe
+Personalnummer
+Nachname
+Vorname
+Einkaufsbeleg
+Position
+Arbeitstag
+Senderkostenstelle
+Leistungsart
+PSP-Element
+PSP-Bezeichnung
+Techn. Projekttitel
+Kurztext
+Stunden
+Statustext
+Name des Genehmigers
+Wochentaginformation
+Status

@@ -1,0 +1,59 @@
+# Spaltenueberschriften des echten Exports (nur Kopfzeile, keine Daten), Stand 01.12.2026, Kopfzeile in Excel-Zeile 1
+Ändern
+Personalnummer
+Einkaufsbeleg
+Position
+Löschkz-Zuordnung
+Personalart
+Nachname
+Vorname
+Pate-Zuordnung
+Pate-Zuordnung-Klarnamen
+Angelegt am
+Angelegt von
+Geändert am
+Geändert von
+Material
+Kurztext
+Geschäftspartner
+Name des Geschäftspartners
+Bedarfsnummer
+Bestellnettopreis
+Währung
+Bestellmenge
+Bestellmengeneinheit
+Werk
+Beginn GültZeitraum
+Ende GültigkZeitr.
+Endlieferung
+Standort
+Liegenschaftsbezeichnung
+HNR
+Postleitzahl
+Ort
+Straße und Hausnummer
+Bezeichnung der Region
+
+Personalnummer alt
+Anredeschlüssel
+Titel
+Vorsatzwort
+Zusatzwort
+Telefon Dienstleister
+E-Mail-Adresse Dienstleister
+BS-Kennung
+Gültig ab
+Gültig bis
+Organisationseinheit
+Paten
+Pate-Person-Klarnamen
+PSP-Element
+Leistungsart
+Kostenstelle
+Angelegt am
+Angelegt von
+Per.Sperrkenn.
+Per.Sper.Datum
+Per.Löschkenn.
+Per.Lösch.Datum
+Personalnummer HR
