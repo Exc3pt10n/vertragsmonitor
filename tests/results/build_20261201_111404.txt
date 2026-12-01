@@ -1,0 +1,101 @@
+INFO  Build gestartet 2026-12-01 11:14:04
+INFO  Repository-Ordner: vertragsmonitor-claude-gifted-davinci-wbsh4n
+INFO  Excel 16.0 (Build 17932)
+INFO  --- 1 VBA-Code importieren
+INFO  Ordner nicht vorhanden (ok): src\classes
+INFO  importiert: modApp
+INFO  importiert: modConfig
+INFO  importiert: modData
+INFO  importiert: modErr
+INFO  importiert: modLog
+INFO  importiert: modSchema
+INFO  importiert: modText
+INFO  Arbeitsmappen-Code eingefuegt in DieseArbeitsmappe
+INFO  --- 2 Schema lesen
+INFO  34 Blaetter, 33 Tabellen, 368 Spalten im Schema
+INFO  --- 3 Blaetter anlegen
+INFO  Blatt angelegt: UI_Start
+INFO  Blatt angelegt: D_Mitarbeiter
+INFO  Blatt angelegt: D_Lieferant
+INFO  Blatt angelegt: D_Projekt
+INFO  Blatt angelegt: D_Kontierung
+INFO  Blatt angelegt: D_Vertrag
+INFO  Blatt angelegt: D_Vertragsgruppe
+INFO  Blatt angelegt: D_Kondition
+INFO  Blatt angelegt: D_VertragAend
+INFO  Blatt angelegt: D_Zuordnung
+INFO  Blatt angelegt: D_CATS
+INFO  Blatt angelegt: D_CATS_Override
+INFO  Blatt angelegt: D_CATS_Monat
+INFO  Blatt angelegt: D_Massnahme
+INFO  Blatt angelegt: D_FcOverride
+INFO  Blatt angelegt: R_Kennzahl
+INFO  Blatt angelegt: R_AmpelDetail
+INFO  Blatt angelegt: R_ForecastMonat
+INFO  Blatt angelegt: R_Snapshot
+INFO  Blatt angelegt: R_MaKennzahl
+INFO  Blatt angelegt: R_ProjektKennzahl
+INFO  Blatt angelegt: S_Config
+INFO  Blatt angelegt: S_Schwellwert
+INFO  Blatt angelegt: S_Feiertag
+INFO  Blatt angelegt: S_Saison
+INFO  Blatt angelegt: S_ImportMapping
+INFO  Blatt angelegt: S_Import
+INFO  Blatt angelegt: S_ImportFehler
+INFO  Blatt angelegt: S_Aenderung
+INFO  Blatt angelegt: S_Log
+INFO  Blatt angelegt: S_Benutzer
+INFO  Blatt angelegt: S_Nummernkreis
+INFO  Blatt angelegt: S_System
+INFO  Blatt angelegt: S_Text
+INFO  --- 4 Tabellen anlegen/ergaenzen
+INFO  Tabelle angelegt: tbl_Mitarbeiter (18 Spalten)
+INFO  Tabelle angelegt: tbl_Lieferant (7 Spalten)
+INFO  Tabelle angelegt: tbl_Projekt (10 Spalten)
+INFO  Tabelle angelegt: tbl_Kontierung (8 Spalten)
+INFO  Tabelle angelegt: tbl_Vertrag (35 Spalten)
+INFO  Tabelle angelegt: tbl_Vertragsgruppe (9 Spalten)
+INFO  Tabelle angelegt: tbl_Kondition (10 Spalten)
+INFO  Tabelle angelegt: tbl_Vertragsaenderung (12 Spalten)
+INFO  Tabelle angelegt: tbl_Zuordnung (12 Spalten)
+INFO  Tabelle angelegt: tbl_CATS (18 Spalten)
+INFO  Tabelle angelegt: tbl_CATS_Override (11 Spalten)
+INFO  Tabelle angelegt: tbl_CATS_Monat (8 Spalten)
+INFO  Tabelle angelegt: tbl_Massnahme (12 Spalten)
+INFO  Tabelle angelegt: tbl_ForecastOverride (10 Spalten)
+INFO  Tabelle angelegt: tbl_Kennzahl (52 Spalten)
+INFO  Tabelle angelegt: tbl_Ampel_Detail (7 Spalten)
+INFO  Tabelle angelegt: tbl_Forecast_Monat (9 Spalten)
+INFO  Tabelle angelegt: tbl_Snapshot (11 Spalten)
+INFO  Tabelle angelegt: tbl_MA_Kennzahl (14 Spalten)
+INFO  Tabelle angelegt: tbl_Projekt_Kennzahl (17 Spalten)
+INFO  Tabelle angelegt: tbl_Config (4 Spalten)
+INFO  Tabelle angelegt: tbl_Schwellwert (7 Spalten)
+INFO  Tabelle angelegt: tbl_Feiertag (4 Spalten)
+INFO  Tabelle angelegt: tbl_Saison (4 Spalten)
+INFO  Tabelle angelegt: tbl_ImportMapping (6 Spalten)
+INFO  Tabelle angelegt: tbl_Import (20 Spalten)
+INFO  Tabelle angelegt: tbl_ImportFehler (6 Spalten)
+INFO  Tabelle angelegt: tbl_Aenderung (8 Spalten)
+INFO  Tabelle angelegt: tbl_Log (7 Spalten)
+INFO  Tabelle angelegt: tbl_Benutzer (3 Spalten)
+INFO  Tabelle angelegt: tbl_Nummernkreis (4 Spalten)
+INFO  Tabelle angelegt: tbl_Sperre (3 Spalten)
+INFO  Tabelle angelegt: tbl_Text (2 Spalten)
+INFO  --- 5 Vorbelegungen laden
+INFO  Vorbelegung tbl_Config: 25 neu, 0 bereits vorhanden
+INFO  Vorbelegung tbl_Schwellwert: 15 neu, 0 bereits vorhanden
+INFO  Vorbelegung tbl_ImportMapping: 48 neu, 0 bereits vorhanden
+INFO  Vorbelegung tbl_Nummernkreis: 9 neu, 0 bereits vorhanden
+INFO  Vorbelegung tbl_Saison: 12 neu, 0 bereits vorhanden
+INFO  Vorbelegung tbl_Text: 13 neu, 0 bereits vorhanden
+INFO  --- 6 Schemaversion setzen und aufraeumen
+INFO  SCHEMA_VERSION = 1
+INFO  leeres Blatt entfernt: Tabelle1
+INFO  --- 7 Anwendung initialisieren und Selbsttest
+INFO  Selbsttest: OK: 33 von 33 Tabellen vorhanden
+INFO  Selbsttest: OK: Konfiguration lesbar (STD_JE_PT_DEFAULT = 8)
+INFO  Selbsttest: OK: Texte lesbar
+INFO  Selbsttest: OK: Protokoll beschreibbar
+INFO  Dauer: 10,5 s
+INFO  ERGEBNIS: OK (0 Fehler, 0 Warnungen)
