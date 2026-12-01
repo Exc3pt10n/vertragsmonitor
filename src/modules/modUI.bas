@@ -226,6 +226,7 @@ Public Sub EnsureNavButtons()
                 Select Case ws.Name
                     Case modDashboard.SHEET_DB_MANAGEMENT: NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_DashboardPdf", "J1"
                     Case modDashboard.SHEET_DB_PROJEKT: NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfProjekt", "J1"
+                    Case modDashboard.SHEET_DB_MITARBEITER: NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfMitarbeiter", "J1"
                     Case modDashboard.SHEET_DB_VERTRAG
                         NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfVertrag", "J1"
                         NavExtra ws, "Bearbeiten", "BTN_VERTRAG_OEFFNEN", "modUI.Btn_VertragAusDashboard", "H1"
@@ -289,6 +290,22 @@ Public Sub Btn_PdfVertrag()
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_PdfVertrag"
+End Sub
+
+Public Sub Btn_MaDashboard()
+    On Error GoTo EH
+    GotoSheet modDashboard.SHEET_DB_MITARBEITER
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_MaDashboard"
+End Sub
+
+Public Sub Btn_PdfMitarbeiter()
+    On Error GoTo EH
+    PdfExport modDashboard.SHEET_DB_MITARBEITER, modDashboard.Auswahl(modDashboard.NAME_A_SEL)
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_PdfMitarbeiter"
 End Sub
 
 Public Sub Btn_PdfProjekt()
@@ -616,6 +633,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnVertragDashboard", modText.T("BTN_VERTRAG_DASHBOARD"), "modUI.Btn_VertragDashboard", x2, _
               ws.Range("A39").Top
     AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x0, ws.Range("A42").Top
+    AddButton ws, "btnMaDashboard", modText.T("BTN_MA_DASHBOARD"), "modUI.Btn_MaDashboard", x1, ws.Range("A42").Top
 
     SectionLabel ws, "A45", modText.T("START_BEREICH_VERWALTUNG")
     AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A46").Top

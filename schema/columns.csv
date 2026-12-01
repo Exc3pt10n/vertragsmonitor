@@ -280,6 +280,11 @@ tbl_MA_Kennzahl;ANZ_KRITISCH;GANZZAHL;0;C;0;
 tbl_MA_Kennzahl;AMPEL;TEXT;0;C;0;
 tbl_MA_Kennzahl;AMPEL_WERT;GANZZAHL;0;C;0;
 tbl_MA_Kennzahl;AMPEL_GRUND;TEXT;0;C;0;
+tbl_MA_Monat;MA_ID;TEXT;1;C;1;Mitarbeiter
+tbl_MA_Monat;PERIODE;GANZZAHL;1;C;1;Monat JJJJMM
+tbl_MA_Monat;DATENSTAND;DATUM;0;C;0;
+tbl_MA_Monat;IST_STD;ZAHL;0;C;0;Gebuchte Stunden auf berechneten Verträgen
+tbl_MA_Monat;SOLL_STD;ZAHL;0;C;0;Auslastung x Arbeitstage x Std/PT der aktiven Zuordnungen
 tbl_Projekt_Kennzahl;PROJEKT_ID;TEXT;1;C;1;
 tbl_Projekt_Kennzahl;PROJEKTNAME;TEXT;0;C;0;
 tbl_Projekt_Kennzahl;VERANTWORTLICHER;TEXT;0;C;0;

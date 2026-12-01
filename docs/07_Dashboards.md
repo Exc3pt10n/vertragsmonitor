@@ -191,4 +191,18 @@ Abdeckung durch Verträge, Summe Vertragsbudgets, Ist, Forecast mit Mehrkosten, 
 sonst Summe Vertragsbudgets), *Verlauf* (Ist und Forecast kumuliert in EUR je Monat über alle Projektverträge,
 Summe Vertragsbudgets als Linie) und die Verträge des Projekts nach Risiko-Score (mit Exposure).
 *Abweichung:* Risiko- und Vertragsliste sind zusammengelegt; Maßnahmen erscheinen im Vertrags-Dashboard.
-Phase 8c: Mitarbeiter-Dashboard.
+
+## 16.11 Umsetzung Phase 8c – Mitarbeiter-Dashboard
+
+`DB_Mitarbeiter`: Auswahl „Name (MA_ID)“ per Dropdown (aus `tbl_MA_Kennzahl`) oder nur die MA_ID. Kopf mit Name,
+Datenstand, Ampel; Stammdaten (Art, OE, Kostenstelle, Lieferant, Ein-/Austritt, Personalnummer, Status,
+CATS-relevant, Ampelbegründung); Kacheln (aktive Verträge und rote, Ist PT/EUR, Forecast PT/EUR, Auslastung der
+letzten 3 Monate, kumulierte Einsatzdauer = größter Messwert des Indikators EINSATZDAUER der zugeordneten Verträge,
+Ist-/Soll-Stunden im Monat des Datenstands); Diagramm Ist-Stunden (Säulen) und Soll-Stunden (Linie) der letzten
+12 Monate aus `tbl_MA_Monat`; Liste der Zuordnungen (neueste zuerst, höchstens 12) mit Zeitraum, Auslastung,
+Vertragsampel, Budget, Ist und Forecast; **Zeitleiste** über 11 Monate um den Datenstand (bedingte Formatierung),
+an der Lücken und Überlappungen sofort sichtbar sind.
+**Datenschutz:** Ist `INTERN_PERSONENBEZUG` = FALSCH, erscheinen interne Mitarbeiter nicht in der Auswahl, und eine
+eingetippte interne ID zeigt keine Daten (Kap. 1.13).
+Spezifikation: `tools/reference_dashboard.py` (dbm), Test `modTest_Dashboard` (3 Mitarbeiter, Datenschutz).
+*Abweichung:* Zeitleiste 11 Monate statt aller Verträge über die gesamte Historie (Druckbreite A4 quer).

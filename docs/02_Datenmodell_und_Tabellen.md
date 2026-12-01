@@ -347,6 +347,12 @@ Datenstand **ersetzt** den Snapshot.
 `VERTRAG_ID`, `PERIODE`, `TYP` (`IST`/`FC`), `PT`, `EUR`, `KUM_PT`, `KUM_EUR`, `BUDGET_PT`, `BUDGET_EUR`
 – eine Zeile je Vertrag und Monat über die gesamte Laufzeit; Datenquelle für Verlaufscharts.
 
+#### `tbl_MA_Monat` (Phase 8c)
+Je Mitarbeiter und Monat (12 Monate bis zur Periode des Datenstands): `IST_STD` = gebuchte Stunden auf berechneten
+Verträgen, `SOLL_STD` = Σ Auslastung × Arbeitstage (Monat ∩ Laufzeit ∩ Zuordnung) × Std/PT (Vertrag, sonst
+`STD_JE_PT_DEFAULT`). Grundlage des Auslastungsdiagramms im Mitarbeiter-Dashboard; Referenz
+`reference_calc.ma_monat`.
+
 #### `tbl_MA_Kennzahl` und `tbl_Projekt_Kennzahl`
 Aggregationen je Mitarbeiter bzw. Projekt (Summen, schlechteste Ampel, Anzahl kritischer Verträge,
 Auslastung = Σ Ist-Stunden / Soll-Stunden laut Zuordnung).

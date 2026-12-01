@@ -336,6 +336,23 @@ Benutzer mit Rolle Administrator.
 6. **Als PDF** auf beiden Dashboards → Datei `Export\DB_Vertrag_<ID>_<Datenstand>.pdf` bzw. `DB_Projekt_…`.
 7. Screenshots beider Dashboards schicken (Layout-Feedback).
 
+## Mitarbeiter-Dashboard und automatische Freigabe testen (ab Phase 8c)
+
+1. `Test_RunAll` (neu: `modTest_Freigabe`) und `Test_Handtest` (Dashboard-Test jetzt auch mit 3 Mitarbeitern und
+   Datenschutz) ausführen.
+2. Startseite → **Mitarbeiter-Dashboard**, in C3 „Muster, Max (…)“ wählen. Erwartet: Stammdaten, Kacheln, Diagramm
+   Ist-/Soll-Stunden je Monat, Zuordnungen, Zeitleiste mit blauen Monaten. Doppelklick auf eine Vertrags-ID →
+   Vertrags-Dashboard.
+3. **Freigabe:** Startseite → **Offene Freigaben**. Die importierten Entwürfe stehen dort mit Grund (vermutlich
+   „Kontierung … passt zu keinem Kontierungsmuster“).
+4. Projekt `PRJ-TEST` öffnen, als Kontierung das PSP-Element eines Entwurfs (oder ein Muster mit `*`) eintragen und
+   einen **Verantwortlichen** setzen, speichern. Erwartet: Meldung „Automatische Freigabe: n Vertrag/Verträge
+   freigegeben …“; der Vertrag ist AKTIV, Projekt und Vertragsverantwortlicher sind gefüllt, in `S_Aenderung` mit
+   Quelle SYSTEM. **Kennzahlen berechnen** → er wird voll bewertet.
+5. Gegenprobe: einen Entwurf in der Maske von Hand auf ENTWURF lassen, aber den Status einmal ändern und zurück-
+   setzen → er erscheint in „Offene Freigaben“ mit „Status wurde von Hand gesetzt“ und wird nicht mehr automatisch
+   freigegeben.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

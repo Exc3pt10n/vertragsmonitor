@@ -286,7 +286,8 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   Test `modTest_Dashboard` im Handtest-Lauf.
 - **8b – umgesetzt, Abnahme unter Windows steht aus:** `DB_Vertrag` und `DB_Projekt` (Kap. 16.10), Drilldown per
   Doppelklick, PDF je Dashboard; Referenz und Test erweitert.
-- **8c:** `DB_Mitarbeiter` (Kap. 16.5) mit Monatstabelle Ist-/Soll-Stunden je Mitarbeiter.
+- **8c – umgesetzt, Abnahme unter Windows steht aus:** `DB_Mitarbeiter` (Kap. 16.11) mit `tbl_MA_Monat`;
+  automatische Freigabe importierter Verträge (`modFreigabe`, Kap. 11.5a) mit Liste `L_Freigabe`.
 - **Claude Code:** Dashboard-Aufbau per VBA-Builder (Layout, Formeln, benannte Bereiche, Charts,
   bedingte Formatierung) – reproduzierbar statt Handarbeit; PDF-Export.
 - **Mensch:** Layout-Review, Test in Excel im Browser.

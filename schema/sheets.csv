@@ -4,6 +4,7 @@ UI_Start;;Startseite und Navigation
 DB_Management;;Management-Dashboard (Formeln auf R_-Tabellen, Filter per Dropdown)
 DB_Projekt;;Projekt-Dashboard (Auswahl per Dropdown oder Doppelklick auf eine Projekt-ID)
 DB_Vertrag;;Vertrags-Dashboard (Auswahl per Dropdown oder Doppelklick auf eine Vertrags-ID)
+DB_Mitarbeiter;;Mitarbeiter-Dashboard (Auswahl per Dropdown; Datenschutzschalter beachtet)
 L_Mitarbeiter;;Liste aller Mitarbeiter (nur Ansicht, Doppelklick öffnet die Maske)
 L_Projekte;;Liste aller Projekte (nur Ansicht, Doppelklick öffnet die Maske)
 L_Vertraege;;Liste aller Verträge (nur Ansicht, Doppelklick öffnet den Vertragsassistenten)
@@ -31,6 +32,7 @@ R_AmpelDetail;tbl_Ampel_Detail;Ergebnis je Ampelindikator
 R_ForecastMonat;tbl_Forecast_Monat;Ist- und Forecastverlauf je Vertrag und Monat
 R_Snapshot;tbl_Snapshot;Historisierte Kennzahlen je Datenstand
 R_MaKennzahl;tbl_MA_Kennzahl;Aggregation je Mitarbeiter
+R_MaMonat;tbl_MA_Monat;Ist- und Soll-Stunden je Mitarbeiter und Monat (12 Monate)
 R_ProjektKennzahl;tbl_Projekt_Kennzahl;Aggregation je Projekt
 S_Config;tbl_Config;Konfigurationsparameter
 S_Schwellwert;tbl_Schwellwert;Ampel-Schwellwerte

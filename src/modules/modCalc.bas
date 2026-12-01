@@ -137,6 +137,7 @@ Public Function LoadInputs() As Object
     cfg("WG") = modConfig.GetNum("FC_GEWICHT_GES", 0.2)
     cfg("FC_MIN") = modConfig.GetNum("FC_MIN_MONATE_IST", 3)
     cfg("UNTERAUSSCH") = modConfig.GetNum("UNTERAUSSCH_MIN_ZEIT_PCT", 0.25)
+    cfg("STD") = modConfig.GetNum("STD_JE_PT_DEFAULT", 8)
     Set LoadInputs = BuildInputs(RecordsOf(T_VERTRAG), RecordsOf(T_ZUORDNUNG), RecordsOf(T_MITARBEITER), _
                                  RecordsOf(T_PROJEKT), RecordsOf(T_CATS_MONAT), saison, cfg, _
                                  RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT))
@@ -359,6 +360,7 @@ End Function
 ' "MA" (MA_ID -> Felder), "PROJEKT" (PROJEKT_ID -> Felder)
 ' Rechnet in getrennten Durchgaengen; LastTimings enthaelt danach die Dauer je Durchgang (Performance-Test).
 Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
+    Dim maMon As Object
     Dim res As Object, vRes As Object, ist As Object, fc As Object, v As Object, o As Object, t As Double
     Set mTimings = NewDict()
     Set res = NewDict()
@@ -383,7 +385,9 @@ Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
     res.Add "VERTRAG", vRes
     res.Add "IST", ist
     res.Add "FC", fc
-    res.Add "MA", CalcMitarbeiter(inp, D, vRes)
+    Set maMon = NewDict()
+    res.Add "MA", CalcMitarbeiter(inp, D, vRes, maMon)
+    res.Add "MA_MONAT", maMon
     t = Lap("Mitarbeiter", t)
     res.Add "PROJEKT", CalcProjekte(inp, D, vRes)
     t = Lap("Projekte", t)
@@ -651,7 +655,8 @@ End Function
 ' Mitarbeiter und Projekte
 '------------------------------------------------------------------------------
 
-Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date, ByVal vRes As Object) As Object
+' maMon: wird mit Ist-/Soll-Stunden der letzten 12 Monate gefuellt ("MA_ID|PERIODE" -> Array, MaMonatFelder)
+Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date, ByVal vRes As Object, ByVal maMon As Object) As Object
     Dim res As Object, mas As Object, z As Object, ids As Object, vid As String, rec As Object, pd As Long, p3 As Long
     Dim fcMa As Object, fcA As Variant
     Dim ma As Variant, o As clsRow, v As Object, anz As Object, soll As Double, mitSoll As Object, wVon As Date
@@ -736,8 +741,58 @@ Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date, ByVal vRe
         o.Item(COL_FC_PT) = istPt + fcA(0)
         o.Item(COL_FC_EUR) = istEur + fcA(1)
         res.Add CStr(ma), o
+        MaMonate CStr(ma), mas(ma), inp, D, maMon
     Next ma
     Set CalcMitarbeiter = res
+End Function
+
+' Ist- und Soll-Stunden je Monat (12 Monate bis zur Periode von D), Spezifikation reference_calc.ma_monat:
+' Ist = Stunden auf berechneten Vertraegen; Soll = Auslastung x Arbeitstage (Monat, Laufzeit, Zuordnung) x Std/PT
+Private Sub MaMonate(ByVal ma As String, ByVal zs As Collection, ByVal inp As Object, ByVal D As Date, ByVal maMon As Object)
+    Dim pers(0 To 11) As Long, ist(0 To 11) As Double, soll(0 To 11) As Double, i As Long, per As Long
+    Dim rec As Object, z As Object, v As Object, von As Date, bis As Date, std As Double, defStd As Double
+    pers(11) = Periode(D)
+    For i = 10 To 0 Step -1
+        pers(i) = PrevPer(pers(i + 1))
+    Next i
+    If inp("MON_MA").Exists(ma) Then
+        For Each rec In inp("MON_MA")(ma)
+            per = CLng(rec.Item(COL_PERIODE))
+            If per >= pers(0) And per <= pers(11) Then
+                For i = 0 To 11
+                    If pers(i) = per Then
+                        ist(i) = ist(i) + Num(rec.Item(COL_STUNDEN))
+                        Exit For
+                    End If
+                Next i
+            End If
+        Next rec
+    End If
+    defStd = 8
+    If inp("CFG").Exists("STD") Then defStd = inp("CFG")("STD")
+    For Each z In zs
+        Set v = inp("IDS")(CStr(z.Item(COL_VERTRAG_ID)))
+        If modMaint.IsNumberValue(z.Item(COL_AUSLASTUNG_PCT)) And VarType(v.Item(COL_START)) = vbDate And _
+           VarType(v.Item(COL_ENDE)) = vbDate Then
+            If modMaint.IsNumberValue(v.Item(COL_STD_JE_PT)) Then std = CDbl(v.Item(COL_STD_JE_PT)) Else std = defStd
+            If std = 0 Then std = defStd
+            For i = 0 To 11
+                von = MaxD(PerStart(pers(i)), v.Item(COL_START))
+                If VarType(z.Item(COL_GUELTIG_AB)) = vbDate Then von = MaxD(von, z.Item(COL_GUELTIG_AB))
+                bis = MinD(PerEnd(pers(i)), v.Item(COL_ENDE))
+                If VarType(z.Item(COL_GUELTIG_BIS)) = vbDate Then bis = MinD(bis, z.Item(COL_GUELTIG_BIS))
+                soll(i) = soll(i) + CDbl(z.Item(COL_AUSLASTUNG_PCT)) * AT(von, bis) * std
+            Next i
+        End If
+    Next z
+    For i = 0 To 11
+        maMon.Add ma & "|" & pers(i), Array(ma, pers(i), D, ist(i), soll(i))
+    Next i
+End Sub
+
+' Feldreihenfolge der Zeilen von tbl_MA_Monat
+Public Function MaMonatFelder() As Variant
+    MaMonatFelder = Array(COL_MA_ID, COL_PERIODE, COL_DATENSTAND, COL_IST_STD, COL_SOLL_STD)
 End Function
 
 Private Function ZuAm(ByVal z As Object, ByVal D As Date) As Boolean
@@ -1248,6 +1303,7 @@ Public Sub WriteAll(ByVal res As Object, ByVal det As Object, ByVal D As Date)
     WriteRows T_FORECAST_MONAT, MergeDicts(res("IST"), res("FC")), MonatFelder()
     WriteSnapshot D, res("VERTRAG")
     WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
+    WriteRows T_MA_MONAT, res("MA_MONAT"), MaMonatFelder()
     WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
     ' Auswertungslisten (L_Vertraege, L_Risiken, L_Auslauf) zeigen den neuen Stand; Dashboards rechnen per Formel
     modListen.RefreshAuswertungen

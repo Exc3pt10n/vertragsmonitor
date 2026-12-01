@@ -493,6 +493,41 @@ PROJEKT_FELDER = ("PROJEKTNAME", "VERANTWORTLICHER", "DATENSTAND", "BUDGET_EUR",
                   "IST_EUR", "ANZ_VERTRAEGE", "FC_EUR", "MEHRKOSTEN_EUR")
 
 
+def ma_monat(stamm, D, mas):
+    """Ist- und Soll-Stunden je Mitarbeiter und Monat (12 Monate bis zur Periode von D), Phase 8c.
+    IST_STD = Stunden der Monatswerte auf berechneten Vertraegen (ohne OFFEN/IGNORIEREN);
+    SOLL_STD = Summe ueber aktive Zuordnungen mit Auslastung: Auslastung x Arbeitstage(Monat geschnitten mit
+    Vertragslaufzeit und Zuordnung) x Std/PT (STD_JE_PT des Vertrags, sonst 8)."""
+    vs, seen = [], set()
+    for v in stamm["vertrag"]:
+        if v.get("AKTIV") is not False and (v.get("STATUS") or "").upper() != "STORNIERT" and v["VERTRAG_ID"] not in seen:
+            vs.append(v)
+            seen.add(v["VERTRAG_ID"])
+    vmap = {v["VERTRAG_ID"]: v for v in vs}
+    pers = [per(D)]
+    while len(pers) < 12:
+        pers.insert(0, prev_per(pers[0]))
+    out = {}
+    for ma in mas:
+        zs = [z for z in stamm["zuordnung"] if z["MA_ID"] == ma and active(z) and z["VERTRAG_ID"] in vmap]
+        for q_ in pers:
+            ist_std = sum(r["STUNDEN"] for r in stamm["monat"]
+                          if r["MA_ID"] == ma and r["PERIODE"] == q_ and r["VERTRAG_ID"] in vmap)
+            soll = 0.0
+            for z in zs:
+                v = vmap[z["VERTRAG_ID"]]
+                if z.get("AUSLASTUNG_PCT") is None or not v["START"] or not v["ENDE"]:
+                    continue
+                von = max(m_start(q_), v["START"], z["GUELTIG_AB"] or m_start(q_))
+                bis = min(m_end(q_), v["ENDE"], z["GUELTIG_BIS"] or m_end(q_))
+                soll += z["AUSLASTUNG_PCT"] * at(von, bis) * (v.get("STD_JE_PT") or T.STD_JE_PT)
+            out["%s|%d" % (ma, q_)] = {"IST_STD": ist_std, "SOLL_STD": soll}
+    return out
+
+
+MA_MONAT_FELDER = ("IST_STD", "SOLL_STD")
+
+
 def build():
     out = ["ART;VARIANTE;SCHLUESSEL;FELD;WERT"]
     for i, (man, bis, heute, exp) in enumerate(T.DATENSTAND_FAELLE, 1):
@@ -501,7 +536,8 @@ def build():
         out.append("DATENSTAND;;%d;D;%s" % (i, fmt(d)))
     for var, saison in (("STANDARD", {}), ("SAISON", T.SAISON)):
         res, ist, fc, mas, prs = calc_all(T.STAMM, T.DATENSTAND, saison)
-        for name, d in (("VERTRAG", res), ("IST", ist), ("FC", fc), ("MA", mas), ("PROJEKT", prs)):
+        mm = ma_monat(T.STAMM, T.DATENSTAND, mas)
+        for name, d in (("VERTRAG", res), ("IST", ist), ("FC", fc), ("MA", mas), ("PROJEKT", prs), ("MA_MONAT", mm)):
             out.append("COUNT;%s;%s;;%d" % (var, name, len(d)))
         for k in sorted(res):
             for f in VERTRAG_FELDER:
@@ -518,6 +554,9 @@ def build():
         for k in sorted(prs):
             for f in PROJEKT_FELDER:
                 out.append("PROJEKT;%s;%s;%s;%s" % (var, k, f, q(fmt(prs[k][f]))))
+        for k in sorted(mm):
+            for f in MA_MONAT_FELDER:
+                out.append("MA_MONAT;%s;%s;%s;%s" % (var, k, f, fmt(mm[k][f])))
     return "\n".join(out) + "\n"
 
 

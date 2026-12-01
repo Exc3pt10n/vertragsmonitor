@@ -14,6 +14,9 @@ Phase 8b (Auswahl je Dashboard, Kennzahlen und Diagrammdaten):
   DBV_SNAP;<VERTRAG_ID>;<Datenstand>;FC|BUDGET;<PT>;  DBV_COUNT;<VERTRAG_ID>;BURN|AMPEL|KOND|SNAP;;<n>
   DBP_KPI;<PROJEKT_ID>;<Name>;;<Wert>        DB_Projekt (Kopf, Budgetuebersicht)
   DBP_VERTRAG;<PROJEKT_ID>;<Rang>;VERTRAG_ID;<id>   DBP_VERLAUF;<PROJEKT_ID>;<Monatsende>;ISTKUM|FCKUM;<EUR>
+Phase 8c (DB_Mitarbeiter):
+  DBM_KPI;<MA_ID>;<Feld>;;<Wert>   DBM_VERTRAG;<MA_ID>;<Rang>;VERTRAG_ID;<id>   DBM_MONAT;<MA_ID>;<Monatsende>;IST|SOLL
+  DBM_COUNT;<MA_ID>;VERTRAG|GANTT|MONAT;;<n>
 
 Filter (leer = alle): Vertragsart, Lieferant, Projekt-Verantwortlicher (ueber tbl_Projekt_Kennzahl). Maske M.
 Regeln (leere Zahl = 0):
@@ -39,6 +42,10 @@ DB_Projekt: Budgetbasis B = Projektbudget, sonst Summe Vertragsbudgets; FCREST =
   UEBER = max(0, FC - B), ABDECKUNG = Summe Vertragsbudgets / Projektbudget. Vertragsliste nach RISIKO_SCORE
   absteigend, dann VERTRAG_ID. Verlauf: je Periode der Projektvertraege Summe EUR (leer = 0), kumuliert;
   ISTKUM nur IST-Zeilen bis zur Periode von D, FCKUM (IST + FC) ab der Periode von D.
+DB_Mitarbeiter: Zuordnungen des Mitarbeiters (AKTIV nicht FALSCH), Zeitraum = GUELTIG_AB/BIS, sonst Vertragsbeginn/-ende;
+  nach Beginn absteigend, dann VERTRAG_ID, hoechstens 12. Zeitleiste: 11 Monate (Monat von D -5 .. +5), Zelle = 1,
+  wenn der Zeitraum den Monat beruehrt (GANTT = Anzahl Einsen). EINSATZDAUER = groesster Messwert des Indikators
+  EINSATZDAUER der zugeordneten Vertraege (leer, wenn keiner). Monatsdaten aus tbl_MA_Monat (reference_calc.ma_monat).
 """
 import datetime as dt
 import os
@@ -264,10 +271,60 @@ def build_8b():
         out += dbv(vid, res, ist, fc, vout, detail)
     for pid in DBP_PROJEKTE:
         out += dbp(pid, res, ist, fc, vout, prs)
+    for ma in DBM_MITARBEITER:
+        out += dbm(ma, mas, detail)
+    return out
+
+
+def dbm(ma, mas, detail):
+    D = T.DATENSTAND
+    o = mas[ma]
+    out = []
+    zs = [z for z in T.STAMM["zuordnung"] if z["MA_ID"] == ma and z.get("AKTIV") is not False]
+    vmap = {v["VERTRAG_ID"]: v for v in T.STAMM["vertrag"]}
+    rows = []
+    for z in zs:
+        v = vmap.get(z["VERTRAG_ID"], {})
+        rows.append((z.get("GUELTIG_AB") or v.get("START"), z.get("GUELTIG_BIS") or v.get("ENDE"), z["VERTRAG_ID"]))
+    rows.sort(key=lambda r: r[2])
+    rows.sort(key=lambda r: r[0] or dt.date(1900, 1, 1), reverse=True)
+    rows = rows[:12]
+    ed = [detail["%s|EINSATZDAUER" % vid]["MESSWERT"] for vid in {z["VERTRAG_ID"] for z in zs}
+          if "%s|EINSATZDAUER" % vid in detail and detail["%s|EINSATZDAUER" % vid]["MESSWERT"] is not None]
+    m = {x["MA_ID"]: x for x in T.STAMM["mitarbeiter"]}.get(ma, {})
+    kpi = {"NAME": o["NAME"], "MA_ART": m.get("MA_ART"), "ANZ_VERTRAEGE_AKTIV": o["ANZ_VERTRAEGE_AKTIV"],
+           "IST_PT": o["IST_PT"], "FC_PT": o["FC_PT"], "AUSLASTUNG_PCT": o["AUSLASTUNG_PCT"],
+           "EINSATZDAUER": max(ed) if ed else None}
+    for f in kpi:
+        out.append("DBM_KPI;%s;%s;;%s" % (ma, f, C.fmt(kpi[f])))
+    out.append("DBM_COUNT;%s;VERTRAG;;%d" % (ma, len(rows)))
+    for i, r in enumerate(rows, 1):
+        out.append("DBM_VERTRAG;%s;%d;VERTRAG_ID;%s" % (ma, i, r[2]))
+    p0 = C.per(D)
+    pers = [p0]
+    for _ in range(5):
+        pers.insert(0, C.prev_per(pers[0]))
+    for _ in range(5):
+        p_ = pers[-1]
+        pers.append(p_ + 1 if p_ % 100 < 12 else (p_ // 100 + 1) * 100 + 1)
+    g = 0
+    for a, b, _ in rows:
+        a = a or dt.date(1900, 1, 1)
+        b = b or dt.date(9999, 12, 31)
+        g += sum(1 for p_ in pers if a <= C.m_end(p_) and b >= C.m_start(p_))
+    out.append("DBM_COUNT;%s;GANTT;;%d" % (ma, g))
+    mm = C.ma_monat(T.STAMM, D, mas)
+    keys = sorted(k for k in mm if k.split("|")[0] == ma)
+    out.append("DBM_COUNT;%s;MONAT;;%d" % (ma, len(keys)))
+    for k in keys:
+        me = monatsende(int(k.split("|")[1])).isoformat()
+        out.append("DBM_MONAT;%s;%s;IST;%s" % (ma, me, C.fmt(mm[k]["IST_STD"])))
+        out.append("DBM_MONAT;%s;%s;SOLL;%s" % (ma, me, C.fmt(mm[k]["SOLL_STD"])))
     return out
 
 
 DBV_VERTRAEGE = ("C01", "C06", "C07", "C22")
+DBM_MITARBEITER = ("M1", "M3", "M5")
 DBP_PROJEKTE = ("PRJ1", "PRJ2")
 
 

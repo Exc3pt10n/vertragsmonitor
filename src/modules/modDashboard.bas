@@ -18,6 +18,9 @@ Public Const SHEET_DB_VERTRAG As String = "DB_Vertrag"
 Public Const SHEET_DB_PROJEKT As String = "DB_Projekt"
 Public Const NAME_V_SEL As String = "DB_V_SEL"      ' Auswahlzelle Vertrags-Dashboard
 Public Const NAME_P_SEL As String = "DB_P_SEL"      ' Auswahlzelle Projekt-Dashboard
+Public Const SHEET_DB_MITARBEITER As String = "DB_Mitarbeiter"
+Public Const NAME_A_SEL As String = "DB_A_SEL"      ' Auswahlzelle Mitarbeiter-Dashboard
+Private Const PFX_A As String = "DB_A_"
 Private Const PFX_V As String = "DB_V_"
 Private Const PFX_P As String = "DB_P_"
 Private Const PFX As String = "DB_M_"
@@ -48,8 +51,10 @@ Public Function BuildAll() As String
     BuildVertrag
     blatt = SHEET_DB_PROJEKT
     BuildProjekt
-    BuildAll = "OK: Dashboards " & SHEET_DB_MANAGEMENT & ", " & SHEET_DB_VERTRAG & ", " & SHEET_DB_PROJEKT & _
-               " aufgebaut" & vbLf
+    blatt = SHEET_DB_MITARBEITER
+    BuildMitarbeiter
+    BuildAll = "OK: Dashboards " & SHEET_DB_MANAGEMENT & ", " & SHEET_DB_VERTRAG & ", " & SHEET_DB_PROJEKT & ", " & _
+               SHEET_DB_MITARBEITER & " aufgebaut" & vbLf
     Exit Function
 EH:
     BuildAll = "FEHLER: Dashboard " & blatt & " (Schritt " & mSchritt & "): " & Err.Number & " - " & _
@@ -1077,3 +1082,188 @@ Private Sub ProjektVertraege(ByVal ws As Worksheet)
     ws.Range("J32").Resize(300, 1).NumberFormat = "#,##0"
     modListen.AmpelFormat ws.Range("B32").Resize(300, 1)
 End Sub
+
+'==============================================================================
+' Phase 8c: Mitarbeiter-Dashboard (Kap. 16.5)
+' Auswahl "Name (MA_ID)" oder nur MA_ID (Drilldown). Datenschutzschalter INTERN_PERSONENBEZUG = FALSCH:
+' interne Mitarbeiter erscheinen nicht in der Auswahl, und eine eingetippte interne ID zeigt keine Daten.
+'==============================================================================
+
+Public Sub BuildMitarbeiter()
+    Dim ws As Worksheet, alt As String
+    Set ws = ThisWorkbook.Worksheets(SHEET_DB_MITARBEITER)
+    alt = Auswahl(NAME_A_SEL)
+    mSchritt = "Blattschutz": modApp.UnprotectSheet ws
+    mSchritt = "Leeren": ClearSheet ws, PFX_A
+    mSchritt = "Layout": LayoutBasics ws
+    mSchritt = "Kopf": MaKopf ws, alt
+    mSchritt = "Kacheln": MaKacheln ws
+    mSchritt = "Hilfsbereiche": MaHelpers ws
+    mSchritt = "Diagramme": MaDiagramme ws
+    mSchritt = "Vertraege": MaVertraege ws
+    mSchritt = "Druck": Druck ws, 66, modText.T("DB_A_TITEL"), 0
+    mSchritt = "Schutz": Schutz ws
+    mSchritt = ""
+End Sub
+
+Private Function MaId() As String
+    MaId = PFX_A & "ID"
+End Function
+
+' Datenschutzschalter aus tbl_Config (WAHR/TRUE/leer = personenbezogen erlaubt)
+Private Function InternAus() As String
+    InternAus = "LET(x_,XLOOKUP(""INTERN_PERSONENBEZUG""," & TC(T_CONFIG, COL_SCHLUESSEL) & "," & TC(T_CONFIG, COL_WERT) & _
+                ",TRUE),OR(x_=FALSE,UPPER(x_&"""")=""FALSE"",UPPER(x_&"""")=""FALSCH""))"
+End Function
+
+Private Function AW(ByVal col As String) As String
+    AW = WertF(T_MA_KENNZAHL, COL_MA_ID, col, MaId())
+End Function
+
+Private Function MW(ByVal col As String) As String
+    MW = WertF(T_MITARBEITER, COL_MA_ID, col, MaId())
+End Function
+
+Private Function ZU(ByVal col As String) As String
+    ZU = TC(T_ZUORDNUNG, col)
+End Function
+
+Private Sub MaKopf(ByVal ws As Worksheet, ByVal alt As String)
+    Dim n As String
+    n = PFX_A & "K_"
+    Titel ws, modText.T("DB_A_TITEL")
+    AuswahlZelle ws, modText.T("DB_A_AUSWAHL"), NAME_A_SEL, "LET(aus_," & InternAus() & ",n_," & _
+                 TC(T_MA_KENNZAHL, COL_NAME) & "&"" (""&" & TC(T_MA_KENNZAHL, COL_MA_ID) & "&"")"",m_,(" & _
+                 TC(T_MA_KENNZAHL, COL_MA_ID) & "<>"""")*IF(aus_,--(" & TC(T_MA_KENNZAHL, COL_MA_ART) & "<>""INTERN""),1)," & _
+                 "IFERROR(SORT(FILTER(n_,m_)),""""))", PFX_A, alt
+    ws.Range("C3").NumberFormat = "@"
+    ' ID aus "Name (ID)" bzw. direkt eingetragene ID; interne bei ausgeschaltetem Personenbezug -> ""
+    SetF ws, "AE6", "LET(s_," & NAME_A_SEL & "&"""",i_,IFERROR(TEXTBEFORE(TEXTAFTER(s_,""("",-1),"")""),s_),aus_," & _
+         InternAus() & ",art_,XLOOKUP(i_," & TC(T_MITARBEITER, COL_MA_ID) & "," & TC(T_MITARBEITER, COL_MA_ART) & _
+         ","""")&"""",IF(AND(aus_,art_=""INTERN""),"""",i_))", MaId()
+    SetF ws, "F3", AW(COL_NAME)
+    ws.Range("F3").Font.Bold = True
+    ws.Range("F3").Font.Size = 12
+    ws.Range("I3").Value = modText.T("DB_DATENSTAND")
+    ws.Range("I3").HorizontalAlignment = xlRight
+    SetF ws, "J3", AW(COL_DATENSTAND), , "dd.mm.yyyy"
+    SetF ws, "L3", AmpelF(AW(COL_AMPEL))
+    ws.Range("L3").Font.Bold = True
+    modListen.AmpelFormat ws.Range("L3")
+    SetF ws, "AE5", AW(COL_AMPEL), n & "AMPEL"
+
+    Feld ws, "B5", modText.T("SP_ART"), MW(COL_MA_ART), , n & COL_MA_ART
+    Feld ws, "B6", modText.T("SP_OE"), MW(COL_OE)
+    Feld ws, "B7", modText.T("SP_KST"), MW(COL_KOSTENSTELLE)
+    Feld ws, "E5", modText.T("SP_LIEFERANT"), MW(COL_LIEFERANT_ID)
+    Feld ws, "E6", modText.T("SP_EINTRITT"), MW(COL_EINTRITT), "dd.mm.yyyy"
+    Feld ws, "E7", modText.T("SP_AUSTRITT"), MW(COL_AUSTRITT), "dd.mm.yyyy"
+    Feld ws, "H5", modText.T("SP_PERNR"), MW(COL_PERNR)
+    Feld ws, "H6", modText.T("SP_STATUS"), MW(COL_STATUS)
+    Feld ws, "H7", modText.T("SP_CATS"), JaNein(MW(COL_CATS_RELEVANT))
+    Feld ws, "B9", modText.T("SP_AMPEL_GRUND"), AW(COL_AMPEL_GRUND)
+    ws.Range("C9").Font.Bold = False
+    SetF ws, "AE7", AW(COL_NAME), n & COL_NAME
+End Sub
+
+Private Sub MaKacheln(ByVal ws As Worksheet)
+    Dim n As String, vids As String
+    n = PFX_A & "K_"
+    Kachel2 ws, "B11:C14", modText.T("DB_A_K_VERTRAEGE"), AW(COL_ANZ_VERTRAEGE_AKTIV), "0", n & COL_ANZ_VERTRAEGE_AKTIV, _
+            AW(COL_ANZ_KRITISCH), "0", "", modListen.AmpelText("ROT")
+    Kachel2 ws, "D11:E14", modText.T("SP_IST_PT"), AW(COL_IST_PT), "#,##0.0", n & COL_IST_PT, _
+            AW(COL_IST_EUR), "#,##0", "", modText.T("DB_V_IST_EUR")
+    Kachel2 ws, "F11:G14", modText.T("SP_FC_PT"), AW(COL_FC_PT), "#,##0.0", n & COL_FC_PT, _
+            AW(COL_FC_EUR), "#,##0", "", modText.T("SP_FC_EUR")
+    Kachel2 ws, "H11:I14", modText.T("DB_A_K_AUSLASTUNG"), AW(COL_AUSLASTUNG_PCT), "0.0%", n & COL_AUSLASTUNG_PCT
+    ws.Range("H14").Value = modText.T("DB_A_AUSLASTUNG_HINWEIS")
+    ' kumulierte Einsatzdauer (Arbeitnehmerueberlassung): groesster Messwert der zugeordneten Vertraege
+    vids = "FILTER(" & ZU(COL_VERTRAG_ID) & ",(" & ZU(COL_MA_ID) & "=" & MaId() & ")*(" & ZU(COL_AKTIV) & "<>FALSE))"
+    Kachel2 ws, "J11:K14", modText.T("DB_A_K_EINSATZ"), "IFERROR(MAX(FILTER(" & TC(T_AMPEL_DETAIL, COL_MESSWERT) & ",(" & _
+            TC(T_AMPEL_DETAIL, COL_INDIKATOR) & "=""EINSATZDAUER"")*ISNUMBER(XMATCH(" & TC(T_AMPEL_DETAIL, COL_VERTRAG_ID) & _
+            "," & vids & "))*(" & TC(T_AMPEL_DETAIL, COL_MESSWERT) & "<>""""))),"""")", "0.0", n & "EINSATZDAUER"
+    ws.Range("J14").Value = modText.T("DB_A_EINSATZ_HINWEIS")
+    Kachel2 ws, "L11:M14", modText.T("DB_A_K_STUNDEN"), "IFERROR(INDEX(" & PFX_A & "C_IST,ROWS(" & PFX_A & "C_IST)),"""")", _
+            "#,##0.0", "", "IFERROR(INDEX(" & PFX_A & "C_SOLL,ROWS(" & PFX_A & "C_SOLL)),"""")", "#,##0.0", "", _
+            modText.T("DB_A_SOLL_STD")
+End Sub
+
+Private Sub MaHelpers(ByVal ws As Worksheet)
+    Dim f As String
+    ws.Range("P4").Resize(1, 3).Value = Array("Monat", "Ist Std", "Soll Std")
+    ws.Range("P5").Resize(20, 1).NumberFormat = "dd.mm.yyyy"
+    f = "LET(f_," & TC(T_MA_MONAT, COL_MA_ID) & "=" & MaId() & ",IFERROR(SORTBY(FILTER("
+    SetF ws, "P5", f & "DATE(INT(" & TC(T_MA_MONAT, COL_PERIODE) & "/100),MOD(" & TC(T_MA_MONAT, COL_PERIODE) & _
+         ",100)+1,0),f_),FILTER(" & TC(T_MA_MONAT, COL_PERIODE) & ",f_),1),NA()))"
+    AddSpillName ws, PFX_A & "C_MONAT", "P5"
+    SetF ws, "Q5", f & TC(T_MA_MONAT, COL_IST_STD) & ",f_),FILTER(" & TC(T_MA_MONAT, COL_PERIODE) & ",f_),1),NA()))"
+    AddSpillName ws, PFX_A & "C_IST", "Q5"
+    SetF ws, "R5", f & TC(T_MA_MONAT, COL_SOLL_STD) & ",f_),FILTER(" & TC(T_MA_MONAT, COL_PERIODE) & ",f_),1),NA()))"
+    AddSpillName ws, PFX_A & "C_SOLL", "R5"
+    ws.Range("P:AE").EntireColumn.Hidden = True
+End Sub
+
+Private Sub MaDiagramme(ByVal ws As Worksheet)
+    Dim ch As Chart, p As String
+    p = PFX_A
+    Set ch = NewChart(ws, ws.Range("B16:M30"), "chtAuslastung", modText.T("DB_A_C_AUSLASTUNG"))
+    AddSerie ch, modText.T("DB_A_S_IST"), p & "C_IST", p & "C_MONAT", RGB(68, 114, 196)
+    AddSerie ch, modText.T("DB_A_S_SOLL"), p & "C_SOLL", p & "C_MONAT", RGB(237, 125, 49)
+    ch.ChartType = xlColumnClustered
+    On Error Resume Next
+    ch.SeriesCollection(2).ChartType = xlLineMarkers
+    ch.Axes(xlCategory).TickLabels.NumberFormat = "mmm yy"
+    On Error GoTo 0
+    Achse ch, "#,##0"
+End Sub
+
+' Zuordnungen (neueste zuerst, hoechstens 12) und Zeitleiste ueber 11 Monate um den Datenstand
+Private Sub MaVertraege(ByVal ws As Worksheet)
+    Dim m As String, ab As String, bis As String, sortiert As String, keine As String, d As String
+    keine = Q(modText.T("DB_KEINE"))
+    m = "(" & ZU(COL_MA_ID) & "=" & MaId() & ")*(" & ZU(COL_AKTIV) & "<>FALSE)*(" & MaId() & "<>"""")"
+    ab = "IF(" & ZU(COL_GUELTIG_AB) & "="""",XLOOKUP(" & ZU(COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & _
+         TC(T_VERTRAG, COL_START) & ",""""),"  & ZU(COL_GUELTIG_AB) & ")"
+    bis = "IF(" & ZU(COL_GUELTIG_BIS) & "="""",XLOOKUP(" & ZU(COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & _
+          TC(T_VERTRAG, COL_ENDE) & ",""""),"  & ZU(COL_GUELTIG_BIS) & ")"
+    ' Sortierung: Beginn absteigend, dann Vertrag (leerer Beginn = ganz alt)
+    sortiert = "TAKE(SORTBY(FILTER(x_,m_),FILTER(IF(" & ab & "="""",0," & ab & "),m_),-1,FILTER(" & ZU(COL_VERTRAG_ID) & _
+               ",m_),1),12)"
+
+    Ueberschrift ws, "B32", modText.T("DB_A_VERTRAEGE")
+    Kopfzeile ws, ws.Range("B33"), Array("SP_ID", "SP_BEZEICHNUNG", "DB_V_SP_AB", "DB_V_SP_BIS", "DB_A_SP_AUSLASTUNG", _
+                                         "SP_AMPEL", "SP_BUDGET_EUR", "DB_V_IST_EUR", "SP_FC_EUR")
+    SetF ws, "B34", "LET(m_," & m & ",x_,HSTACK(" & ZU(COL_VERTRAG_ID) & ",MAP(" & ZU(COL_VERTRAG_ID) & _
+         ",LAMBDA(v_,XLOOKUP(v_," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_BEZEICHNUNG) & ","""")&""""))," & _
+         ab & "," & bis & "," & Blank(ZU(COL_AUSLASTUNG_PCT)) & "," & AmpelF("MAP(" & ZU(COL_VERTRAG_ID) & _
+         ",LAMBDA(v_,XLOOKUP(v_," & K(COL_VERTRAG_ID) & "," & K(COL_AMPEL) & ","""")&""""))") & "," & _
+         KzSpalte(COL_BUDGET_EUR) & "," & KzSpalte(COL_IST_EUR) & "," & KzSpalte(COL_FC_EUR_ENDE) & ")," & _
+         "IF(SUM(m_)=0," & keine & "," & sortiert & "))", PFX_A & "TAB_VERTRAG"
+    ws.Range("D34").Resize(12, 2).NumberFormat = "dd.mm.yyyy"
+    ws.Range("F34").Resize(12, 1).NumberFormat = "0%"
+    ws.Range("H34").Resize(12, 3).NumberFormat = "#,##0"
+    modListen.AmpelFormat ws.Range("G34").Resize(12, 1)
+
+    ' Zeitleiste: Vertrag + 11 Monate (1 = Zuordnung beruehrt den Monat)
+    Ueberschrift ws, "B48", modText.T("DB_A_ZEITLEISTE")
+    d = "MAX(" & K(COL_DATENSTAND) & ")"
+    SetF ws, "C49", "EDATE(DATE(YEAR(" & d & "),MONTH(" & d & "),1),SEQUENCE(1,11,-5))", , "mmm yy"
+    ws.Range("C49:M49").NumberFormat = "mmm yy"
+    ws.Range("C49:M49").Font.Bold = True
+    ws.Range("C49:M49").HorizontalAlignment = xlCenter
+    SetF ws, "B50", "LET(m_," & m & ",a_,IF(" & ab & "="""",DATE(1900,1,1)," & ab & "),b_,IF(" & bis & _
+         "="""",DATE(9999,12,31)," & bis & "),ms_,EDATE(DATE(YEAR(" & d & "),MONTH(" & d & "),1),SEQUENCE(1,11,-5))," & _
+         "me_,EOMONTH(ms_,0),x_,HSTACK(" & ZU(COL_VERTRAG_ID) & ",IF((a_<=me_)*(b_>=ms_),1,""""))," & _
+         "IF(SUM(m_)=0," & keine & "," & sortiert & "))", PFX_A & "TAB_GANTT"
+    With ws.Range("C50:M61").FormatConditions.Add(Type:=xlCellValue, Operator:=xlEqual, Formula1:="=1")
+        .Interior.Color = RGB(68, 114, 196)
+        .Font.Color = RGB(68, 114, 196)
+    End With
+    ws.Range("C50:M61").HorizontalAlignment = xlCenter
+End Sub
+
+' Spalte aus tbl_Kennzahl je Zuordnung (leer bleibt leer)
+Private Function KzSpalte(ByVal col As String) As String
+    KzSpalte = "MAP(" & ZU(COL_VERTRAG_ID) & ",LAMBDA(v_,LET(x_,XLOOKUP(v_," & K(COL_VERTRAG_ID) & "," & K(col) & _
+               ",""""),IF(x_="""","""",x_))))"
+End Function

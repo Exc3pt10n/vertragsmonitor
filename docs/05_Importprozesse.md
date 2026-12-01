@@ -191,6 +191,24 @@ Dann verlassen die übrigen Daten SAP gar nicht erst; das erleichtert die Abstim
 | F4 | Bestellmenge je Person oder je Position? | ◐ vermutlich je Person – Schalter `FLM_MENGE_JE_PERSON`, Gegenprobe s. o. |
 | F5 | Transaktionsname der FLM-Auswertung? | ⏳ offen, nur zur Dokumentation |
 
+### 11.5a Automatische Freigabe importierter Verträge (Phase 8c)
+
+Neue Verträge aus dem FLM-Import kommen als ENTWURF. Damit im Normalbetrieb nur noch importiert werden muss,
+prüft `modFreigabe` nach jedem FLM-Import und nach dem Speichern eines Projekts alle importierten Entwürfe:
+
+| Schritt | Regel |
+|---|---|
+| Projekt | leer → aus den Kontierungsmustern (`tbl_Kontierung`) |
+| Vertragsverantwortlicher | leer → Verantwortlicher des Projekts |
+| Status | AKTIV, wenn Projekt, Verantwortlicher, Beginn, Ende und mindestens ein Tagessatz vorhanden sind; ABGELAUFEN statt AKTIV, wenn das Ende vor heute liegt |
+| Ausnahmen | von Hand angelegte Verträge (ohne `IMPORT_ID`), inaktive Verträge und Verträge, deren Status jemand in der Maske geändert hat (`tbl_Aenderung`, Feld STATUS, Quelle FORM) – dort entscheidet der Mensch |
+
+Offene Entwürfe stehen mit Grund in `L_Freigabe` („Offene Freigaben“, Startseite): keine Kontierung bzw. kein
+passendes Muster, Projekt ohne Verantwortlichen, Laufzeit fehlt, kein Tagessatz, Status von Hand gesetzt.
+Änderungen protokolliert `tbl_Aenderung` mit Quelle SYSTEM. Abschaltbar über `FLM_AUTO_FREIGABE`.
+*Begründung:* Die Pflichtfelder für AKTIV (Kap. 9) lassen sich fast immer aus SAP-Daten und den einmal gepflegten
+Kontierungsmustern ableiten; manuelle Freigabe je Vertrag wäre der größte laufende Aufwand gewesen.
+
 ### 11.6 Abrechnungsbelege (SD / ZDP90) – Einordnung
 
 Der Export `SD_<Belegnr>_<Datum>` enthält Stunden je Person, Tag und PSP-Element mit **Stundensatz

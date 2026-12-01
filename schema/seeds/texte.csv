@@ -557,3 +557,19 @@ FG_KEINE_LAUFZEIT;Beginn oder Ende fehlt
 FG_KEIN_SATZ;Kein Tagessatz
 FG_MANUELL;Status wurde von Hand gesetzt – keine automatische Freigabe
 FG_NICHT_IMPORTIERT;Von Hand angelegt – Freigabe in der Maske
+DB_A_TITEL;Mitarbeiter-Dashboard
+DB_A_AUSWAHL;Mitarbeiter
+DB_A_K_VERTRAEGE;Verträge aktiv
+DB_A_K_AUSLASTUNG;Auslastung (3 Monate)
+DB_A_AUSLASTUNG_HINWEIS;Ist-PT ÷ Soll-PT der gepflegten Auslastung
+DB_A_K_EINSATZ;Einsatzdauer (Monate)
+DB_A_EINSATZ_HINWEIS;inkl. Vorgängerverträge
+DB_A_K_STUNDEN;Stunden im Monat des Datenstands
+DB_A_SOLL_STD;Soll-Stunden
+DB_A_C_AUSLASTUNG;Ist- und Soll-Stunden je Monat (12 Monate)
+DB_A_S_IST;Ist-Stunden
+DB_A_S_SOLL;Soll-Stunden
+DB_A_VERTRAEGE;Verträge und Zuordnungen (neueste zuerst)
+DB_A_SP_AUSLASTUNG;Auslastung
+DB_A_ZEITLEISTE;Zeitleiste der Zuordnungen
+BTN_MA_DASHBOARD;Mitarbeiter-Dashboard

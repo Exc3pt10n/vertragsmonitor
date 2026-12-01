@@ -111,6 +111,9 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
                     ' Monatszeilen sind Arrays (Feldreihenfolge MonatFelder)
                     CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MonatFelder(), feld), _
                                  art & " " & schluessel & " " & feld
+                ElseIf art = "MA_MONAT" Then
+                    CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MaMonatFelder(), feld), _
+                                 art & " " & schluessel & " " & feld
                 Else
                     Set rec = bereich(schluessel)
                     If rec.Exists(feld) Then

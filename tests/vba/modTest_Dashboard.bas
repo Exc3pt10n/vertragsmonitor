@@ -19,6 +19,7 @@ Public Sub RunTests()
     End If
     modCalendar.InitGenerated "NW", 0.5, 0.5
     CaseName "Dashboard Testdaten laden"
+    modConfig.SetValue "INTERN_PERSONENBEZUG", True     ' der Handtest schaltet ihn vorher aus
     LadeTestdaten
     modDashboard.BuildManagement
     Set mWs = ThisWorkbook.Worksheets(modDashboard.SHEET_DB_MANAGEMENT)
@@ -41,6 +42,13 @@ Public Sub RunTests()
     Next x
     FormelnBlatt modDashboard.SHEET_DB_VERTRAG, modDashboard.NAME_V_SEL, "C01", 3
     FormelnBlatt modDashboard.SHEET_DB_PROJEKT, modDashboard.NAME_P_SEL, "PRJ1", 2
+    ' Phase 8c: Mitarbeiter-Dashboard
+    modDashboard.BuildMitarbeiter
+    For Each x In Array("M1", "M3", "M5")
+        PruefeMitarbeiter g, CStr(x)
+    Next x
+    FormelnBlatt modDashboard.SHEET_DB_MITARBEITER, modDashboard.NAME_A_SEL, "M1", 1
+    Datenschutz
     modCalendar.Reset
 End Sub
 
@@ -54,6 +62,8 @@ Private Sub LadeTestdaten()
     ErsetzeTabelle T_SNAPSHOT, modTest_Calc.Records("snapshot")
     ErsetzeTabelle T_KONDITION, modTest_Calc.Records("kondition")
     ErsetzeTabelle T_FORECASTOVERRIDE, modTest_Calc.Records("fcoverride")
+    ErsetzeTabelle T_ZUORDNUNG, modTest_Calc.Records("zuordnung")
+    ErsetzeTabelle T_MITARBEITER, modTest_Calc.Records("mitarbeiter")
     modCalc.WriteAll res, det, D_STAND
     AssertEqual res("VERTRAG").Count, RowCountOf(T_KENNZAHL), "Kennzahlen geschrieben"
 End Sub
@@ -330,4 +340,75 @@ Private Sub FormelnBlatt(ByVal sheetName As String, ByVal selName As String, ByV
         End If
     Next c
     AssertEqual 0, nErr, sheetName & " ohne Auswahl: Fehlerwerte in Zellen:" & fehler
+End Sub
+
+'------------------------------------------------------------------------------
+' Phase 8c
+'------------------------------------------------------------------------------
+
+Private Sub PruefeMitarbeiter(ByVal g As Variant, ByVal ma As String)
+    Dim i As Long, typ As String, key As String, feld As String, wert As String, n As Long, actual As Variant
+    CaseName "Mitarbeiter-Dashboard " & ma
+    Set mWs = ThisWorkbook.Worksheets(modDashboard.SHEET_DB_MITARBEITER)
+    modDashboard.SetAuswahl modDashboard.NAME_A_SEL, ma     ' Drilldown-Form: nur die ID
+    Application.Calculate
+    For i = 2 To UBound(g, 1)
+        If CStr(g(i, 2)) = ma And Left$(CStr(g(i, 1)), 4) = "DBM_" Then
+            typ = CStr(g(i, 1))
+            key = CStr(g(i, 3))
+            feld = CStr(g(i, 4))
+            wert = CStr(g(i, 5))
+            Select Case typ
+                Case "DBM_KPI"
+                    modTest_Calc.CompareValue wert, Feldwert("DB_A_K_" & key), ma & " " & key
+                Case "DBM_COUNT"
+                    Select Case key
+                        Case "VERTRAG": actual = TabAnzahl("DB_A_TAB_VERTRAG")
+                        Case "GANTT": actual = GanttEinsen()
+                        Case Else: actual = Kategorien("P5")
+                    End Select
+                    AssertEqual CLng(wert), actual, ma & " Anzahl " & key
+                Case "DBM_VERTRAG"
+                    AssertEqual wert, CStr(NameRange("DB_A_TAB_VERTRAG").Offset(CLng(key) - 1, 0).Value), _
+                                ma & " Vertrag Rang " & key
+                Case "DBM_MONAT"
+                    actual = Diagrammwert("P5", key, IIf(feld = "IST", 1, 2))
+                    modTest_Calc.CompareValue wert, actual, ma & " Monat " & key & " " & feld
+            End Select
+            n = n + 1
+        End If
+    Next i
+    Note "Mitarbeiter " & ma & ": " & n & " Referenzwerte geprueft"
+End Sub
+
+Private Function GanttEinsen() As Long
+    Dim r As Range, c As Range
+    Set r = NameRange("DB_A_TAB_GANTT")
+    If Not r.HasSpill Then Exit Function
+    For Each c In r.SpillingToRange
+        If Not IsError(c.Value) Then
+            If CStr(c.Value) = "1" Then GanttEinsen = GanttEinsen + 1
+        End If
+    Next c
+End Function
+
+' Datenschutzschalter aus: interne Mitarbeiter (M3) weder in der Auswahl noch per eingetippter ID sichtbar
+Private Sub Datenschutz()
+    Dim r As Range, c As Range, gefunden As Boolean
+    CaseName "Mitarbeiter-Dashboard Datenschutz"
+    Set mWs = ThisWorkbook.Worksheets(modDashboard.SHEET_DB_MITARBEITER)
+    modConfig.SetValue "INTERN_PERSONENBEZUG", False
+    modDashboard.SetAuswahl modDashboard.NAME_A_SEL, "M3"
+    Application.Calculate
+    AssertEqual "", CStr(NameRange("DB_A_ID").Value), "interne ID gesperrt"
+    AssertEqual "", CStr(Feldwert("DB_A_K_NAME")), "kein Name"
+    AssertEqual 0, TabAnzahl("DB_A_TAB_VERTRAG"), "keine Vertraege"
+    Set r = Spill("AD5")
+    For Each c In r
+        If InStr(CStr(c.Value), "(M3)") > 0 Then gefunden = True
+    Next c
+    AssertTrue Not gefunden, "M3 nicht in der Auswahlliste"
+    modConfig.SetValue "INTERN_PERSONENBEZUG", True
+    Application.Calculate
+    AssertEqual "M3", CStr(NameRange("DB_A_ID").Value), "Schalter an: sichtbar"
 End Sub
