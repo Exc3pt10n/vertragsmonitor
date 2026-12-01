@@ -36,6 +36,7 @@ Private mCols As Object         ' Dictionary: Tabelle -> Collection von Array(Sp
 
 Public Sub Build_Run()
     Dim t0 As Double, reportPath As String, msg As String
+    Dim repoKeep As String, logKeep As Collection, warnKeep As Long, errKeep As Long
 
     Set mLog = New Collection
     mWarn = 0
@@ -66,10 +67,20 @@ Public Sub Build_Run()
     Info "Repository-Ordner: " & FolderName(mRepo)
     Info "Excel " & Application.Version & " (Build " & Application.Build & ")"
 
-    Info "--- 1 Schema lesen"
-    LoadSchema
-    Info "--- 2 VBA-Code importieren"
+    ' Code zuerst importieren: Aenderungen am laufenden VBA-Projekt koennen
+    ' Modulvariablen zuruecksetzen. Zustand daher lokal sichern und wiederherstellen.
+    Info "--- 1 VBA-Code importieren"
+    repoKeep = mRepo
+    Set logKeep = mLog
+    warnKeep = mWarn
+    errKeep = mErr
     ImportCode
+    mRepo = repoKeep
+    Set mLog = logKeep
+    mWarn = warnKeep
+    mErr = errKeep
+    Info "--- 2 Schema lesen"
+    LoadSchema
     Info "--- 3 Blaetter anlegen"
     EnsureSheets
     Info "--- 4 Tabellen anlegen/ergaenzen"
@@ -84,6 +95,8 @@ Public Sub Build_Run()
     GoTo Finish
 
 EH:
+    If Len(mRepo) = 0 Then mRepo = repoKeep
+    If mLog Is Nothing And Not logKeep Is Nothing Then Set mLog = logKeep
     Fail "Abbruch in Build_Run: Fehler " & Err.Number & " - " & Err.Description
     Resume Finish
 
@@ -182,61 +195,100 @@ Private Sub LoadSchema()
 End Sub
 
 Private Sub ImportCode()
-    Dim vbp As Object, comp As Object, i As Long
+    ' Vorhandene Module werden IM PLATZ ersetzt (CodeModule), nicht entfernt und neu
+    ' importiert: VBComponents.Remove wirkt erst nach Makroende. Alte und neue Module
+    ' wuerden sonst gleichzeitig existieren und "Mehrdeutiger Name" ausloesen.
+    Dim vbp As Object, comp As Object, i As Long, repoFiles As Object, key As Variant
+    Dim info As Variant, nm As String
 
     Set vbp = ThisWorkbook.VBProject
+    Set repoFiles = CreateObject("Scripting.Dictionary")
+    repoFiles.CompareMode = vbTextCompare
+    CollectFiles repoFiles, mRepo & "\src\modules", "bas", 1
+    CollectFiles repoFiles, mRepo & "\src\classes", "cls", 2
 
-    ' vorhandene Standard- und Klassenmodule entfernen (Formulare ab Phase 3)
+    ' 1. Module, die es im Repository nicht mehr gibt (oder deren Typ sich geaendert hat), entfernen
     For i = vbp.VBComponents.Count To 1 Step -1
         Set comp = vbp.VBComponents(i)
         If (comp.Type = 1 Or comp.Type = 2) And comp.Name <> BOOT_NAME Then
-            ' sofort umbenennen: Remove wirkt erst nach Makroende, sonst Namenskonflikt beim Import
-            comp.Name = Left$(comp.Name, 20) & "_alt" & CStr(i)
-            vbp.VBComponents.Remove comp
+            nm = comp.Name
+            If Not repoFiles.Exists(nm) Then
+                RemoveComponent vbp, comp
+                Warn "Modul entfernt (nicht mehr im Repository): " & nm & _
+                     " - bei Kompilierfehlern Excel schliessen, Datei neu oeffnen und Build wiederholen"
+            ElseIf repoFiles(nm)(1) <> comp.Type Then
+                RemoveComponent vbp, comp
+                Warn "Modul " & nm & " hat den Typ gewechselt und wird neu importiert - " & _
+                     "bei Kompilierfehlern Build in neu geoeffneter Datei wiederholen"
+            End If
         End If
     Next i
 
-    ImportFolder vbp, mRepo & "\src\modules", "bas", 1
-    ImportFolder vbp, mRepo & "\src\classes", "cls", 2
-    InjectDocumentCode vbp, ThisWorkbook.CodeName, mRepo & "\src\workbook\ThisWorkbook.cls"
+    ' 2. vorhandene Module ersetzen, neue importieren
+    For Each key In repoFiles.Keys
+        info = repoFiles(key)
+        Set comp = Nothing
+        On Error Resume Next
+        Set comp = vbp.VBComponents(CStr(key))
+        On Error GoTo 0
+        If comp Is Nothing Then
+            Set comp = vbp.VBComponents.Import(CStr(info(0)))
+            If comp.Name <> CStr(key) Then
+                Fail "Modulname " & comp.Name & " passt nicht zur Datei " & key
+            ElseIf comp.Type <> CLng(info(1)) Then
+                Fail "Datei " & key & " wurde nicht als erwarteter Modultyp importiert (Klassen-Header pruefen)"
+            Else
+                Info "importiert: " & key
+            End If
+        Else
+            ReplaceCode comp, CStr(info(0))
+            Info "aktualisiert: " & key
+        End If
+    Next key
+
+    ' 3. Arbeitsmappen-Modul (heisst in deutschem Excel "DieseArbeitsmappe")
+    If Len(Dir$(mRepo & "\src\workbook\ThisWorkbook.cls")) > 0 Then
+        ReplaceCode vbp.VBComponents(ThisWorkbook.CodeName), mRepo & "\src\workbook\ThisWorkbook.cls"
+        Info "Arbeitsmappen-Code eingefuegt in " & ThisWorkbook.CodeName
+    Else
+        Warn "Datei fehlt: src\workbook\ThisWorkbook.cls"
+    End If
 End Sub
 
-Private Sub ImportFolder(ByVal vbp As Object, ByVal folder As String, ByVal ext As String, ByVal expectedType As Long)
-    Dim files As Collection, f As String, comp As Object, nm As String, i As Long
-
+' Sammelt Dateien eines Ordners: Modulname -> Array(Pfad, erwarteter Typ)
+Private Sub CollectFiles(ByVal d As Object, ByVal folder As String, ByVal ext As String, ByVal compType As Long)
+    Dim f As String
     If Not FolderExists(folder) Then
         Info "Ordner nicht vorhanden (ok): " & Mid$(folder, Len(mRepo) + 2)
         Exit Sub
     End If
-    Set files = New Collection
     f = Dir$(folder & "\*." & ext)
     Do While Len(f) > 0
-        files.Add f
+        d(Left$(f, InStrRev(f, ".") - 1)) = Array(folder & "\" & f, compType)
         f = Dir$()
     Loop
-    For i = 1 To files.Count
-        Set comp = vbp.VBComponents.Import(folder & "\" & files(i))
-        nm = Left$(files(i), InStrRev(files(i), ".") - 1)
-        If comp.Name <> nm Then
-            Fail "Modulname " & comp.Name & " passt nicht zur Datei " & files(i)
-        ElseIf comp.Type <> expectedType Then
-            Fail "Datei " & files(i) & " wurde nicht als erwarteter Modultyp importiert (Klassen-Header pruefen)"
-        Else
-            Info "importiert: " & files(i)
-        End If
-    Next i
 End Sub
 
-Private Sub InjectDocumentCode(ByVal vbp As Object, ByVal codeName As String, ByVal path As String)
-    Dim txt As String, lines As Variant, i As Long, body As String, started As Boolean, l As String
-    Dim cm As Object
+Private Sub RemoveComponent(ByVal vbp As Object, ByVal comp As Object)
+    ' sofort umbenennen, damit der Name frei ist (Remove wirkt erst nach Makroende)
+    comp.Name = Left$(comp.Name, 20) & "_alt" & Format$(Timer * 100, "0")
+    vbp.VBComponents.Remove comp
+End Sub
 
-    If Len(Dir$(path)) = 0 Then
-        Warn "Datei fehlt: src\workbook\ThisWorkbook.cls"
-        Exit Sub
-    End If
-    txt = ReadText(path)
-    lines = Split(Replace(txt, vbCrLf, vbLf), vbLf)
+' Ersetzt den Code eines Moduls durch den Inhalt der Datei (ohne Kopf- und Attributzeilen).
+' Hinweis: Klassenattribute (z. B. VB_PredeclaredId) werden dabei nicht geaendert.
+Private Sub ReplaceCode(ByVal comp As Object, ByVal path As String)
+    Dim cm As Object, body As String
+    body = CodeBody(path)
+    Set cm = comp.CodeModule
+    If cm.CountOfLines > 0 Then cm.DeleteLines 1, cm.CountOfLines
+    cm.AddFromString body
+End Sub
+
+' Liefert den Code einer exportierten Moduldatei ohne VERSION/BEGIN/END/Attribute-Kopf.
+Private Function CodeBody(ByVal path As String) As String
+    Dim lines As Variant, i As Long, body As String, started As Boolean, l As String
+    lines = Split(Replace(ReadText(path), vbCrLf, vbLf), vbLf)
     For i = LBound(lines) To UBound(lines)
         l = lines(i)
         If Not started Then
@@ -249,12 +301,8 @@ Private Sub InjectDocumentCode(ByVal vbp As Object, ByVal codeName As String, By
     Do While Right$(body, 4) = vbCrLf & vbCrLf
         body = Left$(body, Len(body) - 2)
     Loop
-
-    Set cm = vbp.VBComponents(codeName).CodeModule
-    If cm.CountOfLines > 0 Then cm.DeleteLines 1, cm.CountOfLines
-    cm.AddFromString body
-    Info "Arbeitsmappen-Code eingefuegt in " & codeName
-End Sub
+    CodeBody = body
+End Function
 
 Private Sub EnsureSheets()
     Dim s As Variant, ws As Worksheet, prev As Worksheet
@@ -392,7 +440,7 @@ Private Sub LoadSeedFile(ByVal relPath As String, ByVal tableName As String)
         r = rows(i)
         k = ""
         For Each c In keyCols
-            k = k & "|" & Fld(r, hdr, CStr(c))
+            k = k & "|" & KeyStr(ConvertValue(Fld(r, hdr, CStr(c)), ColumnType(cols, CStr(c)), False))
         Next c
         If existing.Exists(k) Then
             skipped = skipped + 1
@@ -658,7 +706,11 @@ End Function
 Private Function KeyStr(ByVal v As Variant) As String
     If IsError(v) Or IsEmpty(v) Or IsNull(v) Then
         KeyStr = ""
-    ElseIf VarType(v) = vbDouble Or VarType(v) = vbLong Or VarType(v) = vbInteger Then
+    ElseIf VarType(v) = vbDate Then
+        KeyStr = Format$(v, "yyyy-mm-dd")
+    ElseIf VarType(v) = vbBoolean Then
+        KeyStr = IIf(v, "TRUE", "FALSE")
+    ElseIf VarType(v) = vbDouble Or VarType(v) = vbLong Or VarType(v) = vbInteger Or VarType(v) = vbCurrency Then
         KeyStr = Trim$(Str$(v))
     Else
         KeyStr = CStr(v)

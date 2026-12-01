@@ -165,7 +165,7 @@ Public Sub DeleteFirstRows(ByVal tbl As ListObject, ByVal n As Long)
     Set ws = tbl.Parent
     wasProt = modApp.UnprotectSheet(ws)
     On Error GoTo EH
-    tbl.DataBodyRange.Resize(n).Delete
+    tbl.DataBodyRange.Resize(n).Delete Shift:=xlShiftUp
     If wasProt Then modApp.ProtectSheet ws
     Exit Sub
 EH:
