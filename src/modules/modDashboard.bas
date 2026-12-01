@@ -524,7 +524,7 @@ Private Sub Druck(ByVal ws As Worksheet)
         .PaperSize = xlPaperA4
         .Zoom = False
         .FitToPagesWide = 1
-        .FitToPagesTall = 2
+        .FitToPagesTall = False      ' Hoehe frei, damit der manuelle Seitenumbruch gilt
         .CenterHorizontally = True
         .LeftMargin = Application.CentimetersToPoints(1)
         .RightMargin = Application.CentimetersToPoints(1)
@@ -532,6 +532,9 @@ Private Sub Druck(ByVal ws As Worksheet)
         .BottomMargin = Application.CentimetersToPoints(1)
         .CenterFooter = "&8" & modText.T("DB_M_TITEL") & " - &P/&N"
     End With
+    ' Seite 1: Kopf, Kacheln, Termine, Diagramme; Seite 2: Toplisten (Ueberschrift nicht von der Tabelle trennen)
+    ws.ResetAllPageBreaks
+    ws.HPageBreaks.Add Before:=ws.Range("A" & (ROW_TOP_RISIKO - 2))
 End Sub
 
 ' PDF eines Dashboards im Unterordner Export neben der Arbeitsmappe; Rueckgabe: Pfad
