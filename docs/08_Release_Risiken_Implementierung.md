@@ -250,6 +250,10 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 - **6b ✅ umgesetzt:** Forecast nach Kap. 13 (Blending, effektives Ende, Monatsforecast mit Tagessatz, Korridor,
   Reichweite, Abweichungen), Overrides mit `frmForecastOverride` und Vorschau, Snapshots und Budgettrend,
   Forecast je Mitarbeiter und Projekt, `Test_Performance`. Schema 5 (`ENDE_EFF`, `FC_DELTA_*`). Regeln in Kap. 15.8.
+  **Performance (Windows, 01.12.2026, im Speicher):** Regelkaskade 150.000 Buchungen 9,1 s, Monatsverdichtung
+  5,1 s, Kennzahlen und Forecast 1.500 Verträge 14,0 s – zusammen 28,2 s, knapp unter der Grenze von 30 s;
+  das Schreiben der Tabellen kommt hinzu (Richtwert 150.000 Zeilen ≈ 3 s). *Maßnahme Phase 9:* Spaltenindizes
+  in den Schleifen zwischenspeichern, Dictionary-Erzeugung je Vertrag reduzieren, Zeitmessung je Schritt.
 - **Claude Code:** `clsCalcService` (Orchestrierung 7.3), Kennzahlen 15.1, `IForecastMethod` +
   Implementierungen, Korridor, Reichweite, Trend, Overrides (`frmForecastOverride`), Snapshots,
   `tbl_Forecast_Monat`; Referenzimplementierung vollständig, Golden Files für ≥ 15 Szenarien

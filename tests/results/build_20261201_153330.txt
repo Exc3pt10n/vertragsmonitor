@@ -1,0 +1,119 @@
+INFO  Build gestartet 2026-12-01 15:33:29
+INFO  Repository-Ordner: vertragsmonitor-claude-gifted-davinci-wbsh4n
+INFO  Excel 16.0 (Build 20625)
+INFO  --- 1 VBA-Code importieren
+INFO  aktualisiert: modApp
+INFO  aktualisiert: modCalc
+INFO  aktualisiert: modCalendar
+INFO  aktualisiert: modCatsZuord
+INFO  aktualisiert: modConfig
+INFO  aktualisiert: modData
+INFO  aktualisiert: modErr
+INFO  importiert: modFcOverride
+INFO  aktualisiert: modFile
+INFO  aktualisiert: modIds
+INFO  aktualisiert: modImport
+INFO  aktualisiert: modImportCATS
+INFO  aktualisiert: modImportFLM
+INFO  aktualisiert: modKlaerung
+INFO  aktualisiert: modListen
+INFO  aktualisiert: modLog
+INFO  aktualisiert: modMaint
+INFO  aktualisiert: modMitarbeiter
+INFO  aktualisiert: modNavigation
+INFO  aktualisiert: modParse
+INFO  aktualisiert: modProjekt
+INFO  aktualisiert: modSchema
+INFO  aktualisiert: modSecurity
+INFO  aktualisiert: modSuche
+INFO  aktualisiert: modText
+INFO  aktualisiert: modUI
+INFO  aktualisiert: modVertrag
+INFO  aktualisiert: clsImportPlan
+INFO  aktualisiert: clsTable
+INFO  aktualisiert: modTestRunner
+INFO  aktualisiert: modTest_Calc
+INFO  aktualisiert: modTest_Calendar
+INFO  aktualisiert: modTest_Cats
+INFO  aktualisiert: modTest_File
+INFO  aktualisiert: modTest_Forms
+INFO  aktualisiert: modTest_Ids
+INFO  aktualisiert: modTest_Import
+INFO  aktualisiert: modTest_Maint
+INFO  aktualisiert: modTest_Mitarbeiter
+INFO  aktualisiert: modTest_Parse
+INFO  importiert: modTest_Perf
+INFO  aktualisiert: modTest_Table
+INFO  aktualisiert: modTest_Vertrag
+INFO  Arbeitsmappen-Code eingefuegt in DieseArbeitsmappe
+INFO  --- 1b Formulare erzeugen
+INFO  Formular erzeugt: frmAuswahl (6 Steuerelemente)
+INFO  Formular erzeugt: frmForecastOverride (19 Steuerelemente)
+INFO  Formular erzeugt: frmImport (23 Steuerelemente)
+INFO  Formular erzeugt: frmKlaerung (20 Steuerelemente)
+INFO  Formular erzeugt: frmMitarbeiter (31 Steuerelemente)
+INFO  Formular erzeugt: frmProjekt (23 Steuerelemente)
+INFO  Formular erzeugt: frmSuche (12 Steuerelemente)
+INFO  Formular erzeugt: frmVertrag (96 Steuerelemente)
+INFO  --- 2 Schema lesen
+INFO  38 Blaetter, 33 Tabellen, 374 Spalten im Schema
+INFO  --- 3 Blaetter anlegen
+INFO  --- 4 Tabellen anlegen/ergaenzen
+INFO  Tabelle vorhanden: tbl_Mitarbeiter (5 Zeilen)
+INFO  Tabelle vorhanden: tbl_Lieferant (3 Zeilen)
+INFO  Tabelle vorhanden: tbl_Projekt (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Kontierung (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Vertrag (4 Zeilen)
+INFO  Tabelle vorhanden: tbl_Vertragsgruppe (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Kondition (4 Zeilen)
+INFO  Tabelle vorhanden: tbl_Vertragsaenderung (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Zuordnung (5 Zeilen)
+INFO  Tabelle vorhanden: tbl_CATS (8 Zeilen)
+INFO  Tabelle vorhanden: tbl_CATS_Override (2 Zeilen)
+INFO  Tabelle vorhanden: tbl_CATS_Monat (6 Zeilen)
+INFO  Tabelle vorhanden: tbl_Massnahme (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_ForecastOverride (0 Zeilen)
+INFO  Spalte ergaenzt: tbl_Kennzahl.ENDE_EFF
+INFO  Spalte ergaenzt: tbl_Kennzahl.FC_DELTA_EUR_1M
+INFO  Spalte ergaenzt: tbl_Kennzahl.FC_DELTA_PCT_1M
+INFO  Spalte ergaenzt: tbl_Kennzahl.FC_DELTA_EUR_3M
+INFO  Spalte ergaenzt: tbl_Kennzahl.FC_DELTA_PCT_3M
+INFO  Tabelle vorhanden: tbl_Ampel_Detail (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Forecast_Monat (5 Zeilen)
+INFO  Tabelle vorhanden: tbl_Snapshot (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_MA_Kennzahl (4 Zeilen)
+INFO  Tabelle vorhanden: tbl_Projekt_Kennzahl (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Config (30 Zeilen)
+INFO  Tabelle vorhanden: tbl_Schwellwert (15 Zeilen)
+INFO  Tabelle vorhanden: tbl_Feiertag (117 Zeilen)
+INFO  Tabelle vorhanden: tbl_Saison (12 Zeilen)
+INFO  Tabelle vorhanden: tbl_ImportMapping (48 Zeilen)
+INFO  Tabelle vorhanden: tbl_Import (5 Zeilen)
+INFO  Tabelle vorhanden: tbl_ImportFehler (12 Zeilen)
+INFO  Tabelle vorhanden: tbl_Aenderung (25 Zeilen)
+INFO  Tabelle vorhanden: tbl_Log (47 Zeilen)
+INFO  Tabelle vorhanden: tbl_Benutzer (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Nummernkreis (9 Zeilen)
+INFO  Tabelle vorhanden: tbl_Sperre (0 Zeilen)
+INFO  Tabelle vorhanden: tbl_Text (286 Zeilen)
+INFO  --- 5 Vorbelegungen laden
+INFO  Vorbelegung tbl_Config: 0 neu, 30 bereits vorhanden
+INFO  Vorbelegung tbl_Schwellwert: 0 neu, 15 bereits vorhanden
+INFO  Vorbelegung tbl_ImportMapping: Inhalt wird ersetzt
+INFO  Vorbelegung tbl_ImportMapping: 48 neu, 0 bereits vorhanden
+INFO  Vorbelegung tbl_Nummernkreis: 0 neu, 9 bereits vorhanden
+INFO  Vorbelegung tbl_Saison: 0 neu, 12 bereits vorhanden
+INFO  Vorbelegung tbl_Text: Inhalt wird ersetzt
+INFO  Vorbelegung tbl_Text: 314 neu, 0 bereits vorhanden
+INFO  --- 6 Schemaversion setzen und aufraeumen
+INFO  SCHEMA_VERSION = 5
+INFO  --- 7 Anwendung initialisieren und Selbsttest
+INFO  Selbsttest: INFO: Feiertag-Datum vor dem Abgleich gelesen als Date / Format dd.mm.yyyy
+INFO  Selbsttest: OK: Feiertage ergaenzt: 0, Dubletten entfernt: 0
+INFO  Selbsttest: OK: 33 von 33 Tabellen vorhanden
+INFO  Selbsttest: OK: Konfiguration lesbar (STD_JE_PT_DEFAULT = 8)
+INFO  Selbsttest: OK: Texte lesbar
+INFO  Selbsttest: OK: Kalender 2026: 252 Arbeitstage
+INFO  Selbsttest: OK: Protokoll beschreibbar
+INFO  Dauer: 4,5 s
+INFO  ERGEBNIS: OK (0 Fehler, 0 Warnungen)
