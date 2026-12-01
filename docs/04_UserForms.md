@@ -126,7 +126,12 @@ Vertrag, Titel*, Beschreibung, Verantwortlich*, Fällig*, Status, Ergebnis. Aus 
 Doppelklick → „Maßnahme anlegen“.
 
 ### `frmVerlaengerung`
-Für bestehende Verträge: Art (Laufzeitverlängerung, Budgetaufstockung, neuer Satz, Folgevertrag).
+*Umsetzung Phase 9a:* Konzentriert auf den Folgevertrag – neu anlegen (Entwurf ab Ende + 1 mit Stammdaten,
+neuem Ende/Budget/Tagessatz und den laufenden Zuordnungen) oder einen vorhandenen, z. B. importierten Vertrag als
+Nachfolger verknüpfen (`VORGAENGER_ID`, Zyklusprüfung); Eintrag in `tbl_Vertragsaenderung` (Art FOLGEVERTRAG).
+Laufzeit-, Budget- und Satzänderungen am selben Vertrag pflegt der Vertragsassistent (mit Änderungsgrund) bzw. bei
+SAP-Verträgen der Import (Feldhoheit SAP).
+Ursprüngliches Konzept: Art (Laufzeitverlängerung, Budgetaufstockung, neuer Satz, Folgevertrag).
 „Folgevertrag“ legt neuen Vertrag mit `VORGAENGER_ID` an und kopiert Zuordnungen.
 *Begründung:* In SAP ist eine Verlängerung oft eine **neue Bestellung** – die Verkettung erhält die
 Historie (Einsatzdauer, Kostentrend über Vertragsgenerationen).

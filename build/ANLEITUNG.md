@@ -353,6 +353,24 @@ Benutzer mit Rolle Administrator.
    setzen → er erscheint in „Offene Freigaben“ mit „Status wurde von Hand gesetzt“ und wird nicht mehr automatisch
    freigegeben.
 
+## Restliche Masken und Sperre testen (ab Phase 9a)
+
+1. `Test_RunAll` (neu: `modTest_Massnahme`, `modTest_Saison`, `modTest_Benutzer`).
+2. **Maßnahmen:** Vertrags-Dashboard → **Maßnahmen** → neue Maßnahme (Titel, Verantwortlich, Fällig in 2 Wochen)
+   speichern; Status „erledigt“ ohne Ergebnis wird abgelehnt. Startseite → **Maßnahmen** zeigt sie; Doppelklick
+   öffnet sie wieder. Im Vertrags-Dashboard erscheint sie unter „Maßnahmen“.
+3. **Folgevertrag:** Startseite → **Verlängerung / Folgevertrag** → Vertrag wählen → „Folgevertrag neu anlegen“
+   mit Begründung → neuer Entwurf mit Beginn am Tag nach dem Ende, Zuordnungen übernommen, `VORGAENGER_ID` gesetzt.
+   Gegenprobe „verknüpfen“: einen anderen Vertrag aus der Liste als Nachfolger wählen.
+4. **Konfiguration → Feiertage:** Jahr wählen, „Fehlende Feiertage erzeugen“, einen betrieblichen Tag
+   (Faktor 0,5) hinzufügen und wieder entfernen. **Saisonfaktoren:** „Aus Historie berechnen“ meldet bei den
+   Testdaten „zu wenig Historie“ (richtig); einen manuellen Faktor setzen und wieder leeren.
+5. **Benutzer und Rollen:** sich selbst als Administrator eintragen; einen Kollegen als Leser; versuchen, die
+   eigene Rolle auf „Lesen“ zu setzen → wird abgelehnt.
+6. **Sperre:** In `S_System` (Entwicklermodus) eine Zeile mit fremdem Namen und aktueller Zeit eintragen →
+   „Kennzahlen berechnen“ meldet „… führt seit … einen Vorgang aus“. Zeit auf vor 3 Stunden setzen → Berechnung
+   läuft und übernimmt die Sperre. Danach ist `S_System` wieder leer.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

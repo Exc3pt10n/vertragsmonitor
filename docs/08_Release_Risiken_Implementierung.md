@@ -293,7 +293,15 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 - **Mensch:** Layout-Review, Test in Excel im Browser.
 - **Abnahme:** 17.3-5; alle 12 Managementfragen anhand Testdaten beantwortbar (Checkliste).
 
-#### Phase 9 – Härtung & Pilot (5–7 PT)
+#### Phase 9 – Härtung & Pilot (5–7 PT) – in Arbeit
+- **9a – umgesetzt, Abnahme unter Windows steht aus:** restliche Masken aus Kap. 10 – `frmMassnahme` + `L_Massnahmen`,
+  `frmVerlaengerung` (Folgevertrag anlegen/verknüpfen, `modVerlaengerung`), `frmKonfiguration` Reiter Feiertage und
+  Saisonfaktoren (Berechnung nach Kap. 13.11, `tools/reference_saison.py`), `frmBenutzer` (Schutz vor
+  Selbstaussperrung), `frmMeldung`; Single-Writer-Sperre `modSperre` (Import, Neuberechnung, Neuzuordnung,
+  Hinweis beim Öffnen); Handbücher `docs/handbuch/`.
+  *Bewusst nicht umgesetzt:* `frmImportMapping` (Mapping wird im Repository gepflegt und beim Build ersetzt),
+  `frmFortschritt` (Statusleiste genügt). *Offen:* Verdichtung alter CATS-Einzelbuchungen
+  (`AUFBEWAHRUNG_MONATE_EINZEL`), Pilot mit echten Daten.
 - Fehlerszenarien (Abbruch mitten im Import,
   verwaiste Sperre), Dokumentation (Anwender-/Admin-/Entwicklerhandbuch), Pilot mit 1–2 Projekten,
   Feedback-Runde, Bugfixing.

@@ -4,8 +4,9 @@ Excel-VBA-Anwendung zur Vertrags-, Budget- und Forecastüberwachung für interne
 Mitarbeiter auf Basis von SAP-Exporten (Bestellungen, CATS). SAP bleibt führend, Excel ist das
 Analyse-, Forecast- und Steuerungswerkzeug.
 
-**Status:** Phasen 0–7 abgenommen. Phase 8a (Management-Dashboard) abgenommen; 8b (Vertrags- und Projekt-Dashboard,
-Drilldown) und 8c (Mitarbeiter-Dashboard, automatische Freigabe) umgesetzt – Abnahme unter Windows steht aus.
+**Status:** Phasen 0–7 und 8a abgenommen. Umgesetzt, Abnahme unter Windows steht aus: 8b/8c (Vertrags-, Projekt-,
+Mitarbeiter-Dashboard, automatische Freigabe) und 9a (Maßnahmen, Folgevertrag, Konfiguration Feiertage/Saison,
+Benutzerpflege, Sperre, Handbücher). Offen: Pilot mit echten Daten, SharePoint (Phase 10).
 Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
 
 ## Repository-Struktur
@@ -32,6 +33,7 @@ Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
 | G | 16 Dashboards | [docs/07_Dashboards.md](docs/07_Dashboards.md) |
 | H | 17 MVP · 18 Roadmap 2.0 · 19 Risiken · 20 Implementierungsplan | [docs/08_Release_Risiken_Implementierung.md](docs/08_Release_Risiken_Implementierung.md) |
 | – | Verfahrensbeschreibung (Entwurf für BR/DSB) | [docs/09_Verfahrensbeschreibung_Entwurf.md](docs/09_Verfahrensbeschreibung_Entwurf.md) |
+| – | Handbücher: Anwender · Administrator · Entwickler | [docs/handbuch/](docs/handbuch/01_Anwenderhandbuch.md) |
 
 ## Die wichtigsten Entscheidungen auf einen Blick
 
