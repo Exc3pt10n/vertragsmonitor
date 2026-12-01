@@ -243,7 +243,10 @@ Voraussetzung: Testmappe aus den bisherigen Handtests, keine aktiven Forecast-An
 
 1. **Kennzahlen berechnen.** Alle Verträge sind Entwürfe; bewertet werden nur Laufzeit und Entscheidung →
    in `R_Kennzahl` überall `AMPEL` GRUEN. `R_AmpelDetail` hat je Vertrag 13 Zeilen (die meisten NA).
-2. Vertrag 4500000001/10 im Vertragsassistenten auf Status **AKTIV** setzen. Eine Statusänderung braucht einen
+2. Vorbereitung: Importierte Verträge sind Entwürfe ohne Projekt und Verantwortlichen – beides ist für AKTIV Pflicht.
+   Startseite → **Projekt anlegen** (z. B. `PRJ-TEST`, Name `Testprojekt`, Status AKTIV). Dann im Vertragsassistenten
+   für 4500000001/10 auf Seite 1 **Projekt** `PRJ-TEST` und **Vertragsverantwortlicher** (z. B. `Frau Test`) eintragen.
+   Vertrag 4500000001/10 auf Status **AKTIV** setzen. Eine Statusänderung braucht einen
    **Änderungsgrund** (Seite 5, z. B. `Test Ampel`); die Warnung „Entscheidungstermin überschritten“ beim Speichern
    ist richtig (sie bezieht sich auf heute) und kann bestätigt werden. Dann **Kennzahlen berechnen**.
    Erwartet: `AMPEL` GELB, Grund „Forecast nur 7,5% des Budgets – Unterausschöpfung“ (25 % der Laufzeit vorbei,
@@ -253,7 +256,9 @@ Voraussetzung: Testmappe aus den bisherigen Handtests, keine aktiven Forecast-An
    berechnen. Der Entscheidungstermin 23.01.2026 liegt vor dem Datenstand → `AMPEL` ROT, Grund beginnt mit
    „Verlängerungsentscheidung seit 67 Tagen überfällig (fällig am 23.01.2026)“, `EXPOSURE_EUR` 1.200
    (Ø Monatskosten), `RISIKO_SCORE` 3.001.200.
-4. `R_MaKennzahl`: Max Muster und Erika Beispiel (am 31.03. dem Vertrag zugeordnet) haben `AMPEL` ROT,
+4. `R_ProjektKennzahl` hat jetzt eine Zeile `PRJ-TEST` mit der Ampel des Vertrags (ohne Projektbudget ist der
+   Indikator Projektbudget neutral).
+   `R_MaKennzahl`: Max Muster und Erika Beispiel (am 31.03. dem Vertrag zugeordnet) haben `AMPEL` ROT,
    `ANZ_KRITISCH` 1.
 5. Zum Aufräumen Verlängerungsbedarf, Kündigungsfrist und Status zurücksetzen (Statusänderung wieder mit Grund).
 6. `Test_Performance` erneut ausführen: Das Protokoll enthält jetzt auch die Zeit für die Ampeln; Summe unter 30 s.
