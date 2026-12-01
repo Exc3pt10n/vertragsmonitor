@@ -240,6 +240,13 @@ End Property
 
 ' Zeile zum Schluessel (Werte in Reihenfolge der Indexspalten); 0 = nicht gefunden.
 Public Function FindRow(ParamArray keyValues() As Variant) As Long
+    Dim a As Variant
+    a = keyValues
+    FindRow = FindRowArr(a)
+End Function
+
+' Wie FindRow, Schluesselwerte als Array (z. B. aus einem Datensatz zusammengestellt).
+Public Function FindRowArr(ByVal keyValues As Variant) As Long
     Dim k As String, i As Long
     If mIndex Is Nothing Then
         modErr.RaiseErr ERR_BASE + 20, "clsTable.FindRow", "Kein Index fuer " & mName & " (BuildIndex fehlt)"
@@ -247,7 +254,7 @@ Public Function FindRow(ParamArray keyValues() As Variant) As Long
     For i = LBound(keyValues) To UBound(keyValues)
         k = k & KEY_SEP & KeyPart(keyValues(i))
     Next i
-    If mIndex.Exists(k) Then FindRow = mIndex(k)
+    If mIndex.Exists(k) Then FindRowArr = mIndex(k)
 End Function
 
 '------------------------------------------------------------------------------

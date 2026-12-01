@@ -20,7 +20,7 @@ Option Explicit
 Private Const BOOT_NAME As String = "modBootstrap"
 ' Bei jeder Aenderung an diesem Modul erhoehen: Build_Run bricht ab, wenn das
 ' Modul im Repository neuer ist (der Build kann sich nicht selbst ersetzen).
-Private Const BOOT_VERSION As Long = 2
+Private Const BOOT_VERSION As Long = 3
 Private Const SCHEMA_MODULE As String = "modSchema"
 Private Const REPO_NAME_KEY As String = "BUILD_REPO_PATH"
 Private Const SHEET_PWD As String = ""          ' identisch mit modApp.SHEET_PWD
@@ -79,6 +79,10 @@ Public Sub Build_Run()
     warnKeep = mWarn
     errKeep = mErr
     ImportCode
+    mRepo = repoKeep
+    Set mLog = logKeep
+    Info "--- 1b Formulare erzeugen"
+    BuildForms
     mRepo = repoKeep
     Set mLog = logKeep
     mWarn = warnKeep
@@ -259,6 +263,214 @@ Private Sub ImportCode()
         Warn "Datei fehlt: src\workbook\ThisWorkbook.cls"
     End If
 End Sub
+
+' Erzeugt bzw. aktualisiert alle UserForms aus schema\forms\*.csv.
+' Vorhandene Formulare werden nicht entfernt (Remove wirkt erst nach Makroende),
+' sondern geleert und neu befuellt. Der Code kommt aus src\forms\<Name>.bas.
+Private Sub BuildForms()
+    Dim folder As String, f As String, files As Collection, i As Long
+    folder = mRepo & "\schema\forms"
+    If Not FolderExists(folder) Then
+        Info "Ordner nicht vorhanden (ok): schema\forms"
+        Exit Sub
+    End If
+    Set files = New Collection
+    f = Dir$(folder & "\*.csv")
+    Do While Len(f) > 0
+        files.Add f
+        f = Dir$()
+    Loop
+    For i = 1 To files.Count
+        BuildForm folder & "\" & files(i)
+    Next i
+End Sub
+
+Private Sub BuildForm(ByVal path As String)
+    Dim rows As Collection, hdr As Variant, r As Variant, i As Long, vbp As Object, comp As Object
+    Dim des As Object, formName As String, ctls As Object, ctl As Object, container As Object
+    Dim typ As String, codePath As String, n As Long
+
+    Set rows = ReadCsv(path)
+    hdr = rows(1)
+    If rows.Count < 2 Then
+        Fail "Formulardatei ohne Inhalt: " & FolderName(path)
+        Exit Sub
+    End If
+    r = rows(2)
+    If UCase$(Fld(r, hdr, "TYP")) <> "FORM" Then
+        Fail "Erste Zeile muss TYP=FORM sein: " & FolderName(path)
+        Exit Sub
+    End If
+    formName = Fld(r, hdr, "NAME")
+
+    Set vbp = ThisWorkbook.VBProject
+    Set comp = Nothing
+    On Error Resume Next
+    Set comp = vbp.VBComponents(formName)
+    On Error GoTo 0
+    If comp Is Nothing Then
+        Set comp = vbp.VBComponents.Add(3)   ' vbext_ct_MSForm
+        comp.Name = formName
+    ElseIf comp.Type <> 3 Then
+        Fail "Komponente " & formName & " existiert, ist aber kein Formular"
+        Exit Sub
+    End If
+
+    Set des = comp.Designer
+    If des Is Nothing Then
+        Fail "Formular " & formName & ": Designer nicht verfuegbar. Bitte im VBA-Editor alle " & _
+             "Formularfenster schliessen und den Build wiederholen."
+        Exit Sub
+    End If
+    ClearDesigner des
+
+    comp.Properties("Caption").Value = Fld(r, hdr, "CAPTION")
+    comp.Properties("Width").Value = Val(Fld(r, hdr, "WIDTH"))
+    comp.Properties("Height").Value = Val(Fld(r, hdr, "HEIGHT"))
+    ApplyFormProps comp, Fld(r, hdr, "EIGENSCHAFTEN")
+
+    Set ctls = CreateObject("Scripting.Dictionary")
+    ctls.CompareMode = vbTextCompare
+    For i = 3 To rows.Count
+        r = rows(i)
+        typ = UCase$(Fld(r, hdr, "TYP"))
+        Set container = ResolveContainer(des, ctls, Fld(r, hdr, "PARENT"))
+        If container Is Nothing Then
+            Fail "Formular " & formName & ": Container '" & Fld(r, hdr, "PARENT") & "' fuer " & Fld(r, hdr, "NAME") & " fehlt"
+        Else
+            Set ctl = container.Add(ProgId(typ), Fld(r, hdr, "NAME"), True)
+            ctl.Left = Val(Fld(r, hdr, "LEFT"))
+            ctl.Top = Val(Fld(r, hdr, "TOP"))
+            ctl.Width = Val(Fld(r, hdr, "WIDTH"))
+            ctl.Height = Val(Fld(r, hdr, "HEIGHT"))
+            If Len(Fld(r, hdr, "CAPTION")) > 0 Then ctl.Caption = Fld(r, hdr, "CAPTION")
+            ApplyControlProps ctl, typ, Fld(r, hdr, "EIGENSCHAFTEN")
+            ctls.Add Fld(r, hdr, "NAME"), ctl
+            n = n + 1
+        End If
+    Next i
+
+    codePath = mRepo & "\src\forms\" & formName & ".bas"
+    If Len(Dir$(codePath)) > 0 Then
+        ReplaceCode comp, codePath
+    Else
+        Warn "Kein Code fuer Formular " & formName & " (src\forms\" & formName & ".bas)"
+    End If
+    Info "Formular erzeugt: " & formName & " (" & n & " Steuerelemente)"
+End Sub
+
+Private Sub ClearDesigner(ByVal des As Object)
+    Dim guard As Long, i As Long
+    ' verschachtelte Elemente verschwinden mit ihrem Container; daher mehrere Durchlaeufe
+    Do While des.Controls.Count > 0 And guard < 20
+        For i = des.Controls.Count - 1 To 0 Step -1
+            On Error Resume Next
+            des.Controls.Remove des.Controls(i).Name
+            On Error GoTo 0
+        Next i
+        guard = guard + 1
+    Loop
+End Sub
+
+' Liefert die Controls-Sammlung des Ziels: Formular, Frame oder MultiPage-Seite ("mpg:1").
+Private Function ResolveContainer(ByVal des As Object, ByVal ctls As Object, ByVal parent As String) As Object
+    Dim p As Long, nm As String, idx As Long
+    If Len(parent) = 0 Then
+        Set ResolveContainer = des.Controls
+        Exit Function
+    End If
+    p = InStr(parent, ":")
+    If p > 0 Then
+        nm = Left$(parent, p - 1)
+        idx = CLng(Val(Mid$(parent, p + 1)))
+        If ctls.Exists(nm) Then Set ResolveContainer = ctls(nm).Pages(idx).Controls
+    ElseIf ctls.Exists(parent) Then
+        Set ResolveContainer = ctls(parent).Controls
+    End If
+End Function
+
+Private Function ProgId(ByVal typ As String) As String
+    Select Case typ
+        Case "LABEL": ProgId = "Forms.Label.1"
+        Case "TEXTBOX": ProgId = "Forms.TextBox.1"
+        Case "COMBOBOX": ProgId = "Forms.ComboBox.1"
+        Case "LISTBOX": ProgId = "Forms.ListBox.1"
+        Case "COMMANDBUTTON": ProgId = "Forms.CommandButton.1"
+        Case "CHECKBOX": ProgId = "Forms.CheckBox.1"
+        Case "OPTIONBUTTON": ProgId = "Forms.OptionButton.1"
+        Case "FRAME": ProgId = "Forms.Frame.1"
+        Case "MULTIPAGE": ProgId = "Forms.MultiPage.1"
+        Case Else: Err.Raise vbObjectError + 903, "modBootstrap", "Unbekannter Steuerelementtyp " & typ
+    End Select
+End Function
+
+Private Sub ApplyFormProps(ByVal comp As Object, ByVal props As String)
+    Dim parts As Variant, i As Long, p As Long, key As String
+    If Len(props) = 0 Then Exit Sub
+    parts = Split(props, "|")
+    For i = LBound(parts) To UBound(parts)
+        p = InStr(parts(i), "=")
+        If p > 0 Then
+            key = Trim$(Left$(parts(i), p - 1))
+            On Error Resume Next
+            comp.Properties(key).Value = PropValue(Mid$(parts(i), p + 1))
+            If Err.Number <> 0 Then Warn "Formulareigenschaft " & key & " nicht gesetzt: " & Err.Description
+            On Error GoTo 0
+        End If
+    Next i
+End Sub
+
+Private Sub ApplyControlProps(ByVal ctl As Object, ByVal typ As String, ByVal props As String)
+    Dim parts As Variant, i As Long, p As Long, key As String, v As Variant, pages As Variant, j As Long
+    If Len(props) = 0 Then Exit Sub
+    parts = Split(props, "|")
+    For i = LBound(parts) To UBound(parts)
+        p = InStr(parts(i), "=")
+        If p > 0 Then
+            key = Trim$(Left$(parts(i), p - 1))
+            v = PropValue(Mid$(parts(i), p + 1))
+            On Error Resume Next
+            Select Case LCase$(key)
+                Case "fontsize": ctl.Font.Size = v
+                Case "fontbold": ctl.Font.Bold = v
+                Case "pages"
+                    ' MultiPage: Seiten mit Beschriftungen, getrennt durch ","
+                    pages = Split(CStr(v), ",")
+                    Do While ctl.Pages.Count > 0
+                        ctl.Pages.Remove 0
+                    Loop
+                    For j = LBound(pages) To UBound(pages)
+                        ctl.Pages.Add "pg" & j, Trim$(pages(j))
+                    Next j
+                Case Else: CallByName ctl, key, VbLet, v
+            End Select
+            If Err.Number <> 0 Then Warn "Eigenschaft " & key & " fuer " & ctl.Name & " nicht gesetzt: " & Err.Description
+            On Error GoTo 0
+        End If
+    Next i
+End Sub
+
+' "True"/"False" -> Boolean, reine Zahl -> Double (Punkt als Dezimaltrennzeichen), sonst Text.
+Private Function PropValue(ByVal s As String) As Variant
+    Dim i As Long, ch As String, numeric As Boolean
+    s = Trim$(s)
+    If LCase$(s) = "true" Then
+        PropValue = True
+    ElseIf LCase$(s) = "false" Then
+        PropValue = False
+    Else
+        numeric = (Len(s) > 0)
+        For i = 1 To Len(s)
+            ch = Mid$(s, i, 1)
+            If Not (ch Like "#" Or ch = "." Or (ch = "-" And i = 1)) Then numeric = False
+        Next i
+        If numeric Then
+            PropValue = Val(s)
+        Else
+            PropValue = s
+        End If
+    End If
+End Function
 
 ' Sammelt Dateien eines Ordners: Modulname -> Array(Pfad, erwarteter Typ)
 Private Sub CollectFiles(ByVal d As Object, ByVal folder As String, ByVal ext As String, ByVal compType As Long)

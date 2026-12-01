@@ -1,0 +1,26 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmProjekt;;;;480;384;Projekt;StartUpPosition=1
+LABEL;lblId;;12;14;110;14;Projekt-ID *;
+TEXTBOX;txtId;;125;12;150;18;;MaxLength=40
+LABEL;lblName;;12;38;110;14;Projektname *;
+TEXTBOX;txtName;;125;36;330;18;;MaxLength=200
+LABEL;lblVerantw;;12;62;110;14;Verantwortlich;
+TEXTBOX;txtVerantw;;125;60;330;18;;MaxLength=100
+LABEL;lblBudget;;12;86;110;14;Budget (EUR);
+TEXTBOX;txtBudget;;125;84;120;18;;TextAlign=3
+LABEL;lblStatus;;12;110;110;14;Status *;
+COMBOBOX;cboStatus;;125;108;150;18;;Style=2
+FRAME;fraKont;;12;136;445;182;PSP-Elemente / Kontierungen dieses Projekts;
+LISTBOX;lstKont;fraKont;8;6;427;104;;"ColumnCount=3|ColumnWidths=250 pt;90 pt;60 pt"
+LABEL;lblKont;fraKont;8;118;60;14;Kontierung;
+TEXTBOX;txtKont;fraKont;70;116;180;18;;MaxLength=60
+COMBOBOX;cboKontTyp;fraKont;256;116;80;18;;Style=2
+LABEL;lblPrio;fraKont;342;118;30;14;Prio;
+TEXTBOX;txtPrio;fraKont;374;116;40;18;;TextAlign=3
+COMMANDBUTTON;cmdKontAdd;fraKont;8;140;90;22;Hinzufügen;
+COMMANDBUTTON;cmdKontDel;fraKont;104;140;90;22;Entfernen;
+LABEL;lblKontHinweis;fraKont;200;140;235;24;Muster mit * erlaubt (z. B. P-4711*). Kleinere Prio gewinnt.;WordWrap=True
+LABEL;lblInfo;;12;328;270;28;;WordWrap=True
+COMMANDBUTTON;cmdSave;;290;326;80;24;Speichern;
+COMMANDBUTTON;cmdCancel;;377;326;80;24;Abbrechen;Cancel=True

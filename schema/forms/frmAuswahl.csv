@@ -1,0 +1,12 @@
+# Formularbeschreibung fuer den Masken-Generator (build/modBootstrap.bas, BuildForms)
+# TYP: FORM, LABEL, TEXTBOX, COMBOBOX, LISTBOX, COMMANDBUTTON, CHECKBOX, OPTIONBUTTON, FRAME, MULTIPAGE
+# PARENT: leer = Formular, Name eines FRAME, oder MULTIPAGE-Name:Seitenindex (0-basiert)
+# Masse in Punkt. EIGENSCHAFTEN: Name=Wert, mehrere mit | getrennt (FontSize, FontBold als Sonderfall)
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmAuswahl;;;;470;330;Auswahl;StartUpPosition=1
+LABEL;lblFilter;;12;14;60;14;Suchen:;
+TEXTBOX;txtFilter;;72;12;378;18;;
+LISTBOX;lstItems;;12;38;438;218;;ColumnCount=3
+LABEL;lblCount;;12;268;250;14;;
+COMMANDBUTTON;cmdOk;;290;264;76;24;Übernehmen;Default=True
+COMMANDBUTTON;cmdCancel;;374;264;76;24;Abbrechen;Cancel=True

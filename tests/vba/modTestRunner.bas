@@ -37,6 +37,8 @@ Public Sub Test_RunAll()
     RunSuite "modTest_File"
     RunSuite "modTest_Table"
     RunSuite "modTest_Ids"
+    RunSuite "modTest_Maint"
+    RunSuite "modTest_Forms"
 
 Finish:
     On Error Resume Next
@@ -67,6 +69,8 @@ Private Sub RunSuite(ByVal nm As String)
         Case "modTest_File": modTest_File.RunTests
         Case "modTest_Table": modTest_Table.RunTests
         Case "modTest_Ids": modTest_Ids.RunTests
+        Case "modTest_Maint": modTest_Maint.RunTests
+        Case "modTest_Forms": modTest_Forms.RunTests
     End Select
     EndSuite
     Exit Sub

@@ -1,0 +1,188 @@
+Attribute VB_Name = "frmProjekt"
+'==============================================================================
+' frmProjekt - Projekt anlegen/bearbeiten inkl. Kontierungsmuster
+' Layout: schema/forms/frmProjekt.csv   Fachlogik: modProjekt
+'
+'   Set f = New frmProjekt: f.OpenFor ""      ' neues Projekt
+'   Set f = New frmProjekt: f.OpenFor "P-4711" ' vorhandenes Projekt
+'==============================================================================
+Option Explicit
+
+Private mIsNew As Boolean
+Private mId As String
+Private mKont As Collection      ' Array(KONTIERUNG, KONT_TYP, PRIORITAET)
+Private mDirty As Boolean
+Private mLoading As Boolean
+
+Public Sub OpenFor(ByVal projektId As String)
+    mId = projektId
+    mIsNew = (Len(projektId) = 0)
+    mLoading = True
+    InitControls
+    If Not mIsNew Then LoadData
+    mLoading = False
+    mDirty = False
+    Me.Show
+End Sub
+
+Private Sub InitControls()
+    cboStatus.List = Split(modProjekt.STATUS_LISTE, ",")
+    cboKontTyp.List = Split(modProjekt.KONT_TYP_LISTE, ",")
+    cboKontTyp.Value = "PSP"
+    txtPrio.Value = CStr(modProjekt.PRIO_DEFAULT)
+    Set mKont = New Collection
+    If mIsNew Then
+        Me.Caption = modText.T("FRM_PROJEKT_NEU")
+        cboStatus.Value = "AKTIV"
+        lblInfo.Caption = ""
+    Else
+        Me.Caption = modText.T("FRM_PROJEKT_BEARBEITEN", mId)
+        txtId.Enabled = False
+    End If
+    RefreshKontList
+End Sub
+
+Private Sub LoadData()
+    Dim rec As Object, k As Variant
+    Set rec = modProjekt.LoadProjekt(mId)
+    If rec Is Nothing Then
+        modErr.RaiseErr ERR_VALIDATION, "frmProjekt", modText.T("VAL_NICHT_GEFUNDEN", modText.T("LBL_PROJEKT"), mId)
+    End If
+    txtId.Value = CStr(rec(COL_PROJEKT_ID))
+    txtName.Value = CStr(rec(COL_PROJEKTNAME))
+    txtVerantw.Value = CStr(rec(COL_VERANTWORTLICHER))
+    txtBudget.Value = modUI.FormatUserNumber(rec(COL_BUDGET_EUR))
+    If Len(CStr(rec(COL_STATUS))) > 0 Then cboStatus.Value = CStr(rec(COL_STATUS))
+    lblInfo.Caption = modText.T("INFO_AUDIT", modMaint.ValueText(rec(COL_ANGELEGT_AM)), CStr(rec(COL_ANGELEGT_VON)), _
+                                modMaint.ValueText(rec(COL_GEAENDERT_AM)), CStr(rec(COL_GEAENDERT_VON)))
+    For Each k In modProjekt.LoadKontierungen(mId)
+        mKont.Add k
+    Next k
+    RefreshKontList
+End Sub
+
+Private Sub RefreshKontList()
+    Dim a() As Variant, i As Long
+    lstKont.Clear
+    If mKont.Count = 0 Then Exit Sub
+    ReDim a(0 To mKont.Count - 1, 0 To 2)
+    For i = 1 To mKont.Count
+        a(i - 1, 0) = mKont(i)(0)
+        a(i - 1, 1) = mKont(i)(1)
+        a(i - 1, 2) = CStr(mKont(i)(2))
+    Next i
+    lstKont.List = a
+End Sub
+
+Private Sub cmdKontAdd_Click()
+    Dim k As String, prio As Variant, ok As Boolean, i As Long
+    On Error GoTo EH
+    k = Trim$(txtKont.Value)
+    If Len(k) = 0 Then
+        MsgBox modText.T("VAL_PFLICHT", modText.T("LBL_KONTIERUNG")), vbExclamation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    prio = modUI.ParseUserNumber(txtPrio.Value, ok)
+    If Not ok Or IsEmpty(prio) Then
+        MsgBox modText.T("VAL_GANZZAHL", modText.T("LBL_PRIORITAET")), vbExclamation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    If prio <> Fix(prio) Or prio < 0 Then
+        MsgBox modText.T("VAL_GANZZAHL", modText.T("LBL_PRIORITAET")), vbExclamation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    For i = 1 To mKont.Count
+        If StrComp(mKont(i)(0), k, vbTextCompare) = 0 Then
+            MsgBox modText.T("VAL_KONT_DOPPELT", k), vbExclamation, modText.T("APP_TITEL")
+            Exit Sub
+        End If
+    Next i
+    mKont.Add Array(k, CStr(cboKontTyp.Value), CLng(prio))
+    RefreshKontList
+    txtKont.Value = ""
+    txtKont.SetFocus
+    mDirty = True
+    Exit Sub
+EH:
+    modErr.Handle "frmProjekt", "cmdKontAdd_Click"
+End Sub
+
+Private Sub cmdKontDel_Click()
+    On Error GoTo EH
+    If lstKont.ListIndex < 0 Then Exit Sub
+    mKont.Remove lstKont.ListIndex + 1
+    RefreshKontList
+    mDirty = True
+    Exit Sub
+EH:
+    modErr.Handle "frmProjekt", "cmdKontDel_Click"
+End Sub
+
+Private Sub cmdSave_Click()
+    Dim rec As Object, errs As Collection, budget As Variant, ok As Boolean
+    On Error GoTo EH
+    Set rec = modMaint.NewRecord()
+    rec(COL_PROJEKT_ID) = Trim$(txtId.Value)
+    rec(COL_PROJEKTNAME) = Trim$(txtName.Value)
+    rec(COL_VERANTWORTLICHER) = Trim$(txtVerantw.Value)
+    rec(COL_STATUS) = CStr(cboStatus.Value)
+    budget = modUI.ParseUserNumber(txtBudget.Value, ok)
+    If Not ok Then
+        MsgBox modText.T("VAL_ZAHL", modText.T("LBL_BUDGET_EUR")), vbExclamation, modText.T("APP_TITEL")
+        txtBudget.SetFocus
+        Exit Sub
+    End If
+    rec(COL_BUDGET_EUR) = budget
+
+    Set errs = modProjekt.SaveProjekt(rec, mKont, mIsNew)
+    If errs.Count > 0 Then
+        modUI.ShowErrors errs
+        Exit Sub
+    End If
+    MsgBox modText.T("MSG_GESPEICHERT", modText.T("LBL_PROJEKT"), rec(COL_PROJEKT_ID)), vbInformation, modText.T("APP_TITEL")
+    mDirty = False
+    Me.Hide
+    Exit Sub
+EH:
+    modErr.Handle "frmProjekt", "cmdSave_Click"
+End Sub
+
+Private Sub cmdCancel_Click()
+    If ConfirmDiscard() Then Me.Hide
+End Sub
+
+Private Function ConfirmDiscard() As Boolean
+    If Not mDirty Then
+        ConfirmDiscard = True
+    Else
+        ConfirmDiscard = (MsgBox(modText.T("MSG_UNGESPEICHERT"), vbQuestion + vbYesNo, modText.T("APP_TITEL")) = vbYes)
+    End If
+End Function
+
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    If CloseMode = vbFormControlMenu Then
+        Cancel = True
+        If ConfirmDiscard() Then Me.Hide
+    End If
+End Sub
+
+' Aenderungen merken (fuer die Rueckfrage beim Abbrechen)
+Private Sub txtId_Change()
+    If Not mLoading Then mDirty = True
+End Sub
+
+Private Sub txtName_Change()
+    If Not mLoading Then mDirty = True
+End Sub
+
+Private Sub txtVerantw_Change()
+    If Not mLoading Then mDirty = True
+End Sub
+
+Private Sub txtBudget_Change()
+    If Not mLoading Then mDirty = True
+End Sub
+
+Private Sub cboStatus_Change()
+    If Not mLoading Then mDirty = True
+End Sub

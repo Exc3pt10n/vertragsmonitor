@@ -36,3 +36,35 @@ FT_HEILIGABEND;Heiligabend (halber Tag)
 FT_WEIHNACHTEN_1;1. Weihnachtstag
 FT_WEIHNACHTEN_2;2. Weihnachtstag
 FT_SILVESTER;Silvester (halber Tag)
+VAL_TITEL;Bitte korrigieren:
+VAL_PFLICHT;„{0}“ ist ein Pflichtfeld.
+VAL_ZAHL;„{0}“ muss eine Zahl sein.
+VAL_GANZZAHL;„{0}“ muss eine ganze Zahl sein.
+VAL_DATUM;„{0}“ muss ein Datum sein (z. B. 31.12.2026).
+VAL_NICHT_NEGATIV;„{0}“ darf nicht negativ sein.
+VAL_LISTE;„{0}“ hat einen ungültigen Wert „{1}“.
+VAL_EINDEUTIG;{0} „{1}“ existiert bereits.
+VAL_NICHT_GEFUNDEN;{0} „{1}“ wurde nicht gefunden.
+VAL_KONT_ANDERES_PROJEKT;Kontierung „{0}“ ist bereits dem Projekt „{1}“ zugeordnet.
+VAL_KONT_DOPPELT;Kontierung „{0}“ ist doppelt erfasst.
+ERR_FELDHOHEIT;Das Feld „{0}“ wird aus SAP geliefert und kann hier nicht geändert werden.
+LBL_PROJEKT;Projekt
+LBL_PROJEKT_ID;Projekt-ID
+LBL_PROJEKTNAME;Projektname
+LBL_STATUS;Status
+LBL_BUDGET_EUR;Budget (EUR)
+LBL_KONTIERUNG;Kontierung
+LBL_PRIORITAET;Priorität
+FRM_PROJEKT_NEU;Projekt anlegen
+FRM_PROJEKT_BEARBEITEN;Projekt bearbeiten: {0}
+FRM_AUSWAHL_PROJEKT;Projekt auswählen
+FRM_AUSWAHL_ANZAHL;{0} von {1} Einträgen
+INFO_AUDIT;Angelegt {0} von {1}{n}Geändert {2} von {3}
+MSG_GESPEICHERT;{0} „{1}“ wurde gespeichert.
+MSG_KEINE_DATEN;Es sind noch keine {0} vorhanden.
+MSG_UNGESPEICHERT;Ungespeicherte Änderungen verwerfen?
+BTN_PROJEKT_NEU;Projekt anlegen
+BTN_PROJEKT_BEARBEITEN;Projekt bearbeiten
+BTN_TESTS;Tests ausführen
+START_BEREICH_STAMMDATEN;Stammdaten
+START_BEREICH_ENTWICKLUNG;Entwicklung

@@ -162,6 +162,61 @@ def main():
                 if r["FORMAT"] not in FORMATS:
                     err(wr, "FORMAT '%s' unbekannt" % r["FORMAT"])
 
+    # --- Formulare ---
+    form_types = {"FORM", "LABEL", "TEXTBOX", "COMBOBOX", "LISTBOX", "COMMANDBUTTON", "CHECKBOX",
+                  "OPTIONBUTTON", "FRAME", "MULTIPAGE"}
+    form_controls = {}
+    for path in sorted(glob.glob(os.path.join(SCHEMA, "forms", "*.csv"))):
+        rel = os.path.relpath(path, ROOT)
+        header, rows = read_csv(path)
+        if not rows or rows[0]["TYP"] != "FORM":
+            err(rel, "erste Datenzeile muss TYP=FORM sein")
+            continue
+        fname = rows[0]["NAME"]
+        if os.path.splitext(os.path.basename(path))[0] != fname:
+            err(rel, "Dateiname passt nicht zum Formularnamen %s" % fname)
+        names, kinds, pages = set(), {}, {}
+        for r in rows[1:]:
+            w = "%s:%d" % (rel, r["_line"])
+            if r["_ncols"] != len(header):
+                err(w, "erwartet %d Felder, gefunden %d" % (len(header), r["_ncols"]))
+            if r["TYP"] not in form_types or r["TYP"] == "FORM":
+                err(w, "Typ '%s' ungueltig" % r["TYP"])
+            if not re.fullmatch(r"[a-z]{3}[A-Z][A-Za-z0-9]*", r["NAME"]):
+                err(w, "Name '%s' ungueltig (Praefix + Grossbuchstabe, z. B. txtName)" % r["NAME"])
+            if r["NAME"].lower() in names:
+                err(w, "Name '%s' doppelt" % r["NAME"])
+            for col in ("LEFT", "TOP", "WIDTH", "HEIGHT"):
+                if not is_num(r[col] or "x"):
+                    err(w, "%s fehlt oder ist keine Zahl" % col)
+            par = r["PARENT"]
+            if par:
+                base, _, idx = par.partition(":")
+                if base.lower() not in names:
+                    err(w, "Container '%s' fehlt oder steht weiter unten" % par)
+                elif idx and (kinds.get(base.lower()) != "MULTIPAGE" or int(idx) >= pages.get(base.lower(), 0)):
+                    err(w, "Seite '%s' existiert nicht" % par)
+                elif not idx and kinds.get(base.lower()) != "FRAME":
+                    err(w, "Container '%s' ist kein FRAME" % par)
+            names.add(r["NAME"].lower())
+            kinds[r["NAME"].lower()] = r["TYP"]
+            m = re.search(r"(?:^|\|)Pages=([^|]*)", r["EIGENSCHAFTEN"])
+            if m:
+                pages[r["NAME"].lower()] = len(m.group(1).split(","))
+        form_controls[fname] = names
+        if not os.path.exists(os.path.join(ROOT, "src", "forms", fname + ".bas")):
+            err(rel, "Code-Datei src/forms/%s.bas fehlt" % fname)
+    for path in glob.glob(os.path.join(ROOT, "src", "forms", "*.bas")):
+        fname = os.path.splitext(os.path.basename(path))[0]
+        if fname not in form_controls:
+            err(os.path.relpath(path, ROOT), "keine Formularbeschreibung schema/forms/%s.csv" % fname)
+            continue
+        code = re.sub(r"'.*", "", open(path, encoding="ascii", errors="replace").read())
+        for ident in set(re.findall(r"\b((?:txt|cbo|lst|cmd|lbl|fra|mpg|chk|opt)[A-Z][A-Za-z0-9]*)\b", code)):
+            base = ident.split("_")[0]
+            if base.lower() not in form_controls[fname]:
+                err(os.path.relpath(path, ROOT), "Steuerelement '%s' nicht in der Formularbeschreibung" % base)
+
     # --- Verwendung im VBA-Code ---
     _, texts = read_csv(os.path.join(SCHEMA, "seeds", "texte.csv"))
     text_keys = {t["SCHLUESSEL"] for t in texts}

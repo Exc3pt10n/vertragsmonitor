@@ -11,6 +11,27 @@ from schema_lib import ROOT, load_schema, table_const, col_const
 TARGET = os.path.join(ROOT, "src", "modules", "modSchema.bas")
 
 
+def split_case(w, const, func, items, chunk=600):
+    """Case-Zweig, der eine Liste per Split liefert; lange Listen werden auf mehrere Zeilen verteilt
+    (VBA erlaubt max. 1023 Zeichen je Zeile)."""
+    parts, cur = [], ""
+    for it in items:
+        if cur and len(cur) + len(it) + 1 > chunk:
+            parts.append(cur)
+            cur = it
+        else:
+            cur = it if not cur else cur + "," + it
+    parts.append(cur)
+    if len(parts) == 1:
+        w('        Case %s: %s = Split("%s", ",")' % (const, func, parts[0]))
+        return
+    w("        Case %s" % const)
+    w('            s = "%s"' % parts[0])
+    for p in parts[1:]:
+        w('            s = s & ",%s"' % p)
+    w('            %s = Split(s, ",")' % func)
+
+
 def generate():
     s = load_schema()
     out = []
@@ -52,10 +73,22 @@ def generate():
     w("")
     w("' Spaltennamen einer Tabelle in Schema-Reihenfolge")
     w("Public Function TableColumns(ByVal tableName As String) As Variant")
+    w("    Dim s As String")
     w("    Select Case tableName")
     for name, t in s["tables"].items():
-        w('        Case %s: TableColumns = Split("%s", ",")' % (table_const(name), ",".join(c["SPALTE"] for c in t["columns"])))
+        split_case(w, table_const(name), "TableColumns", [c["SPALTE"] for c in t["columns"]])
     w("        Case Else: TableColumns = Array()")
+    w("    End Select")
+    w("End Function")
+    w("")
+    w("' Metadaten je Spalte: ""SPALTE:TYP:PFLICHT:QUELLE"" (QUELLE S=SAP, E=Excel, C=berechnet, Y=System)")
+    w("Public Function TableColumnMeta(ByVal tableName As String) As Variant")
+    w("    Dim s As String")
+    w("    Select Case tableName")
+    for name, t in s["tables"].items():
+        split_case(w, table_const(name), "TableColumnMeta",
+                   ["%s:%s:%s:%s" % (c["SPALTE"], c["TYP"], c["PFLICHT"], c["QUELLE"]) for c in t["columns"]])
+    w("        Case Else: TableColumnMeta = Array()")
     w("    End Select")
     w("End Function")
     w("")
