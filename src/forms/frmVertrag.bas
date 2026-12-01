@@ -104,6 +104,7 @@ Private Sub LoadData()
     txtEbelp.Value = CStr(rec(COL_SAP_EBELP))
     txtKontrakt.Value = CStr(rec(COL_SAP_KONTRAKT))
     txtKontierung.Value = CStr(rec(COL_KONTIERUNG))
+    EnsureListKey cboProjekt, CStr(rec(COL_PROJEKT_ID))
     SelectKey cboProjekt, CStr(rec(COL_PROJEKT_ID))
     txtPl.Value = CStr(rec(COL_PROJEKTLEITER))
     txtVerantw.Value = CStr(rec(COL_VERTRAGSVERANTW))
@@ -152,6 +153,17 @@ Private Sub SelectKey(ByVal cbo As MSForms.ComboBox, ByVal key As String)
             Exit Sub
         End If
     Next i
+End Sub
+
+' Nimmt einen Schluessel in die Liste auf, falls er fehlt (z. B. inaktives Projekt eines alten Vertrags).
+Private Sub EnsureListKey(ByVal cbo As MSForms.ComboBox, ByVal key As String)
+    Dim i As Long
+    If Len(key) = 0 Then Exit Sub
+    For i = 0 To cbo.ListCount - 1
+        If StrComp(CStr(cbo.List(i, 0)), key, vbTextCompare) = 0 Then Exit Sub
+    Next i
+    cbo.AddItem key
+    cbo.List(cbo.ListCount - 1, 1) = key
 End Sub
 
 ' Schluessel des gewaehlten Eintrags ("" wenn nichts gewaehlt)
@@ -246,6 +258,14 @@ Private Function BuildRec(ByVal errs As Collection) As Object
     rec(COL_BUDGET_EUR) = NumberOrEmpty(txtBudgetEur.Value, "LBL_BUDGET_EUR", errs)
     rec(COL_MAX_PT) = NumberOrEmpty(txtMaxPt.Value, "LBL_MAX_PT", errs)
     rec(COL_MAX_EUR) = NumberOrEmpty(txtMaxEur.Value, "LBL_MAX_EUR", errs)
+    If mFromImport Then
+        ' gesperrte SAP-Felder unveraendert uebernehmen (keine Rundung/Trim ueber die Anzeige)
+        Dim f As Variant
+        For Each f In Array(COL_SAP_EBELN, COL_SAP_EBELP, COL_SAP_KONTRAKT, COL_KONTIERUNG, COL_BEZEICHNUNG, _
+                            COL_LIEFERANT_ID, COL_START, COL_ENDE, COL_BUDGET_PT, COL_BUDGET_EUR)
+            rec(f) = mOldRec(f)
+        Next f
+    End If
     Set BuildRec = rec
 End Function
 
@@ -292,6 +312,7 @@ End Sub
 Private Sub UpdateInfo()
     Dim errs As Collection, rec As Object, at As Double, et As Date, est As Double, sumK As Double, sumA As Double
     Dim z As Variant, first As Variant, sorted As Collection
+    On Error GoTo EH
     Set errs = New Collection
     Set rec = BuildRec(errs)
 
@@ -327,6 +348,9 @@ Private Sub UpdateInfo()
     Next z
     lblZuSumme.Caption = modText.T("INFO_ZU_SUMME", modUI.FormatUserNumber(sumK), _
                                    modUI.FormatUserNumber(rec(COL_BUDGET_PT)), Format$(sumA, "0%"))
+    Exit Sub
+EH:
+    modErr.Handle "frmVertrag", "UpdateInfo"
 End Sub
 
 ' Pruefseite fuellen: Fehler, Hinweise, erkannte Aenderungen
@@ -374,10 +398,24 @@ Private Sub UpdateNav()
 End Sub
 
 Private Sub mpgVertrag_Change()
+    On Error GoTo EH
     If mLoading Then Exit Sub
     UpdateNav
     UpdateInfo
     If mpgVertrag.Value = LAST_PAGE Then RunCheck
+    Exit Sub
+EH:
+    modErr.Handle "frmVertrag", "mpgVertrag_Change"
+End Sub
+
+' Exit-Ereignisse einzelner Felder feuern nur innerhalb ihres Containers; beim Wechsel zu den
+' Schaltflaechen unten feuert nur das Exit der MultiPage - dann die Anzeigen aktualisieren.
+Private Sub mpgVertrag_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    On Error GoTo EH
+    UpdateInfo
+    Exit Sub
+EH:
+    modErr.Handle "frmVertrag", "mpgVertrag_Exit"
 End Sub
 
 Private Sub cmdWeiter_Click()
@@ -514,7 +552,7 @@ Private Sub cmdSave_Click()
     If errs.Count = 0 Then Set errs = modVertrag.Save(rec, mKond, mZu, mIsNew, txtGrund.Text)
     If errs.Count > 0 Then
         modUI.ShowErrors errs
-        mpgVertrag.Value = LAST_PAGE
+        If mpgVertrag.Value = LAST_PAGE Then RunCheck Else mpgVertrag.Value = LAST_PAGE
         Exit Sub
     End If
     MsgBox modText.T("MSG_GESPEICHERT", modText.T("LBL_VERTRAG"), CStr(rec(COL_VERTRAG_ID))), vbInformation, modText.T("APP_TITEL")
@@ -675,5 +713,57 @@ Private Sub txtBudgetEur_Change()
 End Sub
 
 Private Sub txtBemerkung_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtPl_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtEbelp_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtKontrakt_Change()
+    MarkDirty
+End Sub
+
+Private Sub chkVerlOption_Click()
+    MarkDirty
+End Sub
+
+Private Sub txtVerlBis_Change()
+    MarkDirty
+End Sub
+
+Private Sub cboVerlBedarf_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtKuend_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtVorlauf_Change()
+    MarkDirty
+End Sub
+
+Private Sub cboAbrech_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtStdPt_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtMaxPt_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtMaxEur_Change()
+    MarkDirty
+End Sub
+
+Private Sub txtGrund_Change()
     MarkDirty
 End Sub

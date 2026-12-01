@@ -106,8 +106,10 @@ Private Sub SearchVertraege(ByVal text As String, ByVal inclInactive As Boolean,
     tbZ.Init T_ZUORDNUNG
     tbZ.Load
     For r = 1 To tbZ.RowCount
-        id = CStr(tbZ.Value(r, COL_VERTRAG_ID))
-        ma(id) = ma(id) & " " & names(CStr(tbZ.Value(r, COL_MA_ID)))
+        If Not (VarType(tbZ.Value(r, COL_AKTIV)) = vbBoolean And tbZ.Value(r, COL_AKTIV) = False) Then
+            id = CStr(tbZ.Value(r, COL_VERTRAG_ID))
+            ma(id) = ma(id) & " " & names(CStr(tbZ.Value(r, COL_MA_ID)))
+        End If
     Next r
 
     Set tb = New clsTable

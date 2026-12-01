@@ -130,6 +130,7 @@ LBL_VERTRAGSART;Vertragsart
 LBL_START;Vertragsbeginn
 LBL_ENDE;Vertragsende
 LBL_VERL_BIS;Verlängerungsoption bis
+LBL_VERL_BEDARF;Verlängerungsbedarf
 LBL_KUEND;Kündigungsfrist
 LBL_VORLAUF;Beschaffungsvorlauf
 LBL_ABRECH;Abrechnungseinheit

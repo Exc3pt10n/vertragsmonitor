@@ -156,7 +156,7 @@ Public Function ValidateCore(ByVal rec As Object, ByVal konds As Collection, ByV
     CheckList errs, rec(COL_VERTRAGSART), ART_LISTE, "LBL_VERTRAGSART", False
     CheckList errs, rec(COL_STATUS), STATUS_LISTE, "LBL_STATUS", False
     CheckList errs, rec(COL_ABRECH_EINHEIT), ABRECH_LISTE, "LBL_ABRECH", False
-    CheckList errs, rec(COL_VERL_BEDARF), VERL_BEDARF_LISTE, "LBL_STATUS", True
+    CheckList errs, rec(COL_VERL_BEDARF), VERL_BEDARF_LISTE, "LBL_VERL_BEDARF", True
 
     If VarType(rec(COL_START)) <> vbDate Then errs.Add modText.T("VAL_PFLICHT", modText.T("LBL_START"))
     If VarType(rec(COL_ENDE)) <> vbDate Then errs.Add modText.T("VAL_PFLICHT", modText.T("LBL_ENDE"))
@@ -191,7 +191,18 @@ Public Function ValidateCore(ByVal rec As Object, ByVal konds As Collection, ByV
     ValidateKonditionen errs, rec, konds
     ValidateZuordnungen errs, rec, zuords
 
-    For Each t In modMaint.ValidateTypes(T_VERTRAG, rec)
+    ' Typpruefung nur fuer Felder, die oben nicht schon fachlich geprueft wurden (keine Doppelmeldungen)
+    Dim rest As Object, key As Variant
+    Set rest = modMaint.NewRecord()
+    For Each key In rec.Keys
+        Select Case UCase$(CStr(key))
+            Case COL_BUDGET_PT, COL_BUDGET_EUR, COL_MAX_PT, COL_MAX_EUR, COL_KUEND_FRIST_TAGE, _
+                 COL_BESCHAFF_VORLAUF_TAGE, COL_STD_JE_PT, COL_START, COL_ENDE
+            Case Else
+                rest(key) = rec(key)
+        End Select
+    Next key
+    For Each t In modMaint.ValidateTypes(T_VERTRAG, rest)
         errs.Add t
     Next t
     Set ValidateCore = errs
