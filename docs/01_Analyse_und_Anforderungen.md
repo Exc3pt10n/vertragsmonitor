@@ -26,8 +26,12 @@ In SAP ist das nicht so:
 **Klärungsvorrat** für nicht zuordenbare Stunden (siehe Kap. 12). Ohne das wären alle Kennzahlen
 stillschweigend zu niedrig – das gefährlichste Fehlerbild, weil es Entwarnung signalisiert.
 
-> **Klärungsbedarf K1:** Wie erfassen Externe ihre Zeiten – CATS mit Bestellbezug, CATS ohne
-> Bestellbezug, oder nur über Leistungserfassungsblätter/Rechnungen?
+> **Geklärt (K1):** Externe buchen in CATS **auf PSP-Elemente** (ohne Bestellbezug).
+> Folgen: (1) Die stärkste verfügbare Evidenz ist **Person + PSP-Element + Datum** – das PSP-Element
+> der Bestellposition (Kontierung aus ME2N) wird deshalb im Vertrag gespeichert und ist die
+> Hauptregel der Zuordnung (Kap. 12.4). (2) Externe haben in CATS eine Personalnummer – diese muss
+> im Mitarbeiterstamm gepflegt sein (Pflichtfeld bei CATS-relevanten MA). (3) Ein separater
+> Leistungsnachweis-Import ist nicht nötig.
 
 ### 1.2 „Vertrag“ bedeutet für Interne und Externe etwas völlig anderes
 
@@ -51,6 +55,14 @@ erbracht, und Personen werden während der Laufzeit ausgetauscht.
 **Empfehlung:** Zuordnungstabelle `Vertragszuordnung` (Vertrag × Mitarbeiter × Gültigkeit × optionales
 PT-Kontingent). Das kostet im Datenmodell eine Tabelle mehr, verhindert aber, dass Anwender Verträge
 künstlich duplizieren („Vertrag 4711-A, 4711-B“) und damit Budgets doppelt zählen.
+
+> **Offen (K3):** Ob „Vertrag“ fachlich einer Bestellposition, einer Bestellung oder einem Kontrakt
+> mit Abrufen entspricht, ist noch nicht sicher. **Entscheidung:** Das Tool speichert Verträge auf
+> der **feinsten Ebene (Bestellposition)** und bündelt sie optional über eine **Vertragsgruppe**
+> (z. B. alle Positionen einer Bestellung oder alle Abrufe eines Kontrakts). Begründung: Aus
+> Positionen lässt sich jede gröbere Sicht summieren – umgekehrt geht das nicht. Der Vertragsimport
+> zeigt in der Vorschau eine Strukturanalyse (Kap. 11.3), aus der sich die richtige Bündelung ablesen
+> lässt.
 
 ### 1.4 Redundante bzw. unscharfe Budgetattribute
 

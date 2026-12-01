@@ -20,7 +20,7 @@ nachholbar** ist (Snapshots, Importhistorie, Änderungsprotokoll).
 | Struktur | Installer/Build aus Schema, alle Tabellen aus Kap. 9 | – |
 | Stammdaten | Formulare Mitarbeiter, Projekt (+ Kontierungsmuster), Vertrag (Assistent), Zuordnung, Suche, Auswahl | Mitarbeiterimport aus HR |
 | Import | Vertragsimport (ME2N), CATS-Import mit Periodenersatz, Mapping-Tabelle, Vorschau, Importhistorie, Fehlerliste | Import-Undo-Funktion (SharePoint-Versionen genügen), LEB-Import |
-| Zuordnung | Regelkaskade R0–R3, Klärungsliste + `frmKlaerung` | R4 automatisch (konfigurierbar, Default aus) |
+| Zuordnung | Regelkaskade R0–R5 (R4/R5 konfigurierbar, Default aus), Klärungsliste + `frmKlaerung`, Strukturanalyse Vertragsimport + Vertragsgruppen | – |
 | Berechnung | Alle Kennzahlen 15.1, Arbeitstagskalender, Forecast M5 + Blending + Korridor + Reichweite, Overrides | Berechnete Saisonfaktoren (manuelle Faktoren möglich, Default 1) |
 | Ampel | Alle Indikatoren 14.2 außer `EINSATZDAUER`, konfigurierbar, Begründungstexte, Detailtabelle | Hysterese |
 | Historie | **Snapshots**, Änderungsprotokoll, Vertragsänderungen | Forecastgüte |
@@ -67,7 +67,7 @@ Maßnahmenmanagement (Formular + Liste), `frmVerlaengerung` mit Folgevertrag.
 | # | Risiko / Grenze | W | A | Gegenmaßnahme |
 |---|---|---|---|---|
 | R1 | **Keine echte Mehrbenutzerfähigkeit** – gleichzeitiges Schreiben führt zu Konflikten | hoch | hoch | Single-Writer, Sperrvermerk, Leser im Browser |
-| R2 | **Makros blockiert** (Mark-of-the-Web, Richtlinien) | hoch | hoch | Früh mit IT klären: signiertes VBA-Projekt (Firmenzertifikat) oder vertrauenswürdiger Speicherort; Pilot vor Rollout |
+| R2 | **Makros blockiert** (Mark-of-the-Web, Richtlinien) | hoch | hoch | Makro-Prüftest in Phase 0 (`tools/smoketest`); je nach Ergebnis: Freigabe der SharePoint-Site durch IT, signiertes VBA-Projekt (Firmenzertifikat) oder Öffnen über OneDrive-Synchronisierung; Pilot vor Rollout |
 | R3 | **Kein Zugriffsschutz innerhalb der Datei** – wer lesen darf, sieht alles (auch ausgeblendete Blätter, Blattschutz ist umgehbar) | sicher | hoch | Berechtigung nur über SharePoint; Leser-Export ohne Personendaten (V2); Datenschutzschalter |
 | R4 | **Datenschutz/Mitbestimmung** nicht geklärt → Nutzung untersagt | mittel | sehr hoch | BR/DSB vor Pilot einbinden (1.13) |
 | R5 | **Falsche Zuordnung CATS → Vertrag** führt zu falschen Kennzahlen | mittel | hoch | Regelkaskade, Zuordnungsquote prominent, Klärungsliste, `ZUORD_REGEL` nachvollziehbar |
@@ -160,8 +160,10 @@ mit einem klaren, manuell prüfbaren Ergebnis endet. Aufwandsschätzung = Gesamt
 menschlicher Tests und Abstimmung.
 
 #### Phase 0 – Klärung & Fundament (2–3 PT)
-- **Mensch:** Offene Punkte K1–K8 (README) klären; je einen anonymisierten Beispielexport ME2N und CATS
-  (Spaltenüberschriften + 20 Zeilen) bereitstellen; IT-Klärung Makrosignatur; BR/DSB informieren.
+- **Mensch:** Offene Punkte (README) klären; je einen anonymisierten Beispielexport ME2N und CATS
+  (Spaltenüberschriften + 20 Zeilen) bereitstellen; **Makro-Prüftest** ausführen
+  (`tools/smoketest/ANLEITUNG.md`) → klärt K7; Verfahrensbeschreibung für BR/DSB abstimmen
+  (Zweck, Datenfelder, Auswertungen, Zugriffe, Löschfristen – Claude Code liefert den Entwurf).
 - **Claude Code:** `CLAUDE.md`, `.gitattributes`, Ordnerstruktur, `schema/tables.csv` aus Kap. 9,
   `check_schema.py`, `lint_vba.py`.
 - **Abnahme:** Schema vollständig, Skripte laufen grün.
@@ -197,7 +199,7 @@ menschlicher Tests und Abstimmung.
 
 #### Phase 5 – CATS-Import & Zuordnung (5–6 PT)
 - **Claude Code:** `clsImpCats` (Periodenersatz, Plausibilitätswarnungen), `clsMappingService`
-  (Regelkaskade R0–R4), Verdichtung, `L_Klaerung`, `frmKlaerung`; `reference_calc.py` Teil Zuordnung
+  (Regelkaskade R0–R5), Verdichtung, `L_Klaerung`, `frmKlaerung`; `reference_calc.py` Teil Zuordnung
   + Golden Files.
 - **Abnahme:** Zuordnung entspricht Golden File zu 100 %; Idempotenz (17.3-6).
 

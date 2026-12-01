@@ -4,7 +4,7 @@ Excel-VBA-Anwendung zur Vertrags-, Budget- und Forecastüberwachung für interne
 Mitarbeiter auf Basis von SAP-Exporten (Bestellungen, CATS). SAP bleibt führend, Excel ist das
 Analyse-, Forecast- und Steuerungswerkzeug.
 
-**Status:** Konzeptphase – noch kein Code.
+**Status:** Konzeptphase – noch kein Anwendungscode. Vorhanden: Makro-Prüftest (`tools/smoketest`).
 
 ## Konzept
 
@@ -21,7 +21,7 @@ Analyse-, Forecast- und Steuerungswerkzeug.
 
 ## Die wichtigsten Entscheidungen auf einen Blick
 
-1. **CATS → Vertrag über eine Regelkaskade** (Bestellbezug → MA+Projekt+Datum → MA+Datum → Klärung).
+1. **CATS → Vertrag über eine Regelkaskade** (MA + PSP-Element + Datum → MA + Projekt + Datum → Klärung).
    Nicht zuordenbare Stunden werden sichtbar gemacht statt still verworfen.
 2. **Feldhoheit:** Jedes Feld ist entweder SAP-, Excel- oder berechnet. SAP-Felder sind im Tool gesperrt.
 3. **n:m Mitarbeiter ↔ Vertrag** mit Gültigkeitszeiträumen; Tagessätze mit Gültigkeit.
@@ -37,18 +37,21 @@ Analyse-, Forecast- und Steuerungswerkzeug.
 11. **Single-Writer-Prinzip** auf SharePoint; AutoSave während VBA-Läufen aus.
 12. **Reproduzierbarer Build aus Textquellen** (Git) + Python-Referenzrechnung für Tests.
 
-## Offene Klärungspunkte (vor Umsetzung)
+## Klärungsstand
 
-| # | Frage | Warum relevant |
-|---|---|---|
-| K1 | Buchen Externe in CATS? Mit Bestellbezug (EBELN/EBELP)? | Bestimmt Zuordnungsqualität und ob ein Leistungsnachweis-Import nötig ist |
-| K2 | Wie viele Stunden sind ein PT? Einheitlich oder je Vertrag? Abrechnung nach Tagen oder Stunden? | Systematische Abweichungen von 2–6 % |
-| K3 | Ist ein „Vertrag“ eine Bestellposition, eine Bestellung oder ein Kontrakt mit Abrufen? | Schlüssel des Vertragsimports |
-| K4 | Welche SAP-Transaktionen dürfen genutzt werden (ME2N, ME3N, CATS_DA, CADO, SE16N)? | Importformat und verfügbare Felder |
-| K5 | Mengengerüst: Anzahl MA, Verträge, CATS-Zeilen pro Monat? | Performance-Annahmen prüfen |
-| K6 | Sind Betriebsrat und Datenschutz eingebunden? Dürfen interne MA personenbezogen ausgewertet werden? | Rechtliche Zulässigkeit (§ 87 BetrVG, DSGVO) |
-| K7 | Makrorichtlinie: Signatur per Firmenzertifikat oder vertrauenswürdiger Speicherort möglich? | Ohne Klärung läuft das Tool nicht |
-| K8 | Wer pflegt (Anzahl Personen), wer liest – und lesen Manager im Browser? | Rollen- und Dashboardkonzept |
-| K9 | Bundesland für Feiertage, übliche Kündigungsfristen und Beschaffungsvorlauf? | Defaults für Kalender und Entscheidungstermin |
+| # | Frage | Status | Auswirkung auf das Konzept |
+|---|---|---|---|
+| K1 | Buchen Externe in CATS? | ✅ Ja, auf PSP-Elemente (ohne Bestellbezug) | Hauptregel der Zuordnung: **MA + PSP-Element des Vertrags + Datum** (Kap. 12.4); PSP-Element wird im Vertrag gespeichert; PERNR auch für Externe Pflicht; kein separater Leistungsnachweis-Import |
+| K2 | Stunden je PT? | ✅ 8 Stunden | Globaler Default 8,0; das optionale Feld je Vertrag bleibt für Ausnahmen bestehen |
+| K3 | Vertrag = Bestellposition, Bestellung oder Kontrakt? | ⏳ Unklar | Verträge werden je **Bestellposition** gespeichert und optional zu **Vertragsgruppen** gebündelt. Eine Strukturanalyse im Vertragsimport zeigt, welche Bündelung passt. Klärt sich mit dem ersten ME2N-Beispielexport |
+| K4 | Verfügbare SAP-Transaktionen? | ⏳ offen | Annahme: ME2N und CATS_DA |
+| K5 | Mengengerüst? | ⏳ offen | Annahme: ≤ 500 MA, ≤ 1.500 Verträge, ≤ 150.000 CATS-Zeilen/Jahr |
+| K6 | BR/DSB eingebunden? | ✅ Ja | Verfahrensbeschreibung (Zweck, Felder, Auswertungen, Zugriffe, Löschfristen) wird in Phase 0 erstellt; Konfiguration richtet sich nach der Vereinbarung |
+| K7 | Makrorichtlinie? | ⏳ Prüfung mit **Makro-Prüftest**: [tools/smoketest/ANLEITUNG.md](tools/smoketest/ANLEITUNG.md) | Je nach Ergebnis: keine Maßnahme / Freigabe der SharePoint-Site / Signatur mit Firmenzertifikat |
+| K8 | Wer pflegt, wer liest, Browser-Nutzung? | ⏳ offen | Annahme: 1–3 Pflegende, Leser auch im Browser |
+| K9 | Bundesland, übliche Fristen, Beschaffungsvorlauf? | ⏳ offen | Defaults: NW, 42 Tage Vorlauf |
+
+**Nächster sinnvoller Input:** Ergebnis des Makro-Prüftests und je ein anonymisierter Beispielexport
+aus ME2N und CATS (Spaltenüberschriften + ca. 20 Zeilen) – damit klären sich K3, K4 und das Mapping.
 
 Für die Umsetzung mit Claude Code siehe [CLAUDE.md](CLAUDE.md) und Kapitel 20.

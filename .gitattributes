@@ -1,6 +1,8 @@
-*.bas text eol=crlf
-*.cls text eol=crlf
-*.frm text eol=crlf
+# VBA-Quellen werden mit CRLF im Repository gespeichert (ohne Normalisierung),
+# damit sie auch per GitHub-Download direkt im VBA-Editor importiert werden koennen.
+*.bas -text
+*.cls -text
+*.frm -text
 *.xlsm binary
 *.xlsx binary
 *.frx binary

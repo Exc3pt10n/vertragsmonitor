@@ -87,7 +87,11 @@ sonst Verträge vernichten. Löschen ist immer eine bewusste Entscheidung.
 *Begründung Konditionen nicht automatisch:* Der Gültigkeitsbeginn eines neuen Preises steht nicht
 zuverlässig in der Bestellung; ein falsches Datum verfälscht alle EUR-Werte rückwirkend.
 
-5. **Vorschau** (Zähler + Diff-Liste) → **Bestätigung** → **Commit** → `tbl_Import` (Status, Zähler)
+5. **Strukturanalyse** (wegen K3): Anzahl Bestellungen mit mehreren Positionen, Anteil Positionen
+   mit Kontraktbezug, Positionen je Kontrakt, Positionen mit mehreren PSP-Elementen. Daraus ein
+   Vorschlag für Vertragsgruppen (`BESTELLUNG` oder `KONTRAKT`), den der Anwender übernehmen oder
+   verwerfen kann.
+6. **Vorschau** (Zähler + Diff-Liste) → **Bestätigung** → **Commit** → `tbl_Import` (Status, Zähler)
    → optional Neuberechnung.
 
 ### 11.4 Optional: Mitarbeiterimport (V1.1)
@@ -157,16 +161,17 @@ nachträglich ändern können – Klärungen wirken so auch rückwirkend).
 | Stufe | Regel | Zuordnung, wenn … |
 |---|---|---|
 | R0 | **Manuelle Regel** (`tbl_CATS_Override`) | PERNR (+ Kontierung) + Datum im Gültigkeitszeitraum passt → Vertrag oder `IGNORIEREN` |
-| R1 | **Bestellbezug** | CATS-Zeile enthält EBELN/EBELP und es gibt genau einen Vertrag dazu |
-| R2 | **MA + Projekt + Datum** | Genau eine aktive Zuordnung des MA am Datum auf einen Vertrag mit Projekt = Projekt der Kontierung |
-| R3 | **MA + Datum** | Genau eine aktive Zuordnung des MA am Datum (unabhängig vom Projekt) – *nur wenn Config `R3_AKTIV`* |
-| R4 | **Mehrdeutig** | Mehrere Kandidaten → Priorisierung: (a) Vertrag mit Restbudget > 0, (b) früheres Enddatum zuerst („Altvertrag wird zuerst verbraucht“) – *nur wenn Config `R4_AUTO`*, sonst offen |
+| R1 | **Bestellbezug** | CATS-Zeile enthält EBELN/EBELP und es gibt genau einen Vertrag dazu (laut K1 derzeit nicht im Export – Regel bleibt für den Fall, dass das Feld später kommt) |
+| R2 | **MA + PSP-Element + Datum** ★ | Genau eine aktive Zuordnung des MA am Datum auf einen Vertrag, dessen `KONTIERUNG` = PSP-Element der Buchung (exakt) – **Hauptregel** |
+| R3 | **MA + Projekt + Datum** | Wie R2, aber PSP-Element nur auf Projektebene gleich (über `tbl_Kontierung`) – fängt Buchungen auf Unter-PSP-Elementen ab |
+| R4 | **MA + Datum** | Genau eine aktive Zuordnung des MA am Datum (unabhängig vom Projekt) – *nur wenn Config `R4_AKTIV`* |
+| R5 | **Mehrdeutig** | Mehrere Kandidaten → Priorisierung: (a) Vertrag mit Restbudget > 0, (b) früheres Enddatum zuerst („Altvertrag wird zuerst verbraucht“) – *nur wenn Config `R5_AUTO`*, sonst offen |
 | – | **Offen** | Keine Regel greift → `VERTRAG_ID = OFFEN`, erscheint in `L_Klaerung` |
 
-*Begründung der Reihenfolge:* Von der stärksten zur schwächsten Evidenz. R3/R4 sind konfigurierbar,
+*Begründung der Reihenfolge:* Von der stärksten zur schwächsten Evidenz. R4/R5 sind konfigurierbar,
 weil sie in manchen Organisationen falsch zuordnen würden (z. B. MA bucht auch Gemeinkostenstunden).
 Jede Zeile speichert `ZUORD_REGEL` → nachvollziehbar, welche Regel gegriffen hat; Auswertung
-„Anteil R4“ zeigt, wo Stammdaten gepflegt werden sollten.
+„Anteil R5“ zeigt, wo Stammdaten gepflegt werden sollten.
 
 ### 12.5 Umrechnung und Verdichtung
 - `PT = STUNDEN / Vertrag.StdJePTEff`; bei `OFFEN`: Default.
@@ -183,7 +188,14 @@ Jede Zeile speichert `ZUORD_REGEL` → nachvollziehbar, welche Regel gegriffen h
 - *Begründung:* Ein vollständiges Undo für beliebige Importe ist in Excel unverhältnismäßig teuer;
   „letzter Import“ deckt 95 % der realen Fälle ab.
 
-### 12.7 Externe ohne CATS
+*Typischer Konfliktfall bei Externen (K1):* Ein Externer hat einen Alt- und einen Anschlussvertrag auf
+**demselben** PSP-Element mit überlappender Laufzeit. R2 findet dann zwei Kandidaten. Lösung:
+Zuordnungszeiträume im Tool überlappungsfrei pflegen (Formular warnt) oder R5 aktivieren.
+
+*Voraussetzung für R2:* Unbekannte Personalnummern im CATS-Export werden in der Importvorschau
+aufgelistet, mit Button „Mitarbeiter anlegen“ (vorbelegt mit PERNR und – falls im Export – Name).
+
+### 12.7 Externe ohne CATS (laut K1 nicht erforderlich, nur Rückfallebene)
 Wenn Externe nicht in CATS buchen (Klärung K1): Option **„Leistungsnachweis-Import“** (V1.1) aus
 Leistungserfassungsblättern (ML81N-Liste / ME2N-Bestellentwicklung) monatlich je Bestellung –
 gleiche Tabelle `tbl_CATS` mit `PERNR` = Platzhalter je Vertrag und Quelle `LEB`. Alternativ manuelle

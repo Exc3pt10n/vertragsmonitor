@@ -13,7 +13,7 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
 ## VBA-Konventionen
 - `Option Explicit` in jedem Modul. Keine `Select`/`Activate`/`ActiveSheet`-Logik.
 - Quelltext **nur ASCII**. Benutzertexte mit Umlauten über `T("schluessel")` aus `schema/texte.csv`.
-- Dateien `.bas`/`.cls` mit CRLF-Zeilenenden; Klassen mit korrektem `VERSION 1.0 CLASS`-Header und
+- Dateien `.bas`/`.cls` werden mit CRLF-Zeilenenden **im Repository** gespeichert (`.gitattributes`: `-text`), damit sie direkt importierbar sind; Klassen mit korrektem `VERSION 1.0 CLASS`-Header und
   `Attribute VB_Name`.
 - Tabellen-/Spaltennamen nur über Konstanten aus `modSchema`.
 - Datenzugriff nur über `clsTable`/Repositories, immer arraybasiert; Formulare enthalten keine

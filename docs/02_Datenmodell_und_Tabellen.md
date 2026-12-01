@@ -120,7 +120,7 @@ Gemeinsame Audit-Spalten (bei allen Stammdaten- und Bewegungstabellen, unten nic
 | Spalte | Typ | P | Q | Beschreibung |
 |---|---|---|---|---|
 | MA_ID | Text | ✔ | Y | Technischer Schlüssel `MA000001` |
-| PERNR | Text | | S/E | SAP-Personalnummer (Text, führende Nullen!) |
+| PERNR | Text | (✔) | S/E | SAP-Personalnummer (Text, führende Nullen!) – **Pflicht, wenn CATS_RELEVANT**, auch für Externe (K1) |
 | NACHNAME | Text | ✔ | S/E | |
 | VORNAME | Text | ✔ | S/E | |
 | MA_ART | Text | ✔ | E | `INTERN` / `EXTERN` |
@@ -172,6 +172,8 @@ reduziert die Pflege auf eine Zeile.
 | SAP_EBELN | Text | | S | Bestellnummer |
 | SAP_EBELP | Text | | S | Bestellposition |
 | SAP_KONTRAKT | Text | | S | Rahmenvertrag/Kontrakt (Abruf-Bezug) |
+| KONTIERUNG | Text | | S/E | PSP-Element der Bestellposition (EKKN) – **Hauptschlüssel der CATS-Zuordnung** (K1); bei Mehrfachkontierung das führende PSP-Element |
+| VERTRAGSGRUPPE_ID | Text | | E/C | Bündelung mehrerer Positionen zu einem fachlichen Vertrag (K3); Vorschlag beim Import: gleiche Bestellung oder gleicher Kontrakt |
 | BEZEICHNUNG | Text | ✔ | S/E | Kurztext |
 | PROJEKT_ID | Text | ✔ | E | |
 | PROJEKTLEITER | Text | | E | |
@@ -196,6 +198,19 @@ reduziert die Pflege auf eine Zeile.
 | BEMERKUNG | Text | | E | |
 | IMPORT_ID | Text | | Y | Letzter Import, der den Satz geändert hat |
 | AKTIV | Bool | ✔ | Y | |
+
+#### `tbl_Vertragsgruppe` (Blatt `D_Vertragsgruppe`)
+| Spalte | Typ | P | Q | Beschreibung |
+|---|---|---|---|---|
+| VERTRAGSGRUPPE_ID | Text | ✔ | Y | `G000001` |
+| BEZEICHNUNG | Text | ✔ | E | z. B. „Rahmenvertrag Entwicklung Lieferant X 2026“ |
+| GRUPPIERUNG | Text | ✔ | E | `BESTELLUNG`, `KONTRAKT`, `MANUELL` |
+| SAP_REFERENZ | Text | | S | EBELN bzw. Kontraktnummer |
+
+Kennzahlen werden je Position berechnet und für Gruppen **summiert** (Budget, Ist, Forecast);
+die Gruppenampel ist die schlechteste Positionsampel plus Forecast-Indikator auf Gruppensumme.
+*Begründung:* Bei Kontrakten mit Abrufen kann eine einzelne Position knapp, die Gruppe aber im
+Rahmen sein – beide Sichten sind nötig.
 
 #### `tbl_Kondition` (Blatt `D_Kondition`)
 | Spalte | Typ | P | Q | Beschreibung |
@@ -250,7 +265,7 @@ Regel: Zeiträume je Vertrag überlappungsfrei und lückenlos über die Laufzeit
 | CATS_STATUS | Text | | S | z. B. 30 = genehmigt |
 | PROJEKT_ID | Text | | C | Über tbl_Kontierung |
 | VERTRAG_ID | Text | | C | Über Regelkaskade |
-| ZUORD_REGEL | Text | | C | Welche Regel hat zugeordnet (R1…R4, MANUELL, OFFEN) |
+| ZUORD_REGEL | Text | | C | Welche Regel hat zugeordnet (R0…R5, OFFEN) |
 | PT | Double | | C | STUNDEN / STD_JE_PT des Vertrags |
 | JAHR | Int | | C | Abgeleitet – **nicht importiert** |
 | MONAT | Int | | C | Abgeleitet |
