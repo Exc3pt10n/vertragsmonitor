@@ -40,6 +40,9 @@ Public Const SHEET_L_IMPORT As String = "L_ImportHistorie"
 Public Const LIST_IMPORT As String = "lstImportHistorie"
 Public Const SHEET_L_FREIGABE As String = "L_Freigabe"
 Public Const LIST_FREIGABE As String = "lstFreigabe"
+Public Const SHEET_L_MASSNAHMEN As String = "L_Massnahmen"
+Public Const LIST_MASSNAHMEN As String = "lstMassnahmen"
+Public Const MN_COL_ID As Long = 2      ' Spalte der Massnahmen-ID (Doppelklick)
 Private Const HEADER_ROW As Long = 4
 
 ' Felder von AuslaufInfo (Array, 0-basiert)
@@ -64,6 +67,57 @@ Public Sub RefreshAll()
     RefreshAuswertungen
     RefreshImportHistorie
     RefreshFreigabe
+    RefreshMassnahmen
+End Sub
+
+' Alle Massnahmen: offene zuerst nach Faelligkeit, dann erledigte/verworfene
+Public Sub RefreshMassnahmen()
+    Dim tb As clsTable, r As Long, a() As Variant, n As Long, i As Long, prim() As Double, sec() As String
+    Dim order() As Long, bez As Object, tbV As clsTable, st As String, f As Variant
+    Set tb = New clsTable
+    tb.Init T_MASSNAHME
+    tb.Load
+    n = tb.RowCount
+    If n > 0 Then
+        Set bez = CreateObject("Scripting.Dictionary")
+        Set tbV = New clsTable
+        tbV.Init T_VERTRAG
+        tbV.Load
+        For r = 1 To tbV.RowCount
+            bez(CStr(tbV.Value(r, COL_VERTRAG_ID))) = CStr(tbV.Value(r, COL_BEZEICHNUNG))
+        Next r
+        ReDim prim(1 To n)
+        ReDim sec(1 To n)
+        For r = 1 To n
+            f = tb.Value(r, COL_FAELLIG)
+            If VarType(f) = vbDate Then prim(r) = CDbl(f) Else prim(r) = 2958465
+            If Not modMassnahme.IstOffen(CStr(tb.Value(r, COL_STATUS))) Then prim(r) = prim(r) + 3000000
+            sec(r) = CStr(tb.Value(r, COL_MASSNAHME_ID))
+        Next r
+        order = SortOrder(prim, sec)
+        ReDim a(1 To n, 1 To 10)
+        For i = 1 To n
+            r = order(i)
+            st = CStr(tb.Value(r, COL_STATUS))
+            a(i, 1) = CStr(tb.Value(r, COL_VERTRAG_ID))
+            a(i, 2) = CStr(tb.Value(r, COL_MASSNAHME_ID))
+            a(i, 3) = CStr(bez(CStr(tb.Value(r, COL_VERTRAG_ID))))
+            a(i, 4) = CStr(tb.Value(r, COL_TITEL))
+            a(i, 5) = CStr(tb.Value(r, COL_VERANTWORTLICH))
+            a(i, 6) = tb.Value(r, COL_FAELLIG)
+            a(i, 7) = modMassnahme.StatusText(st)
+            If modMassnahme.IstOffen(st) And VarType(tb.Value(r, COL_FAELLIG)) = vbDate Then
+                a(i, 8) = CLng(tb.Value(r, COL_FAELLIG) - Date)
+                If tb.Value(r, COL_FAELLIG) < Date Then a(i, 9) = modText.T("LST_UEBERFAELLIG")
+            End If
+            a(i, 10) = CStr(tb.Value(r, COL_ERGEBNIS))
+        Next i
+    End If
+    WriteList SHEET_L_MASSNAHMEN, LIST_MASSNAHMEN, modText.T("LISTE_MASSNAHMEN"), _
+              Array("SP_ID", "MN_SP_ID", "SP_BEZEICHNUNG", "MN_TITEL", "MN_VERANTWORTLICH", "MN_FAELLIG", "SP_STATUS", _
+                    "MN_SP_TAGE", "MN_SP_HINWEIS", "MN_SP_ERGEBNIS"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_DATUM, FMT_TEXT, FMT_GANZ, FMT_TEXT, FMT_TEXT), _
+              a, n
 End Sub
 
 ' Importierte Entwuerfe, die die automatische Freigabe nicht freigeben konnte (mit Grund)

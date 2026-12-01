@@ -22,6 +22,7 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
         Case modListen.SHEET_L_RISIKEN: listName = modListen.LIST_RISIKEN
         Case modListen.SHEET_L_AUSLAUF: listName = modListen.LIST_AUSLAUF
         Case modListen.SHEET_L_FREIGABE: listName = modListen.LIST_FREIGABE
+        Case modListen.SHEET_L_MASSNAHMEN: listName = modListen.LIST_MASSNAHMEN
         Case Else: Exit Sub
     End Select
 
@@ -39,6 +40,11 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
                                CLng(Val(sh.Cells(target.Row, .Column + modListen.KL_COL_PERIODE - 1).Value)), _
                                CStr(sh.Cells(target.Row, .Column + modListen.KL_COL_REGEL - 1).Value)
         End With
+        Exit Sub
+    End If
+    If sh.Name = modListen.SHEET_L_MASSNAHMEN Then
+        modUI.OpenMassnahme CStr(sh.Cells(target.Row, tbl.Range.Column).Value), _
+                            CStr(sh.Cells(target.Row, tbl.Range.Column + modListen.MN_COL_ID - 1).Value)
         Exit Sub
     End If
     key = CStr(sh.Cells(target.Row, tbl.Range.Column).Value)

@@ -1,0 +1,23 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Massnahmen zu einem Vertrag (tbl_Massnahme)
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmMassnahme;;;;560;470;Maßnahmen;StartUpPosition=1
+LABEL;lblVertrag;;12;10;530;28;;WordWrap=True|FontBold=True
+LISTBOX;lstMassnahmen;;12;42;530;110;;"ColumnCount=5|ColumnWidths=60 pt;200 pt;70 pt;70 pt;120 pt"
+COMMANDBUTTON;cmdNeu;;12;158;120;22;Neue Maßnahme;
+LABEL;lblTitel;;12;192;100;14;Titel *;
+TEXTBOX;txtTitel;;115;190;427;18;;MaxLength=200
+LABEL;lblVerantw;;12;216;100;14;Verantwortlich *;
+TEXTBOX;txtVerantw;;115;214;200;18;;MaxLength=100
+LABEL;lblFaellig;;325;216;60;14;Fällig *;
+TEXTBOX;txtFaellig;;385;214;90;18;;
+LABEL;lblStatus;;12;240;100;14;Status *;
+COMBOBOX;cboStatus;;115;238;200;18;;"Style=2|ColumnCount=2|ColumnWidths=0 pt;200 pt|TextColumn=2"
+LABEL;lblBeschreibung;;12;264;100;14;Beschreibung;
+TEXTBOX;txtBeschreibung;;115;262;427;56;;MultiLine=True|ScrollBars=2|EnterKeyBehavior=True
+LABEL;lblErgebnis;;12;326;100;14;Ergebnis;
+TEXTBOX;txtErgebnis;;115;324;427;56;;MultiLine=True|ScrollBars=2|EnterKeyBehavior=True
+LABEL;lblInfo;;12;390;530;28;;WordWrap=True
+COMMANDBUTTON;cmdSpeichern;;12;424;110;26;Speichern;
+COMMANDBUTTON;cmdLoeschen;;130;424;110;26;Löschen;
+COMMANDBUTTON;cmdClose;;432;424;110;26;Schließen;Cancel=True

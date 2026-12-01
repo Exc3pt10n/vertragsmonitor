@@ -220,6 +220,9 @@ Public Sub EnsureNavButtons()
                     ws.Rows(3).RowHeight = 24
                     x = 2
                     y = ws.Rows(3).Top
+                ElseIf ws.Name = modDashboard.SHEET_DB_VERTRAG Then
+                    x = ws.Range("M1").Left      ' fuenf Schaltflaechen: E1, G1, I1, K1, M1
+                    y = ws.Range("M1").Top
                 Else
                     x = ws.Range("L1").Left
                     y = ws.Range("L1").Top
@@ -232,8 +235,10 @@ Public Sub EnsureNavButtons()
                     Case modDashboard.SHEET_DB_PROJEKT: NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfProjekt", "J1"
                     Case modDashboard.SHEET_DB_MITARBEITER: NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfMitarbeiter", "J1"
                     Case modDashboard.SHEET_DB_VERTRAG
-                        NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfVertrag", "J1"
-                        NavExtra ws, "Bearbeiten", "BTN_VERTRAG_OEFFNEN", "modUI.Btn_VertragAusDashboard", "H1"
+                        NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfVertrag", "K1"
+                        NavExtra ws, "Bearbeiten", "BTN_VERTRAG_OEFFNEN", "modUI.Btn_VertragAusDashboard", "I1"
+                        NavExtra ws, "Massnahmen", "BTN_MASSNAHMEN", "modUI.Btn_MassnahmeAusDashboard", "G1"
+                        NavExtra ws, "Verlaengerung", "BTN_FOLGEVERTRAG", "modUI.Btn_VerlaengerungAusDashboard", "E1"
                 End Select
                 If wasProt Then modApp.ProtectSheet ws
         End Select
@@ -286,6 +291,85 @@ Public Sub Btn_VertragAusDashboard()
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_VertragAusDashboard"
+End Sub
+
+' Massnahmen eines Vertrags (massnahmeId leer = neue anlegen); Listen danach aktualisieren
+Public Sub OpenMassnahme(ByVal vertragId As String, Optional ByVal massnahmeId As String = "")
+    Dim f As frmMassnahme, saved As Boolean
+    Set f = New frmMassnahme
+    f.OpenFor vertragId, massnahmeId, Not modSecurity.CanEdit()
+    saved = f.Saved
+    Unload f
+    If saved Then modListen.RefreshMassnahmen
+End Sub
+
+' Verlaengerung / Folgevertrag; danach Listen aktualisieren
+Public Sub OpenVerlaengerung(ByVal vertragId As String)
+    Dim f As frmVerlaengerung, msg As String
+    Set f = New frmVerlaengerung
+    f.OpenFor vertragId, Not modSecurity.CanEdit()
+    msg = f.ResultText
+    Unload f
+    If Len(msg) > 0 Then
+        modApp.BeginBulk
+        modListen.RefreshVertraege
+        modApp.EndBulk
+        MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    End If
+End Sub
+
+Public Sub Btn_Verlaengerung()
+    Dim items As Variant, id As String
+    On Error GoTo EH
+    items = modVertrag.ListVertraege()
+    If IsEmpty(items) Then
+        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LISTE_VERTRAEGE")), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    id = PickFromList(modText.T("FRM_AUSWAHL_VERTRAG"), items, "65 pt;160 pt;70 pt;55 pt;70 pt;60 pt")
+    If Len(id) > 0 Then OpenVerlaengerung id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Verlaengerung"
+End Sub
+
+Public Sub Btn_VerlaengerungAusDashboard()
+    Dim id As String
+    On Error GoTo EH
+    id = modDashboard.Auswahl(modDashboard.NAME_V_SEL)
+    If Len(id) = 0 Then
+        MsgBox modText.T("DB_KEINE_AUSWAHL"), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    OpenVerlaengerung id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_VerlaengerungAusDashboard"
+End Sub
+
+Public Sub Btn_MassnahmeAusDashboard()
+    Dim id As String
+    On Error GoTo EH
+    id = modDashboard.Auswahl(modDashboard.NAME_V_SEL)
+    If Len(id) = 0 Then
+        MsgBox modText.T("DB_KEINE_AUSWAHL"), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    OpenMassnahme id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_MassnahmeAusDashboard"
+End Sub
+
+Public Sub Btn_ListeMassnahmen()
+    On Error GoTo EH
+    modApp.BeginBulk
+    modListen.RefreshMassnahmen
+    modApp.EndBulk
+    GotoSheet modListen.SHEET_L_MASSNAHMEN
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeMassnahmen"
 End Sub
 
 Public Sub Btn_PdfVertrag()
@@ -611,6 +695,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnVertragBearbeiten", modText.T("BTN_VERTRAG_BEARBEITEN"), "modUI.Btn_VertragBearbeiten", _
               x1, ws.Range("A17").Top
     AddButton ws, "btnFreigabe", modText.T("BTN_FREIGABE"), "modUI.Btn_Freigabe", x2, ws.Range("A17").Top
+    AddButton ws, "btnVerlaengerung", modText.T("BTN_VERLAENGERUNG"), "modUI.Btn_Verlaengerung", x2, ws.Range("A14").Top
 
     SectionLabel ws, "A21", modText.T("START_BEREICH_SUCHE")
     AddButton ws, "btnSuche", modText.T("BTN_SUCHE"), "modUI.Btn_Suche", x0, ws.Range("A22").Top
@@ -641,6 +726,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
               ws.Range("A39").Top
     AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x0, ws.Range("A42").Top
     AddButton ws, "btnMaDashboard", modText.T("BTN_MA_DASHBOARD"), "modUI.Btn_MaDashboard", x1, ws.Range("A42").Top
+    AddButton ws, "btnMassnahmen", modText.T("BTN_LISTE_MASSNAHMEN"), "modUI.Btn_ListeMassnahmen", x2, ws.Range("A42").Top
 
     SectionLabel ws, "A45", modText.T("START_BEREICH_VERWALTUNG")
     AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A46").Top

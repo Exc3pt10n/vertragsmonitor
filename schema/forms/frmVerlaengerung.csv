@@ -1,0 +1,24 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Folgevertrag anlegen oder vorhandenen Vertrag als Folgevertrag verknuepfen (modVerlaengerung)
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmVerlaengerung;;;;580;500;Verlängerung / Folgevertrag;StartUpPosition=1
+LABEL;lblVertrag;;12;10;550;42;;WordWrap=True|FontBold=True
+OPTIONBUTTON;optNeu;;12;58;550;18;Folgevertrag neu anlegen (Entwurf mit Beginn am Tag nach dem Ende);
+FRAME;fraNeu;;24;80;538;118;;
+LABEL;lblEnde;fraNeu;8;10;150;14;Neues Ende *;
+TEXTBOX;txtEnde;fraNeu;160;8;100;18;;
+LABEL;lblBudgetPt;fraNeu;8;34;150;14;Budget PT *;
+TEXTBOX;txtBudgetPt;fraNeu;160;32;100;18;;TextAlign=3
+LABEL;lblBudgetEur;fraNeu;8;58;150;14;Budget EUR;
+TEXTBOX;txtBudgetEur;fraNeu;160;56;100;18;;TextAlign=3
+LABEL;lblBudgetEurHinweis;fraNeu;268;58;260;28;leer = Budget PT × Tagessatz;WordWrap=True
+LABEL;lblSatz;fraNeu;8;82;150;14;Tagessatz EUR *;
+TEXTBOX;txtSatz;fraNeu;160;80;100;18;;TextAlign=3
+CHECKBOX;chkZuordnungen;fraNeu;268;80;260;18;Laufende Zuordnungen übernehmen;
+OPTIONBUTTON;optVerknuepfen;;12;206;550;18;Vorhandenen Vertrag als Folgevertrag verknüpfen (z. B. neue SAP-Bestellung);
+LISTBOX;lstKandidaten;;24;228;538;110;;"ColumnCount=6|ColumnWidths=60 pt;170 pt;65 pt;65 pt;70 pt;90 pt"
+LABEL;lblGrund;;12;350;100;14;Begründung *;
+TEXTBOX;txtGrund;;115;348;447;36;;MultiLine=True|WordWrap=True|MaxLength=250
+LABEL;lblInfo;;12;392;550;56;;WordWrap=True
+COMMANDBUTTON;cmdAusfuehren;;12;456;130;26;Ausführen;
+COMMANDBUTTON;cmdClose;;452;456;110;26;Schließen;Cancel=True

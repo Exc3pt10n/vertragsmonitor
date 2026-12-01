@@ -575,3 +575,38 @@ BTN_MA_DASHBOARD;Mitarbeiter-Dashboard
 FG_KEIN_BUDGET;Budget PT oder EUR fehlt
 FG_KEIN_LIEFERANT;Externer Vertrag ohne Lieferant
 FG_FEHLER;Automatische Freigabe nicht ausgeführt (Fehler, siehe Protokoll). Knopf „Offene Freigaben“ auf der Startseite wiederholt sie.
+FRM_MASSNAHME;Maßnahmen zum Vertrag
+MN_TITEL;Titel
+MN_VERANTWORTLICH;Verantwortlich
+MN_FAELLIG;Fällig
+MN_ERR_VERGANGEN;Das Fälligkeitsdatum einer neuen Maßnahme darf nicht in der Vergangenheit liegen.
+MN_ERR_ERGEBNIS;Für eine erledigte Maßnahme bitte das Ergebnis eintragen.
+MN_ST_OFFEN;offen
+MN_ST_IN_ARBEIT;in Arbeit
+MN_ST_ERLEDIGT;erledigt
+MN_ST_VERWORFEN;verworfen
+MN_INFO_NEU;Neue Maßnahme – Felder ausfüllen und „Speichern“. Eine vorhandene Maßnahme oben auswählen, um sie zu bearbeiten.
+MN_INFO_BEARBEITEN;Maßnahme {0} wird bearbeitet.
+MN_GESPEICHERT;Maßnahme {0} gespeichert.
+MN_LOESCHEN_FRAGE;Maßnahme {0} wirklich löschen?
+LISTE_MASSNAHMEN;Maßnahmen (offene zuerst nach Fälligkeit)
+MN_SP_ID;Maßnahme
+MN_SP_TAGE;Tage bis fällig
+MN_SP_HINWEIS;Hinweis
+MN_SP_ERGEBNIS;Ergebnis
+BTN_MASSNAHMEN;Maßnahmen
+BTN_LISTE_MASSNAHMEN;Maßnahmen
+BTN_VERLAENGERUNG;Verlängerung / Folgevertrag
+FRM_VERLAENGERUNG;Verlängerung / Folgevertrag
+VL_KOPF;{0} – {1}{n}Laufzeit {2} bis {3}, Budget {4} PT / {5} EUR
+VL_INFO;Laufzeit- oder Budgetänderungen am selben Vertrag: im Vertragsassistenten (SAP-Verträge über den Import).
+VL_HAT_NACHFOLGER;Hinweis: Vertrag {0} ist bereits als Folgevertrag eingetragen.
+VL_GRUND;Begründung
+VL_ERR_KEIN_ENDE;Der Vertrag hat kein Ende – ein Folgevertrag lässt sich nicht anschließen.
+VL_ERR_ENDE;Das neue Ende muss nach dem bisherigen Ende ({0}) liegen.
+VL_ERR_KEIN_KANDIDAT;Bitte einen Vertrag aus der Liste wählen.
+VL_ERR_ZYKLUS;Vertrag {0} ist bereits Vorgänger dieses Vertrags – das ergäbe einen Kreis.
+VL_ERR_HAT_VORGAENGER;Vertrag {0} hat schon den Vorgänger {1}.
+VL_NEU_ANGELEGT;Folgevertrag {0} zu {1} angelegt (Entwurf). Bitte im Vertragsassistenten prüfen und auf AKTIV setzen.
+VL_VERKNUEPFT;Vertrag {0} ist jetzt Folgevertrag von {1}.
+BTN_FOLGEVERTRAG;Folgevertrag
