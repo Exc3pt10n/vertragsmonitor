@@ -322,7 +322,30 @@ Szenarien in `tools/testdata_calc.py`), VBA: `modCalc`.
   teils ohne Auslastung, zählen nur die gepflegten; der Datenstand folgt dem spätesten Importzeitraum, auch wenn
   davor ein Monat fehlt; Ist nach Vertragsende steckt in `IST_PT` und wird ab Phase 7 als Datenqualitätshinweis
   ausgewiesen; die MA-Auslastung zählt Ist der letzten 3 Monate auf Verträgen mit gepflegter Auslastung.
-- **Noch offen (6b):** `r_plan`, Blending, effektives Leistungsende, Monatsforecast, Korridor, Reichweite,
-  Abweichungen/Mehrkosten, Restreichweite, Overrides (`frmForecastOverride`), Snapshots und Budgettrend,
-  Performance-Test 17.3-4.
 
+### 15.8 Umsetzung Phase 6b – Forecast, präzisierte Regeln
+
+Spezifikation: `forecast()` und `budgettrend()` in `tools/reference_calc.py` (23 Szenarien, Saison aus/an).
+
+- **Overrides** (`tbl_ForecastOverride`, Pflege in `frmForecastOverride`) wirken, solange `GUELTIG_BIS` ≥ Datenstand;
+  je Vertrag und Art ist höchstens eine nicht abgelaufene Anpassung erlaubt. Abgelaufene bleiben zur Historie stehen.
+- **`r_plan`** = Summe der gepflegten Auslastungen der aktiven Zuordnungen am Stichtag max(D+1, Start), sonst
+  `BUDGET_PT / LAUFZEIT_AT`, sonst 0. **Blending** wie 13.5; Gewichte und `FC_MIN_MONATE_IST` aus S_Config.
+- **Effektives Ende** (`ENDE_EFF`, neue Spalte): min(Vertragsende, Override `ENDE_EINSATZ`, spätestes Ende der aktiven
+  Zuordnungen begrenzt durch den Austritt des MA); ohne aktive Zuordnung das Vertragsende.
+- **Monatsforecast:** Tagessatz am ersten gezählten Tag des Monats (gültige Kondition, sonst die zuletzt begonnene,
+  sonst die erste). Ein Satzwechsel mitten im Monat wirkt daher ab dem Folgemonat. Ohne jede Kondition bleibt
+  der EUR-Forecast leer (Datenqualität in Phase 7).
+- **`END_PT`-Override:** Der Rest `max(0; Wert − Ist)` wird nach Arbeitstagen × Saisonfaktor auf die Restmonate
+  verteilt; `RATE_FC` zeigt die daraus folgende Rate, der Korridor ist der Forecast selbst.
+- **Korridor:** min/max über die Forecastrate und die Ist-Raten 3M/6M/gesamt (vor Vertragsbeginn nur die
+  Forecastrate), damit der Forecast immer im Korridor liegt.
+- **Reichweite:** Ist bereits über Budget → Datenstand; sonst Interpolation über die Arbeitstage im Monat der
+  Überschreitung; das frühere Datum aus PT und EUR. **Restreichweite** = max(0; REST_PT) / (RATE_FC × Ø AT je
+  Laufzeitmonat).
+- **Budgettrend** (neue Spalten `FC_DELTA_*`): Forecast-EUR gegenüber dem letzten Snapshot vor D und dem Snapshot
+  ≤ Monatsende 3 Monate vor D. **Snapshots** werden bei jeder Neuberechnung je Datenstand ersetzt.
+- **Mitarbeiter-Forecast:** Ist + Anteil am Rest-Forecast der Verträge mit aktiver Zuordnung am Stichtag (nach
+  Auslastung, wenn bei allen gepflegt, sonst gleich). **Projekt:** Summe Forecast-EUR und Mehrkosten.
+- **Performance (17.3-4):** `Test_Performance` erzeugt 1.500 Verträge und 150.000 Buchungen im Speicher und misst
+  Zuordnung, Verdichtung und Berechnung (Grenze 30 s, ohne Schreiben der Tabellen).

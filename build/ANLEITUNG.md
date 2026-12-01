@@ -215,6 +215,28 @@ Arbeitsmappe; `DATENSTAND_MANUELL` in `S_Config` leer.
 5. **Datenstand von Hand:** In `S_Config` `DATENSTAND_MANUELL` = `15.02.2026` → **Kennzahlen berechnen** →
    Datenstand 28.02.2026, `IST_PT` des Vertrags 2,75. Danach den Wert wieder leeren.
 
+## Forecast von Hand testen (ab Phase 6b)
+
+Voraussetzung: Testmappe aus den bisherigen Handtests, `DATENSTAND_MANUELL` leer. `modBootstrap` muss **nicht** neu
+importiert werden; der Build ergänzt fünf Spalten in `tbl_Kennzahl` (Schema 5).
+
+1. **Kennzahlen berechnen.** In `R_Kennzahl` beim Vertrag 4500000001/10:
+   - `FC_METHODE` GEWICHTET, `RATE_FC` ≈ 0,0595, `ENDE_EFF` 31.12.2026 (Erikas Zuordnung läuft bis Jahresende)
+   - `FC_PT_ENDE` 15,00 (3,75 Ist + 0,0595 × 189 Rest-Arbeitstage), `FC_EUR_ENDE` 14.400, Mehrkosten 0,
+     `REICHWEITE_DATUM` leer (Budget reicht)
+   - 4500000001/20 (beginnt erst im Juli): `FC_METHODE` PLAN, Forecast 40 PT / 44.800 EUR
+2. `R_ForecastMonat`: zusätzlich Zeilen mit `TYP` FC von April bis Dezember, `KUM_PT` endet bei 15.
+   `R_Snapshot`: je Vertrag eine Zeile zum Datenstand 31.03.2026.
+3. **Forecast anpassen** (Startseite) → Vertrag 4500000001/10 wählen. Oben stehen die aktuellen Werte.
+   Art „Feste Rate“, Wert `0,5`, Begründung `Test feste Rate` → **Vorschau**: Forecast 98,25 PT / 94.320 EUR,
+   Methode OVERRIDE_RATE. **Speichern und neu berechnen** → Meldung mit der neuen ID.
+4. Erneut **Forecast anpassen** → derselbe Vertrag: Die Anpassung steht unten als „aktiv“. Eine zweite feste Rate
+   speichern → Meldung „gibt schon die aktive Anpassung“. Art „Einsatzende“, Wert `30.09.2026`, Begründung
+   `Test Einsatzende` → speichern. In `R_Kennzahl`: `ENDE_EFF` 30.09.2026, `OVERRIDE_AKTIV` WAHR.
+5. Beide Anpassungen wieder löschen (markieren → **Anpassung löschen**). Danach wieder Forecast 15,00 PT.
+6. **Performance:** `Alt+F8` → `Test_Performance`. Das Protokoll nennt die Zeiten für Zuordnung, Verdichtung und
+   Berechnung; erwartet unter 30 s gesamt.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

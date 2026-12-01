@@ -15,6 +15,7 @@ Public Sub RunTests()
     TestDatenstand
     TestVariant "STANDARD", False
     TestVariant "SAISON", True
+    TestOverrideValidate
 End Sub
 
 Private Function DataPath(ByVal fileName As String) As String
@@ -174,4 +175,37 @@ Private Function IsPlainNumber(ByVal s As String) As Boolean
         End If
     Next i
     IsPlainNumber = (digits > 0)
+End Function
+
+Private Sub TestOverrideValidate()
+    Dim v As Object, ex As Collection, o As Object, heute As Date
+    CaseName "Forecast-Anpassung Pruefung"
+    heute = DateSerial(2026, 10, 15)
+    Set v = modMaint.NewRecord()
+    v(COL_START) = DateSerial(2026, 1, 1)
+    v(COL_ENDE) = DateSerial(2026, 12, 31)
+    Set ex = New Collection
+    Set o = modFcOverride.NewOverride("C1", "RATE", 0.5, DateSerial(2026, 12, 31), "bestehende Anpassung")
+    o(COL_OVERRIDE_ID) = "FO000001"
+    ex.Add o
+    Set o = modFcOverride.NewOverride("C1", "END_PT", 120, DateSerial(2026, 9, 30), "abgelaufene Anpassung")
+    o(COL_OVERRIDE_ID) = "FO000002"
+    ex.Add o
+    AssertEqual 0, Check("END_PT", 150, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "gueltig (alte END_PT abgelaufen)"
+    AssertEqual 1, Check("RATE", 0.8, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "zweite aktive RATE"
+    AssertEqual 1, Check("END_PT", -5, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "negative Zahl"
+    AssertEqual 1, Check("END_PT", Empty, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "Zahl fehlt"
+    AssertEqual 0, Check("ENDE_EINSATZ", DateSerial(2026, 11, 30), DateSerial(2027, 1, 15), "Austritt angekuendigt", ex, v, heute), _
+                "Einsatzende in der Laufzeit"
+    AssertEqual 1, Check("ENDE_EINSATZ", DateSerial(2027, 2, 1), DateSerial(2027, 1, 15), "Austritt angekuendigt", ex, v, heute), _
+                "Einsatzende nach Vertragsende"
+    AssertEqual 1, Check("ENDE_EINSATZ", 5, DateSerial(2027, 1, 15), "Austritt angekuendigt", ex, v, heute), "kein Datum"
+    AssertEqual 1, Check("END_PT", 150, DateSerial(2026, 10, 14), "Abstimmung mit PL", ex, v, heute), "gueltig bis vor heute"
+    AssertEqual 1, Check("END_PT", 150, DateSerial(2027, 1, 15), "zu kurz", ex, v, heute), "Begruendung zu kurz"
+    AssertEqual 1, Check("XYZ", 1, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "unbekannte Art"
+End Sub
+
+Private Function Check(ByVal art As String, ByVal wert As Variant, ByVal gb As Variant, ByVal grund As String, _
+                       ByVal ex As Collection, ByVal v As Object, ByVal heute As Date) As Long
+    Check = modFcOverride.Validate(modFcOverride.NewOverride("C1", art, wert, gb, grund), ex, v, heute).Count
 End Function

@@ -1,0 +1,23 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Manuelle Forecast-Anpassung (tbl_ForecastOverride) mit Vorschau
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmForecastOverride;;;;560;520;Forecast anpassen;StartUpPosition=1
+LABEL;lblVertrag;;12;10;530;28;;WordWrap=True|FontBold=True
+LABEL;lblAktuell;;12;40;530;56;;WordWrap=True
+LABEL;lblArt;;12;106;90;14;Art der Anpassung;
+COMBOBOX;cboArt;;110;104;300;18;;"Style=2|ColumnCount=2|ColumnWidths=0 pt;300 pt|TextColumn=2"
+LABEL;lblWert;;12;132;90;14;Wert;
+TEXTBOX;txtWert;;110;130;100;18;;
+LABEL;lblWertHinweis;;220;132;320;28;;WordWrap=True
+LABEL;lblGueltig;;12;164;90;14;Gültig bis;
+TEXTBOX;txtGueltigBis;;110;162;90;18;;
+LABEL;lblBegruendung;;12;190;90;14;Begründung;
+TEXTBOX;txtBegruendung;;110;188;430;40;;MultiLine=True|WordWrap=True|MaxLength=250
+COMMANDBUTTON;cmdVorschau;;110;236;110;24;Vorschau;
+LABEL;lblVorschau;;230;234;310;44;;WordWrap=True
+COMMANDBUTTON;cmdSpeichern;;110;284;210;24;Speichern und neu berechnen;
+LABEL;lblListe;;12;318;530;14;Anpassungen dieses Vertrags;
+LISTBOX;lstOverrides;;12;334;530;90;;"ColumnCount=6|ColumnWidths=55 pt;85 pt;70 pt;65 pt;60 pt;190 pt"
+COMMANDBUTTON;cmdLoeschen;;12;432;150;24;Anpassung löschen;
+LABEL;lblInfo;;170;432;250;40;;WordWrap=True
+COMMANDBUTTON;cmdClose;;440;470;100;24;Schließen;Cancel=True

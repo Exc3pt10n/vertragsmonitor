@@ -247,8 +247,9 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   (saisonbereinigt), Trend, Ist-Monatsreihe, Mitarbeiter- und Projektkennzahlen; `tools/reference_calc.py` mit
   15 Szenarien und zwei Varianten (Saison aus/an). Präzisierungen in Kap. 15.7. *Abweichung:* Modul statt
   `clsCalcService`, aus demselben Grund wie in Phase 4.
-- **6b:** Forecast nach Kap. 13 (Blending, effektives Ende, Korridor, Reichweite), Overrides, Snapshots,
-  Performance-Test.
+- **6b ✅ umgesetzt:** Forecast nach Kap. 13 (Blending, effektives Ende, Monatsforecast mit Tagessatz, Korridor,
+  Reichweite, Abweichungen), Overrides mit `frmForecastOverride` und Vorschau, Snapshots und Budgettrend,
+  Forecast je Mitarbeiter und Projekt, `Test_Performance`. Schema 5 (`ENDE_EFF`, `FC_DELTA_*`). Regeln in Kap. 15.8.
 - **Claude Code:** `clsCalcService` (Orchestrierung 7.3), Kennzahlen 15.1, `IForecastMethod` +
   Implementierungen, Korridor, Reichweite, Trend, Overrides (`frmForecastOverride`), Snapshots,
   `tbl_Forecast_Monat`; Referenzimplementierung vollständig, Golden Files für ≥ 15 Szenarien

@@ -1107,6 +1107,19 @@ Private Function MergeDicts(ByVal a As Object, ByVal b As Object) As Object
     Set MergeDicts = res
 End Function
 
+' Vorschau einer Forecast-Anpassung: rechnet mit der zusaetzlichen Anpassung, ohne etwas zu schreiben.
+' Liefert die Kennzahlen des Vertrags (Nothing, wenn der Vertrag nicht berechnet wird).
+Public Function PreviewOverride(ByVal vid As String, ByVal rec As Object) As Object
+    Dim inp As Object, D As Date, res As Object
+    modConfig.Reload
+    D = CurrentDatenstand()
+    Set inp = LoadInputs()
+    If Not inp("OV").Exists(vid) Then inp("OV").Add vid, New Collection
+    inp("OV")(vid).Add rec
+    Set res = CalcAll(inp, D)
+    If res("VERTRAG").Exists(vid) Then Set PreviewOverride = res("VERTRAG")(vid)
+End Function
+
 '------------------------------------------------------------------------------
 ' Neuberechnung und Schreiben
 '------------------------------------------------------------------------------

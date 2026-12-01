@@ -176,6 +176,27 @@ EH:
     modErr.Handle "modUI", "Btn_Neuberechnen"
 End Sub
 
+' Forecast-Anpassung: Vertrag waehlen, Maske oeffnen (ohne Schreibrecht nur Ansicht)
+Public Sub Btn_FcOverride()
+    Dim items As Variant, id As String, f As frmForecastOverride, msg As String
+    On Error GoTo EH
+    items = modVertrag.ListVertraege()
+    If IsEmpty(items) Then
+        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LBL_VERTRAG")), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    id = PickFromList(modText.T("FRM_AUSWAHL_VERTRAG_FC"), items, "65 pt;160 pt;70 pt;55 pt;70 pt;60 pt")
+    If Len(id) = 0 Then Exit Sub
+    Set f = New frmForecastOverride
+    f.OpenFor id, Not modSecurity.CanEdit()
+    msg = f.ResultText
+    Unload f
+    If Len(msg) > 0 Then MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_FcOverride"
+End Sub
+
 ' Klaerungsliste aktualisieren und anzeigen
 Public Sub Btn_Klaerung()
     On Error GoTo EH
@@ -377,6 +398,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnCatsNeu", modText.T("BTN_CATS_NEU"), "modUI.Btn_CatsNeuzuordnen", x2, ws.Range("A29").Top
     AddButton ws, "btnKlaerung", modText.T("BTN_KLAERUNG"), "modUI.Btn_Klaerung", x0, ws.Range("A32").Top
     AddButton ws, "btnNeuberechnen", modText.T("BTN_NEUBERECHNEN"), "modUI.Btn_Neuberechnen", x1, ws.Range("A32").Top
+    AddButton ws, "btnFcOverride", modText.T("BTN_FC_OVERRIDE"), "modUI.Btn_FcOverride", x2, ws.Range("A32").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
         SectionLabel ws, "A35", modText.T("START_BEREICH_ENTWICKLUNG")

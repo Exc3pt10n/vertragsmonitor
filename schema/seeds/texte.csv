@@ -286,3 +286,30 @@ KL_NEUZUORDNUNG_FEHLER;Die Neuzuordnung ist fehlgeschlagen (siehe Protokoll S_Lo
 CALC_LAEUFT;Kennzahlen werden berechnet …
 CALC_FERTIG;Kennzahlen berechnet (Datenstand {0}).{n}{1} Verträge, {2} Mitarbeiter, Dauer {3} s.{n}Ergebnisse: Blätter R_Kennzahl, R_ForecastMonat, R_MaKennzahl, R_ProjektKennzahl.
 BTN_NEUBERECHNEN;Kennzahlen berechnen
+FRM_FC_OVERRIDE;Forecast anpassen
+BTN_FC_OVERRIDE;Forecast anpassen
+FRM_AUSWAHL_VERTRAG_FC;Vertrag für die Forecast-Anpassung wählen
+FO_VERTRAG;{0} – {1} (Laufzeit {2} bis {3})
+FO_AKTUELL;Datenstand {0}: Forecast {1} PT / {2} EUR (Budget {3} PT / {4} EUR){n}Rate {5} PT je Arbeitstag, Methode {6}, Reichweite {7}
+FO_NICHT_BERECHNET;Für diesen Vertrag liegen noch keine Kennzahlen vor (Startseite „Kennzahlen berechnen“).
+FO_ART_RATE;Feste Rate (PT je Arbeitstag)
+FO_ART_END_PT;Erwartete PT am Vertragsende
+FO_ART_ENDE_EINSATZ;Einsatzende (keine Leistung mehr danach)
+FO_HINWEIS_RATE;PT je Arbeitstag, z. B. 0,8 für 80 % einer Vollzeitkraft
+FO_HINWEIS_END_PT;Gesamt-PT bis Vertragsende inkl. Ist, der Rest wird auf die Restmonate verteilt
+FO_HINWEIS_ENDE_EINSATZ;Datum innerhalb der Vertragslaufzeit
+FO_VORSCHAU;Mit Anpassung: Forecast {0} PT / {1} EUR, Methode {2}, Reichweite {3}
+FO_AKTIV;aktiv
+FO_ABGELAUFEN;abgelaufen
+FO_ERR_ZAHL;Bitte eine Zahl von 0 oder größer eingeben.
+FO_ERR_DATUM;Bitte ein gültiges Datum eingeben.
+FO_ERR_DATUM_LAUFZEIT;Das Einsatzende muss innerhalb der Vertragslaufzeit liegen.
+FO_ERR_ART;Bitte die Art der Anpassung wählen.
+FO_ERR_GUELTIG;„Gültig bis“ muss ein Datum ab heute sein.
+FO_ERR_BEGRUENDUNG;Bitte eine Begründung mit mindestens {0} Zeichen angeben.
+FO_ERR_DOPPELT;Für diesen Vertrag gibt es schon die aktive Anpassung {0} der Art {1}. Bitte zuerst löschen.
+FO_GESPEICHERT;Anpassung {0} gespeichert.{n}{n}{1}
+FO_LOESCHEN_FRAGE;Anpassung {0} löschen? Danach wird neu berechnet.
+FO_GELOESCHT;Anpassung {0} gelöscht.{n}{n}{1}
+FO_KEINE_GEWAEHLT;Bitte zuerst eine Anpassung in der Liste auswählen.
+FO_REICHWEITE_ENDE;bis Vertragsende
