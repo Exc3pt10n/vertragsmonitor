@@ -1,5 +1,6 @@
 # Arbeitsmappen und Excel-Sperrdateien nicht ins Repository
 *.xlsm
 *.xlsx
+!tests/data/*.xlsx
 ~$*
 __pycache__/

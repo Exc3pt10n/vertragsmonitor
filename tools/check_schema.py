@@ -167,7 +167,9 @@ def main():
     text_keys = {t["SCHLUESSEL"] for t in texts}
     valid_t = {table_const(n) for n in tables}
     valid_c = {col_const(c["SPALTE"]) for c in s["columns"]}
-    for path in glob.glob(os.path.join(ROOT, "src", "**", "*.*"), recursive=True):
+    code_files = glob.glob(os.path.join(ROOT, "src", "**", "*.*"), recursive=True) + \
+        glob.glob(os.path.join(ROOT, "tests", "vba", "*.bas"))
+    for path in code_files:
         if not path.endswith((".bas", ".cls")):
             continue
         rel = os.path.relpath(path, ROOT)

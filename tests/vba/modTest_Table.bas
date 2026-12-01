@@ -1,0 +1,123 @@
+Attribute VB_Name = "modTest_Table"
+'==============================================================================
+' Tests fuer clsTable (auf temporaerer Tabelle, echte Daten bleiben unberuehrt)
+'==============================================================================
+Option Explicit
+
+Public Sub RunTests()
+    Dim tb As clsTable, r As Long, t0 As Double, i As Long, ws As Worksheet
+
+    CreateTempTable Array("ID", "DATUM", "WERT", "TEXT"), Array("ID", "TEXT")
+
+    CaseName "leere Tabelle"
+    Set tb = New clsTable
+    tb.Init TEST_TABLE
+    tb.Load
+    AssertEqual 0, tb.RowCount, "Zeilen"
+    AssertEqual 4, tb.ColCount, "Spalten"
+    AssertEqual 3, tb.ColIndex("wert"), "Spaltenindex ohne Gross-/Kleinschreibung"
+
+    CaseName "Zeilen anlegen und schreiben"
+    AddTestRow tb, "A1", DateSerial(2026, 1, 1), 1.5, "eins"
+    AddTestRow tb, "A2", DateSerial(2026, 2, 1), 2, "=keine Formel"
+    AddTestRow tb, "00123", DateSerial(2026, 3, 1), 3, "30"
+    AssertTrue tb.IsDirty, "geaendert"
+    tb.Flush
+    AssertTrue Not tb.IsDirty, "nach Flush nicht geaendert"
+
+    CaseName "neu laden"
+    Set tb = New clsTable
+    tb.Init TEST_TABLE
+    tb.Load
+    AssertEqual 3, tb.RowCount, "Zeilen"
+    AssertEqual "00123", tb.Value(3, "ID"), "Text mit fuehrenden Nullen"
+    AssertEqual DateSerial(2026, 1, 1), tb.Value(1, "DATUM"), "Datum"
+    AssertEqual 2, tb.Value(2, "WERT"), "Zahl"
+    AssertEqual "=keine Formel", tb.Value(2, "TEXT"), "Text mit = bleibt Text"
+    AssertEqual "30", tb.Value(3, "TEXT"), "Ziffern in Textspalte bleiben Text"
+
+    CaseName "Index"
+    tb.BuildIndex "ID"
+    AssertEqual 2, tb.FindRow("A2"), "gefunden"
+    AssertEqual 2, tb.FindRow("a2"), "ohne Gross-/Kleinschreibung"
+    AssertEqual 0, tb.FindRow("X"), "nicht gefunden"
+    tb.SetValue 2, "ID", "B2"
+    AssertEqual 0, tb.FindRow("A2"), "alter Schluessel nach Aenderung weg"
+    AssertEqual 2, tb.FindRow("B2"), "neuer Schluessel nach Aenderung"
+    tb.BuildIndex "ID", "DATUM"
+    AssertEqual 1, tb.FindRow("A1", DateSerial(2026, 1, 1)), "zusammengesetzter Schluessel"
+    AssertEqual 0, tb.FindRow("A1", DateSerial(2026, 1, 2)), "zusammengesetzt, falsches Datum"
+
+    CaseName "loeschen"
+    tb.BuildIndex "ID"
+    tb.DeleteRow 1
+    AssertEqual 2, tb.LiveCount, "lebende Zeilen"
+    AssertEqual 0, tb.FindRow("A1"), "geloeschte Zeile nicht im Index"
+    tb.Flush
+    AssertEqual 2, tb.RowCount, "nach Flush kompaktiert"
+    AssertEqual 1, tb.FindRow("B2"), "Index nach Flush neu nummeriert"
+    Set tb = New clsTable
+    tb.Init TEST_TABLE
+    tb.Load
+    AssertEqual 2, tb.RowCount, "Zeilen in Excel"
+    AssertEqual "B2", tb.Value(1, "ID"), "Reihenfolge erhalten"
+
+    CaseName "geschuetztes Blatt"
+    Set ws = modData.Lo(TEST_TABLE).Parent
+    modApp.ProtectSheet ws
+    AddTestRow tb, "C1", DateSerial(2026, 4, 1), 4, "vier"
+    tb.Flush
+    AssertTrue ws.ProtectContents, "Schutz bleibt aktiv"
+    Set tb = New clsTable
+    tb.Init TEST_TABLE
+    tb.Load
+    AssertEqual 3, tb.RowCount, "Zeile trotz Blattschutz geschrieben"
+    modApp.UnprotectSheet ws
+
+    CaseName "leeren und neu befuellen"
+    tb.Clear
+    tb.Flush
+    Set tb = New clsTable
+    tb.Init TEST_TABLE
+    tb.Load
+    AssertEqual 0, tb.RowCount, "leer"
+    AddTestRow tb, "D1", DateSerial(2026, 5, 1), 5, "fuenf"
+    tb.Flush
+    tb.Load
+    AssertEqual 1, tb.RowCount, "eine Zeile nach Leeren"
+
+    CaseName "Massendaten"
+    t0 = Timer
+    For i = 1 To 5000
+        r = tb.AddRow
+        tb.SetValue r, "ID", "M" & i
+        tb.SetValue r, "WERT", i
+    Next i
+    tb.Flush
+    tb.Load
+    AssertEqual 5001, tb.RowCount, "5.000 Zeilen angehaengt"
+    tb.BuildIndex "ID"
+    AssertEqual 4001, tb.FindRow("M4000"), "Index bei Massendaten"
+    Note "5.000 Zeilen schreiben und lesen: " & Format$(Timer - t0, "0.00") & " s"
+
+    CaseName "Fehlerfaelle"
+    On Error Resume Next
+    tb.ColIndex "GIBTSNICHT"
+    AssertEqual ERR_COLUMN_MISSING, Err.Number, "unbekannte Spalte"
+    Err.Clear
+    tb.Value 99999, "ID"
+    AssertTrue Err.Number <> 0, "Zeile ausserhalb"
+    Err.Clear
+    On Error GoTo 0
+
+    DropTempTable
+End Sub
+
+Private Sub AddTestRow(ByVal tb As clsTable, ByVal id As String, ByVal d As Date, ByVal w As Double, ByVal txt As String)
+    Dim r As Long
+    r = tb.AddRow
+    tb.SetValue r, "ID", id
+    tb.SetValue r, "DATUM", d
+    tb.SetValue r, "WERT", w
+    tb.SetValue r, "TEXT", txt
+End Sub

@@ -177,7 +177,8 @@ Public Function App_AfterBuild() As String
     modConfig.Reload
     modText.Reload
     BuildStartSheet
-    res = SelfCheck()
+    res = "OK: Feiertage ergaenzt: " & modCalendar.EnsureHolidays(Year(Date) - 3, Year(Date) + 5) & vbLf
+    res = res & SelfCheck()
     ApplySheetSettings
     GotoStart
     modLog.LogInfo "modApp", "App_AfterBuild", "Build abgeschlossen, Version " & APP_VERSION
@@ -281,6 +282,18 @@ Public Function SelfCheck() As String
         out = out & "FEHLER: Texte nicht lesbar" & vbLf
     Else
         out = out & "OK: Texte lesbar" & vbLf
+    End If
+
+    Dim nFt As Double
+    modCalendar.Reset
+    nFt = modCalendar.Arbeitstage(DateSerial(Year(Date), 1, 1), DateSerial(Year(Date), 12, 31))
+    If Err.Number <> 0 Then
+        out = out & "FEHLER: Kalender (" & Err.Description & ")" & vbLf
+        Err.Clear
+    ElseIf nFt >= 260 Then
+        out = out & "FEHLER: keine Feiertage fuer " & Year(Date) & " in tbl_Feiertag" & vbLf
+    Else
+        out = out & "OK: Kalender " & Year(Date) & ": " & nFt & " Arbeitstage" & vbLf
     End If
 
     Dim nLog As Long

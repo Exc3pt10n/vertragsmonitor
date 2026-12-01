@@ -13,3 +13,26 @@ START_SCHEMA;Schemaversion
 START_BUILD;Letzter Build
 START_HINWEIS;Proof of Concept – Funktionen folgen in den nächsten Phasen.
 SELFCHECK_OK;Selbsttest erfolgreich.
+ERR_DATEI_FEHLT;Die Datei „{0}“ wurde nicht gefunden.
+ERR_DATEI_OFFEN;Die Datei „{0}“ ist bereits in Excel geöffnet. Bitte schließen und erneut versuchen.
+ERR_NUMMERNKREIS_FEHLT;Für „{0}“ ist kein Nummernkreis eingerichtet (Tabelle tbl_Nummernkreis).
+KAL_FEIERTAGE_ERZEUGT;{0} Feiertage für {1} ({2}–{3}) ergänzt.
+FT_NEUJAHR;Neujahr
+FT_DREIKOENIG;Heilige Drei Könige
+FT_FRAUENTAG;Internationaler Frauentag
+FT_KARFREITAG;Karfreitag
+FT_OSTERMONTAG;Ostermontag
+FT_TAG_DER_ARBEIT;Tag der Arbeit
+FT_HIMMELFAHRT;Christi Himmelfahrt
+FT_PFINGSTMONTAG;Pfingstmontag
+FT_FRONLEICHNAM;Fronleichnam
+FT_MARIAE_HIMMELFAHRT;Mariä Himmelfahrt
+FT_WELTKINDERTAG;Weltkindertag
+FT_DEUTSCHE_EINHEIT;Tag der Deutschen Einheit
+FT_REFORMATIONSTAG;Reformationstag
+FT_ALLERHEILIGEN;Allerheiligen
+FT_BUSS_UND_BETTAG;Buß- und Bettag
+FT_HEILIGABEND;Heiligabend (halber Tag)
+FT_WEIHNACHTEN_1;1. Weihnachtstag
+FT_WEIHNACHTEN_2;2. Weihnachtstag
+FT_SILVESTER;Silvester (halber Tag)

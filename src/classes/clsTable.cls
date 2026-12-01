@@ -1,0 +1,398 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "clsTable"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+'==============================================================================
+' clsTable - Arraybasierter Zugriff auf eine Excel-Tabelle (ListObject)
+'
+' Ablauf:  Init -> Load -> lesen/aendern im Speicher -> Flush (ein Schreibvorgang)
+'
+'   Dim t As New clsTable
+'   t.Init T_VERTRAG
+'   t.Load
+'   t.BuildIndex COL_VERTRAG_ID
+'   r = t.FindRow("V000001")
+'   If r > 0 Then t.SetValue r, COL_STATUS, "AKTIV"
+'   r = t.AddRow: t.SetValue r, COL_VERTRAG_ID, "V000002"
+'   t.Flush
+'
+' Zeilennummern sind 1-basiert und beziehen sich auf den Speicherstand. Geloeschte
+' Zeilen behalten ihre Nummer bis zum naechsten Flush/Load (IsDeleted = True).
+' Spaltenzugriff nur ueber Namen (Index wird intern zwischengespeichert).
+'==============================================================================
+Option Explicit
+
+Private Const KEY_SEP As String = vbTab
+
+Private mName As String
+Private mData() As Variant      ' (1..Kapazitaet, 1..Spalten)
+Private mDeleted() As Boolean   ' (1..Kapazitaet)
+Private mRows As Long           ' belegte Zeilen inkl. geloeschter
+Private mCap As Long
+Private mCols As Long
+Private mColMap As Object       ' Spaltenname -> Index
+Private mColNames() As String
+Private mIndex As Object        ' Schluessel -> Zeile
+Private mIndexCols() As Long
+Private mLoaded As Boolean
+Private mDirty As Boolean
+
+'------------------------------------------------------------------------------
+' Initialisierung und Laden
+'------------------------------------------------------------------------------
+
+Public Sub Init(ByVal tableName As String)
+    mName = tableName
+    mLoaded = False
+    mDirty = False
+    Set mIndex = Nothing
+End Sub
+
+Public Property Get Name() As String
+    Name = mName
+End Property
+
+' Liest Kopf und Daten der Tabelle in den Speicher.
+Public Sub Load()
+    Dim tbl As ListObject, v As Variant, i As Long, j As Long
+
+    Set tbl = modData.Lo(mName)
+    mCols = tbl.ListColumns.Count
+    ReDim mColNames(1 To mCols)
+    Set mColMap = CreateObject("Scripting.Dictionary")
+    mColMap.CompareMode = vbTextCompare
+    For j = 1 To mCols
+        mColNames(j) = tbl.ListColumns(j).Name
+        If Not mColMap.Exists(mColNames(j)) Then mColMap.Add mColNames(j), j
+    Next j
+
+    mRows = tbl.ListRows.Count
+    mCap = mRows
+    If mCap < 16 Then mCap = 16
+    ReDim mData(1 To mCap, 1 To mCols)
+    ReDim mDeleted(1 To mCap)
+    If mRows > 0 Then
+        v = tbl.DataBodyRange.Value
+        If IsArray(v) Then
+            For i = 1 To mRows
+                For j = 1 To mCols
+                    mData(i, j) = v(i, j)
+                Next j
+            Next i
+        Else
+            mData(1, 1) = v
+        End If
+    End If
+
+    Set mIndex = Nothing
+    mLoaded = True
+    mDirty = False
+End Sub
+
+'------------------------------------------------------------------------------
+' Struktur
+'------------------------------------------------------------------------------
+
+' Anzahl der Zeilen inkl. geloeschter (fuer Schleifen: For r = 1 To t.RowCount).
+Public Property Get RowCount() As Long
+    RowCount = mRows
+End Property
+
+' Anzahl nicht geloeschter Zeilen.
+Public Property Get LiveCount() As Long
+    Dim i As Long, n As Long
+    For i = 1 To mRows
+        If Not mDeleted(i) Then n = n + 1
+    Next i
+    LiveCount = n
+End Property
+
+Public Property Get ColCount() As Long
+    ColCount = mCols
+End Property
+
+Public Property Get IsDirty() As Boolean
+    IsDirty = mDirty
+End Property
+
+Public Function ColIndex(ByVal colName As String) As Long
+    EnsureLoaded
+    If mColMap.Exists(colName) Then
+        ColIndex = mColMap(colName)
+    Else
+        modErr.RaiseErr ERR_COLUMN_MISSING, "clsTable.ColIndex", modText.T("ERR_SPALTE_FEHLT", mName, colName)
+    End If
+End Function
+
+Public Function HasColumn(ByVal colName As String) As Boolean
+    EnsureLoaded
+    HasColumn = mColMap.Exists(colName)
+End Function
+
+Public Function ColumnName(ByVal colIdx As Long) As String
+    ColumnName = mColNames(colIdx)
+End Function
+
+'------------------------------------------------------------------------------
+' Werte
+'------------------------------------------------------------------------------
+
+Public Function Value(ByVal row As Long, ByVal colName As String) As Variant
+    CheckRow row
+    Value = mData(row, ColIndex(colName))
+End Function
+
+Public Sub SetValue(ByVal row As Long, ByVal colName As String, ByVal v As Variant)
+    Dim c As Long
+    CheckRow row
+    c = ColIndex(colName)
+    If IndexColumn(c) Then IndexRemove row
+    mData(row, c) = v
+    If IndexColumn(c) Then IndexAdd row
+    mDirty = True
+End Sub
+
+' Schneller Zugriff ueber Spaltenindex (ColIndex einmal vor der Schleife ermitteln).
+Public Function ValueAt(ByVal row As Long, ByVal colIdx As Long) As Variant
+    ValueAt = mData(row, colIdx)
+End Function
+
+Public Sub SetValueAt(ByVal row As Long, ByVal colIdx As Long, ByVal v As Variant)
+    If IndexColumn(colIdx) Then IndexRemove row
+    mData(row, colIdx) = v
+    If IndexColumn(colIdx) Then IndexAdd row
+    mDirty = True
+End Sub
+
+Public Function IsDeleted(ByVal row As Long) As Boolean
+    IsDeleted = mDeleted(row)
+End Function
+
+' Neue leere Zeile; liefert ihre Nummer.
+Public Function AddRow() As Long
+    EnsureLoaded
+    If mRows = mCap Then Grow
+    mRows = mRows + 1
+    mDeleted(mRows) = False
+    mDirty = True
+    AddRow = mRows
+End Function
+
+Public Sub DeleteRow(ByVal row As Long)
+    CheckRow row
+    IndexRemove row
+    mDeleted(row) = True
+    mDirty = True
+End Sub
+
+' Entfernt alle Zeilen (z. B. vor dem Neuschreiben einer Ergebnistabelle).
+Public Sub Clear()
+    EnsureLoaded
+    mRows = 0
+    mCap = 16
+    ReDim mData(1 To mCap, 1 To mCols)
+    ReDim mDeleted(1 To mCap)
+    If Not mIndex Is Nothing Then mIndex.RemoveAll
+    mDirty = True
+End Sub
+
+'------------------------------------------------------------------------------
+' Index
+'------------------------------------------------------------------------------
+
+' Baut einen Index ueber eine oder mehrere Spalten. Bei doppelten Schluesseln
+' gewinnt die erste Zeile; DuplicateCount liefert die Anzahl der Dubletten.
+Public Sub BuildIndex(ParamArray colNames() As Variant)
+    Dim i As Long, n As Long
+    EnsureLoaded
+    n = UBound(colNames) - LBound(colNames) + 1
+    ReDim mIndexCols(1 To n)
+    For i = 1 To n
+        mIndexCols(i) = ColIndex(CStr(colNames(LBound(colNames) + i - 1)))
+    Next i
+    Set mIndex = CreateObject("Scripting.Dictionary")
+    mIndex.CompareMode = vbTextCompare
+    For i = 1 To mRows
+        If Not mDeleted(i) Then IndexAdd i
+    Next i
+End Sub
+
+' Zeile zum Schluessel (Werte in Reihenfolge der Indexspalten); 0 = nicht gefunden.
+Public Function FindRow(ParamArray keyValues() As Variant) As Long
+    Dim k As String, i As Long
+    If mIndex Is Nothing Then
+        modErr.RaiseErr ERR_BASE + 20, "clsTable.FindRow", "Kein Index fuer " & mName & " (BuildIndex fehlt)"
+    End If
+    For i = LBound(keyValues) To UBound(keyValues)
+        k = k & KEY_SEP & KeyPart(keyValues(i))
+    Next i
+    If mIndex.Exists(k) Then FindRow = mIndex(k)
+End Function
+
+'------------------------------------------------------------------------------
+' Zurueckschreiben
+'------------------------------------------------------------------------------
+
+' Schreibt den Speicherstand in einem Vorgang zurueck. Geloeschte Zeilen werden
+' entfernt, danach ist die Zeilennummerierung lueckenlos (Index wird neu gebaut).
+Public Sub Flush()
+    Dim tbl As ListObject, ws As Worksheet, wasProt As Boolean
+    Dim outArr() As Variant, live As Long, i As Long, j As Long, k As Long
+    Dim curRows As Long, nr As Long, ds As String, newData() As Variant, newDel() As Boolean
+
+    EnsureLoaded
+    live = LiveCount
+    Set tbl = modData.Lo(mName)
+    Set ws = tbl.Parent
+    curRows = tbl.ListRows.Count
+
+    wasProt = modApp.UnprotectSheet(ws)
+    On Error GoTo EH
+
+    ' ueberzaehlige Zeilen am Ende entfernen
+    If curRows > live Then
+        tbl.DataBodyRange.Offset(live).Resize(curRows - live).Delete Shift:=xlShiftUp
+    End If
+
+    If live > 0 Then
+        ReDim outArr(1 To live, 1 To mCols)
+        k = 0
+        For i = 1 To mRows
+            If Not mDeleted(i) Then
+                k = k + 1
+                For j = 1 To mCols
+                    outArr(k, j) = mData(i, j)
+                Next j
+            End If
+        Next i
+        tbl.HeaderRowRange.Offset(1).Resize(live, mCols).Value = outArr
+        If tbl.ListRows.Count <> live Then tbl.Resize tbl.HeaderRowRange.Resize(1 + live)
+    End If
+
+    If wasProt Then modApp.ProtectSheet ws
+    On Error GoTo 0
+
+    ' Speicher kompaktieren
+    mCap = live
+    If mCap < 16 Then mCap = 16
+    ReDim newData(1 To mCap, 1 To mCols)
+    ReDim newDel(1 To mCap)
+    k = 0
+    For i = 1 To mRows
+        If Not mDeleted(i) Then
+            k = k + 1
+            For j = 1 To mCols
+                newData(k, j) = mData(i, j)
+            Next j
+        End If
+    Next i
+    mData = newData
+    mDeleted = newDel
+    mRows = live
+    If Not mIndex Is Nothing Then RebuildIndex
+    mDirty = False
+    Exit Sub
+EH:
+    nr = Err.Number
+    ds = Err.Description
+    If wasProt Then modApp.ProtectSheet ws
+    Err.Raise nr, "clsTable.Flush(" & mName & ")", ds
+End Sub
+
+'------------------------------------------------------------------------------
+' intern
+'------------------------------------------------------------------------------
+
+Private Sub EnsureLoaded()
+    If Not mLoaded Then
+        If Len(mName) = 0 Then modErr.RaiseErr ERR_BASE + 21, "clsTable", "clsTable ohne Init verwendet"
+        Load
+    End If
+End Sub
+
+Private Sub CheckRow(ByVal row As Long)
+    EnsureLoaded
+    If row < 1 Or row > mRows Then
+        modErr.RaiseErr ERR_BASE + 22, "clsTable", "Zeile " & row & " ausserhalb von " & mName & " (1.." & mRows & ")"
+    End If
+End Sub
+
+Private Sub Grow()
+    Dim newData() As Variant, newDel() As Boolean, i As Long, j As Long, newCap As Long
+    newCap = mCap * 2
+    ReDim newData(1 To newCap, 1 To mCols)
+    ReDim newDel(1 To newCap)
+    For i = 1 To mRows
+        newDel(i) = mDeleted(i)
+        For j = 1 To mCols
+            newData(i, j) = mData(i, j)
+        Next j
+    Next i
+    mData = newData
+    mDeleted = newDel
+    mCap = newCap
+End Sub
+
+Private Function IndexColumn(ByVal colIdx As Long) As Boolean
+    Dim i As Long
+    If mIndex Is Nothing Then Exit Function
+    For i = LBound(mIndexCols) To UBound(mIndexCols)
+        If mIndexCols(i) = colIdx Then
+            IndexColumn = True
+            Exit Function
+        End If
+    Next i
+End Function
+
+Private Function RowKey(ByVal row As Long) As String
+    Dim i As Long, k As String
+    For i = LBound(mIndexCols) To UBound(mIndexCols)
+        k = k & KEY_SEP & KeyPart(mData(row, mIndexCols(i)))
+    Next i
+    RowKey = k
+End Function
+
+Private Sub IndexAdd(ByVal row As Long)
+    Dim k As String
+    If mIndex Is Nothing Then Exit Sub
+    k = RowKey(row)
+    If Not mIndex.Exists(k) Then mIndex.Add k, row
+End Sub
+
+Private Sub IndexRemove(ByVal row As Long)
+    Dim k As String
+    If mIndex Is Nothing Then Exit Sub
+    k = RowKey(row)
+    If mIndex.Exists(k) Then
+        If mIndex(k) = row Then mIndex.Remove k
+    End If
+End Sub
+
+Private Sub RebuildIndex()
+    Dim i As Long
+    mIndex.RemoveAll
+    For i = 1 To mRows
+        If Not mDeleted(i) Then IndexAdd i
+    Next i
+End Sub
+
+' Einheitliche Schluesseldarstellung: Datum ISO, Zahlen ohne Gebietsschema,
+' Text getrimmt (Vergleich ohne Gross-/Kleinschreibung ueber CompareMode).
+Private Function KeyPart(ByVal v As Variant) As String
+    If IsError(v) Or IsEmpty(v) Or IsNull(v) Then
+        KeyPart = ""
+    ElseIf VarType(v) = vbDate Then
+        KeyPart = Format$(v, "yyyy-mm-dd")
+    ElseIf VarType(v) = vbBoolean Then
+        KeyPart = IIf(v, "TRUE", "FALSE")
+    ElseIf IsNumeric(v) And VarType(v) <> vbString Then
+        KeyPart = Trim$(Str$(v))
+    Else
+        KeyPart = Trim$(CStr(v))
+    End If
+End Function

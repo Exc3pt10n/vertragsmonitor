@@ -10,7 +10,7 @@ import sys
 
 from schema_lib import ROOT
 
-PATTERNS = ["src/**/*.bas", "src/**/*.cls", "build/*.bas", "tools/smoketest/*.bas"]
+PATTERNS = ["src/**/*.bas", "src/**/*.cls", "build/*.bas", "tools/smoketest/*.bas", "tests/vba/*.bas"]
 FORBIDDEN = [
     (r"\.Select\b", "Select vermeiden"),
     (r"\.Activate\b", "Activate vermeiden"),

@@ -3,6 +3,8 @@ SCHLUESSEL;WERT;TYP;BESCHREIBUNG
 STD_JE_PT_DEFAULT;8;NUM;Stunden je Personentag (K2)
 BESCHAFF_VORLAUF_TAGE;42;NUM;Beschaffungsvorlauf in Tagen für den Entscheidungstermin
 BUNDESLAND;NW;TEXT;Bundesland für den Feiertagskalender (K9)
+KAL_FAKTOR_24_12;0.5;NUM;Heiligabend: arbeitsfreier Anteil (0 = normaler Arbeitstag, 1 = ganz frei)
+KAL_FAKTOR_31_12;0.5;NUM;Silvester: arbeitsfreier Anteil (0 = normaler Arbeitstag, 1 = ganz frei)
 FC_GEWICHT_3M;0.5;NUM;Forecastgewicht Rate letzte 3 Monate
 FC_GEWICHT_6M;0.3;NUM;Forecastgewicht Rate letzte 6 Monate
 FC_GEWICHT_GES;0.2;NUM;Forecastgewicht Rate gesamte Laufzeit

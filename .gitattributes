@@ -6,3 +6,4 @@
 *.xlsm binary
 *.xlsx binary
 *.frx binary
+tests/data/* -text

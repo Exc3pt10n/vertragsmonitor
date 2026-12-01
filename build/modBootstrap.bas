@@ -206,6 +206,7 @@ Private Sub ImportCode()
     repoFiles.CompareMode = vbTextCompare
     CollectFiles repoFiles, mRepo & "\src\modules", "bas", 1
     CollectFiles repoFiles, mRepo & "\src\classes", "cls", 2
+    CollectFiles repoFiles, mRepo & "\tests\vba", "bas", 1
 
     ' 1. Module, die es im Repository nicht mehr gibt (oder deren Typ sich geaendert hat), entfernen
     For i = vbp.VBComponents.Count To 1 Step -1
