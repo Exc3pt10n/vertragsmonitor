@@ -161,6 +161,32 @@ Voraussetzung: Der FLM-Handtest aus Phase 4 wurde in dieser Arbeitsmappe ausgef�
    Erwartet: Zuordnungsquote 74,2 %, 2 offene Buchungen (die Buchung auf KST1 hat jetzt R4).
    Danach `ZUORD_R4_AKTIV` wieder auf `FALSCH` setzen.
 
+## Klärung offener CATS-Stunden von Hand testen (ab Phase 5b)
+
+Voraussetzung: FLM- und CATS-Handtest (Phase 4/5a) in dieser Arbeitsmappe, `ZUORD_R4_AKTIV` = `FALSCH`.
+Die Arbeitsmappe muss lokal gespeichert sein (für die Sicherungskopie). `modBootstrap` muss **nicht** neu
+importiert werden.
+
+1. **Build:** Im Protokoll stehen „Spalte ergaenzt: tbl_CATS.MA_NAME“ und das neue Blatt `L_Klaerung`;
+   Schemaversion 4.
+2. **CATS-Import** mit `tests\data\cats_handtest.xlsx` wiederholen (Rückfrage „ersetzt 8“ → Ja). Schritt 4 nennt
+   die Sicherungskopie; neben der Arbeitsmappe gibt es den Ordner `Sicherung` mit der Kopie.
+3. Startseite → **Klärungsliste**: 3 Zeilen mit je 8 Stunden – 77777777 „Neu, Nina“ (Personalnummer unbekannt),
+   90000001 Kontierung KST1 02/2026 (Vorschlag: der Vertrag 4500000001/10), 90000002 P-4711-01 01/2026.
+4. **Vertrag zuweisen:** Doppelklick auf 90000001/KST1. Der Vorschlag ist gewählt, Zeitraum 01.02.–28.02.2026,
+   „Nur für Kontierung KST1“ angehakt. Begründung `Test Klärung` → **Regel speichern und neu zuordnen**.
+   Erwartet: „Regel CO… gespeichert“, Zuordnungsquote 74,2 %, 2 offene Buchungen; die Zeile ist aus der
+   Liste verschwunden, die Regel steht in `D_CATS_Override`.
+5. **Regel prüfen und löschen:** Doppelklick auf 77777777. Vertrag zuweisen (beliebiger Vertrag), Zeitraum
+   `01.02.2026` bis `28.02.2026`, Begründung `Test Februar` → speichern (die Januar-Buchung bleibt offen).
+   Erneut Doppelklick auf 77777777: Die Regel steht unten in der Liste. Dieselbe Regel noch einmal speichern →
+   Meldung „gibt es im Zeitraum schon die Regel …“. Regel in der Liste markieren → **Regel löschen** → Ja.
+6. **Mitarbeiter anlegen:** Doppelklick auf 77777777 → **Mitarbeiter anlegen …**: Personalnummer 77777777,
+   Nachname „Neu“, Vorname „Nina“ sind vorbelegt → speichern. Erwartet: weiterhin 2 offene Buchungen; in der
+   Klärungsliste hat 77777777 jetzt den Grund „keine passende Zuordnung“, in `D_CATS` ist `MA_NAME` leer.
+7. **Ignorieren:** Doppelklick auf 90000002 → **Ignorieren**, Begründung `Test ignorieren` → speichern.
+   Erwartet: Zuordnungsquote 85,2 %, 1 offene Buchung (ignorierte Stunden zählen nicht mit).
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

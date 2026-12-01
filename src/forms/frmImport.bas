@@ -339,6 +339,7 @@ End Sub
 
 Private Sub cmdImport_Click()
     Dim quote As Double, maxQuote As Double, importId As String, summaryText As String, status As String
+    Dim backup As String, backupText As String
     On Error GoTo EH
     If mPlan Is Nothing Then Exit Sub
     If CurrentTyp() = TYP_FLM Then
@@ -362,6 +363,16 @@ Private Sub cmdImport_Click()
         End If
     End If
 
+    ' Sicherungskopie vor dem Schreiben (docs Kap. 12.6)
+    If modConfig.GetBool("SICHERUNG_VOR_IMPORT", True) Then
+        backup = modFile.BackupWorkbook(ImportTyp(), CLng(modConfig.GetNum("SICHERUNG_ANZAHL", 5)))
+        If Len(backup) > 0 Then
+            backupText = modText.T("IMP_SICHERUNG", Mid$(backup, InStrRev(backup, "\") + 1))
+        Else
+            backupText = modText.T("IMP_SICHERUNG_KEINE")
+        End If
+    End If
+
     importId = modImport.NewImportId()
     If CurrentTyp() = TYP_CATS Then
         summaryText = modImportCATS.Commit(mPlan, importId)
@@ -376,6 +387,7 @@ Private Sub cmdImport_Click()
         modListen.RefreshAll
         lblErgebnis.Caption = modText.T("IMP_ERGEBNIS", importId, summaryText)
     End If
+    If Len(backupText) > 0 Then lblErgebnis.Caption = lblErgebnis.Caption & vbLf & vbLf & backupText
     mImported = True
     mpgImport.Value = 3
     UpdateButtons

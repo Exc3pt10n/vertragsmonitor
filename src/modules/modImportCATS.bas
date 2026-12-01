@@ -167,6 +167,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
         data(n, ci(COL_LEISTUNGSART)) = TextOf(rec, COL_LEISTUNGSART)
         data(n, ci(COL_CATS_STATUS)) = TextOf(rec, COL_CATS_STATUS)
         data(n, ci(COL_CATS_KEY)) = TextOf(rec, COL_CATS_KEY)
+        If ci.Exists(COL_MA_NAME) Then data(n, ci(COL_MA_NAME)) = TextOf(rec, "MA_NAME")
         data(n, cSrc) = rec("_ROW")
     Next x
 
@@ -277,6 +278,7 @@ Public Function Commit(ByVal plan As clsImportPlan, ByVal importId As String) As
     step = T_CATS_MONAT
     modCatsZuord.WriteMonat agg
     On Error GoTo 0
+    modListen.RefreshKlaerung
     modApp.EndBulk
     modLog.LogInfo "modImportCATS", "Commit", "Import " & importId & ": " & plan.Stats("IMPORT") & " Buchungen, " & _
                    plan.Stats("ERSETZT") & " ersetzt"
@@ -312,6 +314,7 @@ Public Function Neuzuordnen() As String
     End If
     Set tb = Nothing
     modCatsZuord.WriteMonat agg
+    modListen.RefreshKlaerung
     modApp.EndBulk
     For i = 1 To n
         vid = CStr(data(i, ci(COL_VERTRAG_ID)))

@@ -174,6 +174,7 @@ Public Sub Assign(ByRef data As Variant, ByVal n As Long, ByVal ci As Object, By
                   ByVal r4 As Boolean, ByVal r5 As Boolean)
     Dim i As Long, vid As String, regel As String, cands As Collection, pending As Collection
     Dim cD As Long, cMa As Long, cProj As Long, cV As Long, cR As Long, cJ As Long, cM As Long, d As Date
+    Dim cName As Long
 
     cD = ci(COL_DATUM)
     cMa = ci(COL_MA_ID)
@@ -182,12 +183,15 @@ Public Sub Assign(ByRef data As Variant, ByVal n As Long, ByVal ci As Object, By
     cR = ci(COL_ZUORD_REGEL)
     cJ = ci(COL_JAHR)
     cM = ci(COL_MONAT)
+    If ci.Exists(COL_MA_NAME) Then cName = ci(COL_MA_NAME)
     Set pending = New Collection
 
     For i = 1 To n
         d = data(i, cD)
         data(i, cProj) = ProjektFor(CStr(data(i, ci(COL_KONTIERUNG))), st)
         data(i, cMa) = MaIdFor(data(i, ci(COL_PERNR)), st)
+        ' Name aus CATS nur fuer unbekannte Personalnummern aufbewahren (Datensparsamkeit)
+        If cName > 0 And Len(data(i, cMa)) > 0 Then data(i, cName) = Empty
         Set cands = Nothing
         Cascade data, i, ci, st, r4, vid, regel, cands
         data(i, cV) = vid

@@ -355,8 +355,20 @@ Testdaten `tools/testdata_cats.py`).
   Vertrags-IDs in den Stammdaten: der erste Eintrag gilt.
 - **„CATS neu zuordnen“** (Startseite) führt die Regelkaskade nach Pflege von Zuordnungen, Kontierungen,
   Mitarbeitern oder manuellen Regeln erneut für alle Buchungen aus.
-- **Noch nicht umgesetzt (5b):** Klärungsliste `L_Klaerung`, `frmKlaerung` zum Anlegen manueller Regeln,
-  „Mitarbeiter anlegen“ aus unbekannten Personalnummern. Sicherungskopie vor dem Import (12.6) folgt mit 5b.
+- **Klärung (5b):** `L_Klaerung` verdichtet offene Buchungen je Personalnummer, Kontierung, Monat und Grund
+  (Stunden absteigend) mit Vertragsvorschlägen: zuerst Verträge mit Zuordnung des Mitarbeiters im Zeitraum,
+  dann Verträge im Projekt der Kontierung. Doppelklick öffnet `frmKlaerung`: Vertrag zuweisen oder ignorieren
+  legt eine manuelle Regel (R0) an – Zeitraum vorbelegt mit dem Monat, „nur diese Kontierung“ vorbelegt,
+  Begründung Pflicht. Regeln derselben Person und Kontierung dürfen sich zeitlich nicht überschneiden.
+  Unbekannte Personalnummer → „Mitarbeiter anlegen“ (Maske vorbelegt mit Personalnummer und Name aus CATS).
+  Nach jeder Aktion wird automatisch neu zugeordnet. Spezifikation: `klaerung()`/`vorschlag()` in
+  `tools/reference_cats.py`.
+- **Name aus CATS (`tbl_CATS.MA_NAME`)** wird nur für unbekannte Personalnummern gespeichert und bei der
+  nächsten Zuordnung geleert, sobald der Mitarbeiter angelegt ist (Datensparsamkeit).
+- **Sicherungskopie:** Vor jedem Import (FLM und CATS) legt der Assistent eine Kopie der Arbeitsmappe im
+  Unterordner `Sicherung` ab (`SICHERUNG_VOR_IMPORT`, die letzten `SICHERUNG_ANZAHL` werden aufbewahrt).
+  Bei einer Ablage im Web (SharePoint) entfällt die Kopie mit Hinweis; dort übernimmt der Versionsverlauf
+  (Kap. 12.6). Rückgängig machen = Sicherung öffnen; „Import zurücksetzen“ bleibt V2.
 
 *Typischer Konfliktfall bei Externen (K1):* Ein Externer hat einen Alt- und einen Anschlussvertrag auf
 **demselben** PSP-Element mit überlappender Laufzeit. R2 findet dann zwei Kandidaten. Lösung:

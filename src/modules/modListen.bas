@@ -17,6 +17,13 @@ Public Const LIST_MA As String = "lstMitarbeiter"
 Public Const LIST_PROJEKT As String = "lstProjekte"
 Public Const SHEET_L_VERTRAG As String = "L_Vertraege"
 Public Const LIST_VERTRAG As String = "lstVertraege"
+Public Const SHEET_L_KLAERUNG As String = "L_Klaerung"
+Public Const LIST_KLAERUNG As String = "lstKlaerung"
+' Spalten der Klaerungsliste, die der Doppelklick liest (1-basiert)
+Public Const KL_COL_PERNR As Long = 1
+Public Const KL_COL_KONT As Long = 3
+Public Const KL_COL_PERIODE As Long = 12
+Public Const KL_COL_REGEL As Long = 13
 Private Const HEADER_ROW As Long = 4
 
 Public Sub RefreshAll()
@@ -129,6 +136,39 @@ Public Sub RefreshProjekte()
     WriteList SHEET_L_PROJEKT, LIST_PROJEKT, modText.T("LISTE_PROJEKTE"), _
               Array("SP_ID", "SP_PROJEKTNAME", "SP_VERANTWORTLICH", "SP_BUDGET", "SP_STATUS", "SP_KONTIERUNGEN"), _
               Array("@", "@", "@", "#,##0.00", "@", "@"), a, n
+End Sub
+
+' Offene CATS-Stunden (modKlaerung.BuildGroups). Liest den ganzen CATS-Bestand; wird nach CATS-Import und
+' "CATS neu zuordnen" aufgerufen, nicht bei jedem Speichern.
+Public Sub RefreshKlaerung()
+    Dim data As Variant, n As Long, ci As Object, st As Object, groups As Collection, g As Variant
+    Dim a() As Variant, r As Long
+    modImportCATS.LoadExisting data, n, ci
+    Set st = modCatsZuord.LoadState()
+    Set groups = modKlaerung.BuildGroups(data, n, ci, st, modVertrag.MaNames())
+    If groups.Count > 0 Then
+        ReDim a(1 To groups.Count, 1 To 13)
+        For Each g In groups
+            r = r + 1
+            a(r, 1) = g(modKlaerung.G_PERNR)
+            a(r, 2) = g(modKlaerung.G_NAME)
+            a(r, 3) = g(modKlaerung.G_KONT)
+            a(r, 4) = g(modKlaerung.G_PROJ)
+            a(r, 5) = modImportCATS.PeriodText(CLng(g(modKlaerung.G_PERIODE)))
+            a(r, 6) = modKlaerung.GrundText(CStr(g(modKlaerung.G_GRUND)))
+            a(r, 7) = g(modKlaerung.G_ANZ)
+            a(r, 8) = g(modKlaerung.G_STD)
+            a(r, 9) = g(modKlaerung.G_VON)
+            a(r, 10) = g(modKlaerung.G_BIS)
+            a(r, 11) = Replace(CStr(g(modKlaerung.G_VORSCHLAG)), ",", ", ")
+            a(r, 12) = g(modKlaerung.G_PERIODE)
+            a(r, 13) = g(modKlaerung.G_GRUND)
+        Next g
+    End If
+    WriteList SHEET_L_KLAERUNG, LIST_KLAERUNG, modText.T("LISTE_KLAERUNG"), _
+              Array("SP_PERNR", "SP_NAME", "SP_KONTIERUNG", "SP_PROJEKT", "SP_MONAT", "SP_GRUND", "SP_BUCHUNGEN", _
+                    "SP_STUNDEN", "SP_VON", "SP_BIS", "SP_VORSCHLAG", "SP_PERIODE", "SP_REGEL"), _
+              Array("@", "@", "@", "@", "@", "@", "0", "#,##0.00", "dd.mm.yyyy", "dd.mm.yyyy", "@", "0", "@"), a, groups.Count
 End Sub
 
 ' Schreibt Titel, Hinweis und Tabelle auf ein Listenblatt (vorhandener Inhalt wird ersetzt).

@@ -1,0 +1,24 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Klaerung offener CATS-Stunden: manuelle Regel (tbl_CATS_Override) anlegen, Mitarbeiter anlegen
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmKlaerung;;;;600;490;Klärung offener CATS-Stunden;StartUpPosition=1
+LABEL;lblGruppe;;12;10;570;72;;WordWrap=True
+LABEL;lblAktion;;12;92;75;14;Aktion;
+OPTIONBUTTON;optVertrag;;90;88;150;20;Vertrag zuweisen;
+OPTIONBUTTON;optIgnorieren;;250;88;300;20;Ignorieren (z. B. Gemeinkosten);
+LABEL;lblVertrag;;12;118;75;14;Vertrag;
+COMBOBOX;cboVertrag;;90;114;490;18;;"Style=2|ColumnCount=2|ColumnWidths=70 pt;400 pt"
+CHECKBOX;chkNurKontierung;;90;140;490;18;;
+LABEL;lblAb;;12;166;75;14;Gültig ab;
+TEXTBOX;txtAb;;90;162;80;18;;
+LABEL;lblBisK;;180;166;20;14;bis;
+TEXTBOX;txtBis;;205;162;80;18;;
+LABEL;lblBegruendung;;12;192;75;14;Begründung;
+TEXTBOX;txtBegruendung;;90;188;490;36;;MultiLine=True|WordWrap=True|MaxLength=250
+COMMANDBUTTON;cmdRegel;;90;232;210;24;Regel speichern und neu zuordnen;
+COMMANDBUTTON;cmdMitarbeiter;;310;232;170;24;Mitarbeiter anlegen …;
+LABEL;lblRegeln;;12;268;570;14;Vorhandene Regeln dieser Person;
+LISTBOX;lstRegeln;;12;284;570;106;;"ColumnCount=6|ColumnWidths=60 pt;80 pt;62 pt;62 pt;70 pt;220 pt"
+COMMANDBUTTON;cmdRegelLoeschen;;12;398;150;24;Regel löschen;
+LABEL;lblInfo;;170;398;300;44;;WordWrap=True
+COMMANDBUTTON;cmdClose;;480;432;100;24;Schließen;Cancel=True

@@ -300,3 +300,66 @@ Private Sub InitCrc()
     Next i
     mCrcReady = True
 End Sub
+
+'------------------------------------------------------------------------------
+' Sicherungskopie (docs Kap. 12.6)
+'------------------------------------------------------------------------------
+
+' Legt eine Kopie der Arbeitsmappe im Unterordner "Sicherung" neben der Datei ab und behaelt die
+' letzten keep Kopien. Liefert den Pfad der Kopie, "" wenn nicht moeglich (z. B. Mappe nie gespeichert,
+' Ablage im Web) - der Import laeuft dann ohne Sicherung weiter, der Grund steht im Protokoll.
+Public Function BackupWorkbook(ByVal reason As String, ByVal keep As Long) As String
+    Dim folder As String, base As String, ext As String, target As String, p As Long
+    On Error GoTo EH
+    If Len(ThisWorkbook.Path) = 0 Or InStr(ThisWorkbook.Path, "://") > 0 Then
+        modLog.LogWarn "modFile", "BackupWorkbook", "keine Sicherung: Arbeitsmappe nicht lokal gespeichert"
+        Exit Function
+    End If
+    folder = ThisWorkbook.Path & "\Sicherung"
+    If Len(Dir$(folder, vbDirectory)) = 0 Then MkDir folder
+    p = InStrRev(ThisWorkbook.Name, ".")
+    If p > 0 Then
+        base = Left$(ThisWorkbook.Name, p - 1)
+        ext = Mid$(ThisWorkbook.Name, p)
+    Else
+        base = ThisWorkbook.Name
+    End If
+    target = folder & "\" & base & "_" & Format$(Now, "yyyymmdd-hhnnss") & "_" & reason & ext
+    ThisWorkbook.SaveCopyAs target
+    CleanupBackups folder, base & "_", keep
+    BackupWorkbook = target
+    Exit Function
+EH:
+    modLog.LogWarn "modFile", "BackupWorkbook", "keine Sicherung: " & Err.Description
+    BackupWorkbook = ""
+End Function
+
+' Loescht die aeltesten Sicherungen (Name enthaelt den Zeitstempel, daher genuegt die Sortierung nach Namen)
+Private Sub CleanupBackups(ByVal folder As String, ByVal prefix As String, ByVal keep As Long)
+    Dim names As Collection, f As String, i As Long, j As Long, a() As String, t As String
+    If keep < 1 Then keep = 1
+    Set names = New Collection
+    f = Dir$(folder & "\" & prefix & "*")
+    Do While Len(f) > 0
+        names.Add f
+        f = Dir$()
+    Loop
+    If names.Count <= keep Then Exit Sub
+    ReDim a(1 To names.Count)
+    For i = 1 To names.Count
+        a(i) = names(i)
+    Next i
+    For i = 2 To UBound(a)
+        t = a(i)
+        j = i - 1
+        Do While j >= 1
+            If StrComp(a(j), t, vbBinaryCompare) <= 0 Then Exit Do
+            a(j + 1) = a(j)
+            j = j - 1
+        Loop
+        a(j + 1) = t
+    Next i
+    For i = 1 To UBound(a) - keep
+        Kill folder & "\" & a(i)
+    Next i
+End Sub

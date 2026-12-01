@@ -4,6 +4,7 @@ UI_Start;;Startseite und Navigation
 L_Mitarbeiter;;Liste aller Mitarbeiter (nur Ansicht, Doppelklick öffnet die Maske)
 L_Projekte;;Liste aller Projekte (nur Ansicht, Doppelklick öffnet die Maske)
 L_Vertraege;;Liste aller Verträge (nur Ansicht, Doppelklick öffnet den Vertragsassistenten)
+L_Klaerung;;Offene CATS-Stunden je Person/Kontierung/Monat (nur Ansicht, Doppelklick öffnet die Klärung)
 D_Mitarbeiter;tbl_Mitarbeiter;Interne und externe Mitarbeiter
 D_Lieferant;tbl_Lieferant;Lieferanten (SAP-Kreditoren)
 D_Projekt;tbl_Projekt;Projekte

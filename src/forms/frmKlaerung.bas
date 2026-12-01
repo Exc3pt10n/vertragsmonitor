@@ -1,0 +1,228 @@
+Attribute VB_Name = "frmKlaerung"
+'==============================================================================
+' frmKlaerung - Klaerung einer Gruppe offener CATS-Buchungen (Layout: schema/forms/frmKlaerung.csv)
+' Fachlogik: modKlaerung (Regel pruefen/speichern), modImportCATS.Neuzuordnen
+'
+'   Set f = New frmKlaerung: f.OpenFor gruppe, readOnly: msg = f.ResultText: Unload f
+'   gruppe = Array aus modKlaerung.BuildGroups / FindGroup
+'==============================================================================
+Option Explicit
+
+Private mGroup As Variant
+Private mReadOnly As Boolean
+Private mResult As String
+Private mState As Object
+Private mLoading As Boolean
+
+' Meldung fuer den Aufrufer nach einer Aktion ("" = nichts geaendert)
+Public Property Get ResultText() As String
+    ResultText = mResult
+End Property
+
+Public Sub OpenFor(ByVal gruppe As Variant, Optional ByVal readOnly As Boolean = False)
+    Dim von As Date, per As Long
+    mGroup = gruppe
+    mReadOnly = readOnly
+    mLoading = True
+    Set mState = modCatsZuord.LoadState()
+
+    lblGruppe.Caption = modText.T("KL_GRUPPE", CStr(G(modKlaerung.G_PERNR)), NameText(), CStr(G(modKlaerung.G_KONT)), _
+        IIf(Len(CStr(G(modKlaerung.G_PROJ))) > 0, CStr(G(modKlaerung.G_PROJ)), "-"), _
+        modImportCATS.PeriodText(CLng(G(modKlaerung.G_PERIODE))), CStr(G(modKlaerung.G_ANZ)), _
+        modUI.FormatUserNumber(G(modKlaerung.G_STD)), modUI.FormatUserDate(G(modKlaerung.G_VON)), _
+        modUI.FormatUserDate(G(modKlaerung.G_BIS)), modKlaerung.GrundText(CStr(G(modKlaerung.G_GRUND))))
+    chkNurKontierung.Caption = modText.T("KL_NUR_KONTIERUNG", CStr(G(modKlaerung.G_KONT)))
+    chkNurKontierung.Value = (Len(CStr(G(modKlaerung.G_KONT))) > 0)
+    chkNurKontierung.Enabled = (Len(CStr(G(modKlaerung.G_KONT))) > 0)
+
+    ' Vorschlag: ganzer Monat der Gruppe
+    per = CLng(G(modKlaerung.G_PERIODE))
+    von = DateSerial(per \ 100, per Mod 100, 1)
+    txtAb.Value = modUI.FormatUserDate(von)
+    txtBis.Value = modUI.FormatUserDate(DateSerial(per \ 100, per Mod 100 + 1, 0))
+
+    FillVertraege
+    optVertrag.Value = True
+    cmdMitarbeiter.Enabled = (Len(CStr(G(modKlaerung.G_MA))) = 0) And Not mReadOnly
+    FillRegeln
+    lblInfo.Caption = ""
+    If mReadOnly Then
+        cmdRegel.Enabled = False
+        cmdRegelLoeschen.Enabled = False
+        lblInfo.Caption = modText.T("INFO_NUR_LESEN")
+    End If
+    mLoading = False
+    Me.Show
+End Sub
+
+Private Function G(ByVal idx As Long) As Variant
+    G = mGroup(idx)
+End Function
+
+Private Function NameText() As String
+    NameText = CStr(G(modKlaerung.G_NAME))
+    If Len(CStr(G(modKlaerung.G_MA))) = 0 Then NameText = NameText & " " & modText.T("KL_NAME_UNBEKANNT")
+End Function
+
+' Vertraege: zuerst die Vorschlaege (markiert), dann alle uebrigen gueltigen Vertraege nach ID
+Private Sub FillVertraege()
+    Dim vors As Variant, x As Variant, a() As Variant, n As Long, i As Long, ids As Collection, seen As Object
+    Dim vid As Variant, v As Object, others As Collection
+
+    Set ids = New Collection
+    Set seen = CreateObject("Scripting.Dictionary")
+    If Len(CStr(G(modKlaerung.G_VORSCHLAG))) > 0 Then
+        vors = Split(CStr(G(modKlaerung.G_VORSCHLAG)), ",")
+        For Each x In vors
+            If mState("V").Exists(CStr(x)) And Not seen.Exists(CStr(x)) Then
+                ids.Add CStr(x)
+                seen(CStr(x)) = True
+            End If
+        Next x
+    End If
+    n = ids.Count
+    Set others = New Collection
+    For Each vid In mState("V").Keys
+        If Not seen.Exists(CStr(vid)) Then others.Add CStr(vid)
+    Next vid
+    cboVertrag.Clear
+    If ids.Count + others.Count = 0 Then Exit Sub
+    ReDim a(0 To ids.Count + others.Count - 1, 0 To 1)
+    i = 0
+    For Each x In ids
+        Set v = mState("V")(CStr(x))
+        a(i, 0) = CStr(x)
+        a(i, 1) = modText.T("KL_VORSCHLAG") & ": " & VertragText(v)
+        i = i + 1
+    Next x
+    For Each x In SortedList(others)
+        Set v = mState("V")(CStr(x))
+        a(i, 0) = CStr(x)
+        a(i, 1) = VertragText(v)
+        i = i + 1
+    Next x
+    cboVertrag.List = a
+    If n > 0 Then cboVertrag.ListIndex = 0
+End Sub
+
+Private Function VertragText(ByVal v As Object) As String
+    Dim s As String
+    s = CStr(v(COL_BEZEICHNUNG))
+    If Len(CStr(v(COL_KONTIERUNG))) > 0 Then s = s & " | " & CStr(v(COL_KONTIERUNG))
+    If Len(CStr(v(COL_SAP_EBELN))) > 0 Then s = s & " | " & CStr(v(COL_SAP_EBELN)) & "/" & CStr(v(COL_SAP_EBELP))
+    s = s & " | " & modUI.FormatUserDate(v(COL_START)) & " - " & modUI.FormatUserDate(v(COL_ENDE))
+    VertragText = s
+End Function
+
+Private Function SortedList(ByVal c As Collection) As Collection
+    Dim res As Collection, x As Variant, i As Long, placed As Boolean
+    Set res = New Collection
+    For Each x In c
+        placed = False
+        For i = 1 To res.Count
+            If StrComp(CStr(x), CStr(res(i)), vbBinaryCompare) < 0 Then
+                res.Add CStr(x), Before:=i
+                placed = True
+                Exit For
+            End If
+        Next i
+        If Not placed Then res.Add CStr(x)
+    Next x
+    Set SortedList = res
+End Function
+
+Private Sub FillRegeln()
+    Dim a As Variant
+    lstRegeln.Clear
+    a = modKlaerung.ListOverrides(CStr(G(modKlaerung.G_PERNR)))
+    If Not IsEmpty(a) Then lstRegeln.List = a
+    cmdRegelLoeschen.Enabled = Not mReadOnly And lstRegeln.ListCount > 0
+End Sub
+
+Private Sub optVertrag_Click()
+    cboVertrag.Enabled = True
+End Sub
+
+Private Sub optIgnorieren_Click()
+    cboVertrag.Enabled = False
+End Sub
+
+'------------------------------------------------------------------------------
+' Aktionen
+'------------------------------------------------------------------------------
+
+Private Sub cmdRegel_Click()
+    Dim ab As Date, bis As Date, abV As Variant, bisV As Variant, ziel As String, kont As String
+    Dim rec As Object, errs As Collection, x As Variant, msg As String
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    If modParse.TryParseDate(txtAb.Value, "", ab) Then abV = ab
+    If modParse.TryParseDate(txtBis.Value, "", bis) Then bisV = bis
+    If optIgnorieren.Value Then
+        ziel = modCatsZuord.V_IGNORIEREN
+    ElseIf cboVertrag.ListIndex >= 0 Then
+        ziel = CStr(cboVertrag.List(cboVertrag.ListIndex, 0))
+    End If
+    If chkNurKontierung.Value Then kont = CStr(G(modKlaerung.G_KONT))
+    Set rec = modKlaerung.NewOverride(CStr(G(modKlaerung.G_PERNR)), kont, abV, bisV, ziel, CStr(txtBegruendung.Value))
+    Set errs = modKlaerung.SaveOverride(rec, mState)
+    If errs.Count > 0 Then
+        For Each x In errs
+            msg = msg & IIf(Len(msg) > 0, vbLf, "") & CStr(x)
+        Next x
+        MsgBox msg, vbExclamation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    mResult = modText.T("KL_GESPEICHERT", CStr(rec(COL_OVERRIDE_ID)), modImportCATS.Neuzuordnen())
+    Me.Hide
+    Exit Sub
+EH:
+    modErr.Handle "frmKlaerung", "cmdRegel_Click"
+End Sub
+
+Private Sub cmdMitarbeiter_Click()
+    Dim f As frmMitarbeiter, saved As Boolean
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    Set f = New frmMitarbeiter
+    f.OpenFor "", False, CStr(G(modKlaerung.G_PERNR)), CStr(G(modKlaerung.G_NAME))
+    saved = f.Saved
+    Unload f
+    If Not saved Then Exit Sub
+    modListen.RefreshMitarbeiter
+    mResult = modText.T("KL_MA_ANGELEGT", modImportCATS.Neuzuordnen())
+    Me.Hide
+    Exit Sub
+EH:
+    modErr.Handle "frmKlaerung", "cmdMitarbeiter_Click"
+End Sub
+
+Private Sub cmdRegelLoeschen_Click()
+    Dim id As String
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    If lstRegeln.ListIndex < 0 Then
+        MsgBox modText.T("KL_KEINE_REGEL_GEWAEHLT"), vbExclamation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    id = CStr(lstRegeln.List(lstRegeln.ListIndex, 0))
+    If MsgBox(modText.T("KL_LOESCHEN_FRAGE", id), vbQuestion + vbYesNo + vbDefaultButton2, _
+              modText.T("APP_TITEL")) <> vbYes Then Exit Sub
+    modKlaerung.DeleteOverride id
+    mResult = modText.T("KL_GELOESCHT", id, modImportCATS.Neuzuordnen())
+    Me.Hide
+    Exit Sub
+EH:
+    modErr.Handle "frmKlaerung", "cmdRegelLoeschen_Click"
+End Sub
+
+Private Sub cmdClose_Click()
+    Me.Hide
+End Sub
+
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    If CloseMode = vbFormControlMenu Then
+        Cancel = True
+        Me.Hide
+    End If
+End Sub

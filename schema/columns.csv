@@ -140,6 +140,7 @@ tbl_CATS;EUR;ZAHL;0;C;0;Bewertung mit Tagessatz am Datum
 tbl_CATS;JAHR;GANZZAHL;0;C;0;Aus Datum
 tbl_CATS;MONAT;GANZZAHL;0;C;0;Aus Datum
 tbl_CATS;IMPORT_ID;TEXT;1;Y;0;Import
+tbl_CATS;MA_NAME;TEXT;0;S;0;Name aus CATS, nur bei unbekannter Personalnummer (Klärung), wird nach Anlage des Mitarbeiters geleert
 tbl_CATS_Override;OVERRIDE_ID;TEXT;1;Y;1;Technischer Schlüssel
 tbl_CATS_Override;PERNR;TEXT;1;E;0;Personalnummer
 tbl_CATS_Override;KONTIERUNG;TEXT;0;E;0;Leer = alle

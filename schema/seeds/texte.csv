@@ -252,3 +252,32 @@ CATS_NEU_ZUGEORDNET;{0} Buchungen neu zugeordnet.{n}Zuordnungsquote (Stunden): {
 BTN_IMPORT_CATS;Import CATS
 BTN_CATS_NEU;CATS neu zuordnen
 IMP_CATS_COMMIT_FEHLER;Fehler beim Schreiben von {0}: {1}{n}Die Buchungen sind möglicherweise schon teilweise geschrieben. Bitte die Ursache beheben und die Datei erneut importieren (der Import ersetzt den Zeitraum vollständig) bzw. „CATS neu zuordnen“ ausführen.
+LISTE_KLAERUNG;Klärung offener CATS-Stunden
+SP_KONTIERUNG;Kontierung
+SP_MONAT;Monat
+SP_GRUND;Grund
+SP_BUCHUNGEN;Buchungen
+SP_STUNDEN;Stunden
+SP_VON;Erste Buchung
+SP_BIS;Letzte Buchung
+SP_VORSCHLAG;Vorschlag
+SP_PERIODE;Periode (intern)
+SP_REGEL;Grund (intern)
+BTN_KLAERUNG;Klärungsliste
+KL_SCHON_ERLEDIGT;Diese Buchungen sind inzwischen zugeordnet. Die Klärungsliste wird aktualisiert.
+KL_GRUPPE;Personalnr. {0} – {1}{n}Kontierung {2} (Projekt {3}), Monat {4}{n}{5} Buchungen, {6} Stunden vom {7} bis {8}{n}Grund: {9}
+KL_NAME_UNBEKANNT;(im Tool nicht angelegt)
+KL_NUR_KONTIERUNG;Nur für Kontierung {0} (sonst für alle Buchungen der Person im Zeitraum)
+KL_VORSCHLAG;Vorschlag
+KL_ERR_PERNR;Die Personalnummer fehlt.
+KL_ERR_ZEITRAUM;Bitte einen gültigen Zeitraum eingeben (Gültig ab ≤ Gültig bis).
+KL_ERR_ZIEL;Bitte einen Vertrag wählen (oder „Ignorieren“).
+KL_ERR_BEGRUENDUNG;Bitte eine Begründung angeben (mindestens 5 Zeichen).
+KL_ERR_UEBERSCHNEIDUNG;Für diese Person und Kontierung gibt es im Zeitraum schon die Regel {0}. Bitte diese löschen oder den Zeitraum anpassen.
+KL_GESPEICHERT;Regel {0} gespeichert.{n}{n}{1}
+KL_LOESCHEN_FRAGE;Regel {0} löschen? Die Buchungen werden danach neu zugeordnet.
+KL_GELOESCHT;Regel {0} gelöscht.{n}{n}{1}
+KL_MA_ANGELEGT;Mitarbeiter angelegt.{n}{n}{0}
+KL_KEINE_REGEL_GEWAEHLT;Bitte zuerst eine Regel in der Liste auswählen.
+IMP_SICHERUNG;Sicherungskopie vor dem Import: Ordner „Sicherung“, Datei {0}
+IMP_SICHERUNG_KEINE;Keine Sicherungskopie angelegt (Arbeitsmappe nicht lokal gespeichert, siehe Protokoll).

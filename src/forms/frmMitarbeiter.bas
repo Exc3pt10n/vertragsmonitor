@@ -5,6 +5,7 @@ Attribute VB_Name = "frmMitarbeiter"
 '
 '   Set f = New frmMitarbeiter: f.OpenFor "", False   ' neu
 '   Set f = New frmMitarbeiter: f.OpenFor "MA000001"  ' bearbeiten
+'   f.OpenFor "", False, "12345", "Muster, Max"         ' neu, vorbelegt (Klaerung unbekannter PERNR)
 '==============================================================================
 Option Explicit
 
@@ -19,13 +20,25 @@ Public Property Get Saved() As Boolean
     Saved = mSaved
 End Property
 
-Public Sub OpenFor(ByVal maId As String, Optional ByVal readOnly As Boolean = False)
+Public Sub OpenFor(ByVal maId As String, Optional ByVal readOnly As Boolean = False, _
+                   Optional ByVal prefillPernr As String = "", Optional ByVal prefillName As String = "")
+    Dim p As Long
     mId = maId
     mIsNew = (Len(maId) = 0)
     mReadOnly = readOnly
     mLoading = True
     InitControls
     If Not mIsNew Then LoadData
+    If mIsNew And Len(prefillPernr) > 0 Then
+        txtPernr.Value = prefillPernr
+        p = InStr(prefillName, ",")
+        If p > 0 Then
+            txtNachname.Value = Trim$(Left$(prefillName, p - 1))
+            txtVorname.Value = Trim$(Mid$(prefillName, p + 1))
+        Else
+            txtNachname.Value = Trim$(prefillName)
+        End If
+    End If
     UpdateArtState
     If mReadOnly Then ApplyReadOnly
     mLoading = False

@@ -24,6 +24,9 @@ Public Sub RunTests()
     TestIdempotenz
     TestTeilzeitraum
     TestMonatLeer
+    TestKlaerungGolden
+    TestValidateOverride
+    TestKlaerungKreislauf
 End Sub
 
 Private Function DataPath(ByVal fileName As String) As String
@@ -100,10 +103,12 @@ Private Function NewPlan() As clsImportPlan
 End Function
 
 Private Function RunAnalyze(ByVal existing As Variant, ByVal n As Long, ByVal von As Date, ByVal bis As Date, _
-                            ByVal r4 As Boolean, ByVal r5 As Boolean, ByVal records As Collection) As clsImportPlan
+                            ByVal r4 As Boolean, ByVal r5 As Boolean, ByVal records As Collection, _
+                            Optional ByVal st As Object = Nothing) As clsImportPlan
     Dim p As clsImportPlan
+    If st Is Nothing Then Set st = mState
     Set p = NewPlan()
-    modImportCATS.Analyze records, p, von, bis, existing, n, mCi, mState, r4, r5, "30", DateSerial(2026, 12, 1)
+    modImportCATS.Analyze records, p, von, bis, existing, n, mCi, st, r4, r5, "30", DateSerial(2026, 12, 1)
     Set RunAnalyze = p
 End Function
 
@@ -227,6 +232,130 @@ Private Sub TestMonatLeer()
         If CStr(m(1)) = COL_DATUM And CStr(m(2)) = "202601" Then warn = True
     Next m
     AssertTrue warn, "Warnung fuer leeren Monat 01/2026"
+End Sub
+
+'------------------------------------------------------------------------------
+' Klaerung (Phase 5b)
+'------------------------------------------------------------------------------
+
+Private Function MaNamesFromStamm() As Object
+    Dim d As Object, rec As Object
+    Set d = CreateObject("Scripting.Dictionary")
+    For Each rec In Stamm("mitarbeiter")
+        d(CStr(rec(COL_MA_ID))) = CStr(rec(COL_NACHNAME)) & ", " & CStr(rec(COL_VORNAME))
+    Next rec
+    Set MaNamesFromStamm = d
+End Function
+
+Private Function Groups(ByVal plan As clsImportPlan, ByVal st As Object) As Collection
+    Dim data As Variant
+    data = plan.Data
+    Set Groups = modKlaerung.BuildGroups(data, plan.DataRows, mCi, st, MaNamesFromStamm())
+End Function
+
+Private Sub TestKlaerungGolden()
+    Dim plan As clsImportPlan, gs As Collection, byKey As Object, g As Variant, rang As Long, i As Long, n As Long
+    Dim schluessel As String, feld As String, wert As String, actual As String
+
+    CaseName "Klaerungsliste Golden"
+    Set plan = RunAnalyze(EmptyExisting(), 0, DateSerial(2026, 1, 1), DateSerial(2026, 3, 31), False, False, mRecords)
+    Set gs = Groups(plan, mState)
+    Set byKey = CreateObject("Scripting.Dictionary")
+    For Each g In gs
+        rang = rang + 1
+        byKey(CStr(g(modKlaerung.G_KEY))) = Array(rang, g)
+    Next g
+    For i = 2 To UBound(mGolden, 1)
+        If CStr(mGolden(i, 2)) = "STANDARD" Then
+            schluessel = CStr(mGolden(i, 3))
+            feld = CStr(mGolden(i, 4))
+            wert = CStr(mGolden(i, 5))
+            If CStr(mGolden(i, 1)) = "COUNT" And schluessel = "KLAERUNG" Then
+                AssertEqual CLng(wert), gs.Count, "Anzahl Klaerungsgruppen"
+                n = n + 1
+            ElseIf CStr(mGolden(i, 1)) = "KLAERUNG" Then
+                If byKey.Exists(schluessel) Then
+                    g = byKey(schluessel)(1)
+                    Select Case feld
+                        Case "RANG": actual = CStr(byKey(schluessel)(0))
+                        Case "BUCHUNGEN": actual = GoldenText(g(modKlaerung.G_ANZ))
+                        Case "STUNDEN": actual = GoldenText(g(modKlaerung.G_STD))
+                        Case "VON": actual = GoldenText(g(modKlaerung.G_VON))
+                        Case "BIS": actual = GoldenText(g(modKlaerung.G_BIS))
+                        Case "VORSCHLAG": actual = CStr(g(modKlaerung.G_VORSCHLAG))
+                    End Select
+                    AssertEqual wert, actual, "Klaerung " & schluessel & " " & feld
+                Else
+                    AssertTrue False, "Klaerungsgruppe fehlt: " & schluessel
+                End If
+                n = n + 1
+            End If
+        End If
+    Next i
+    Note "Klaerung: " & n & " Referenzwerte geprueft"
+    If byKey.Exists("9999|P-100-01|202601|OFFEN_PERNR") Then
+        g = byKey("9999|P-100-01|202601|OFFEN_PERNR")(1)
+        AssertEqual "Unbekannt, Udo", CStr(g(modKlaerung.G_NAME)), "Name aus CATS bei unbekannter PERNR"
+    End If
+    If byKey.Exists("1002|P-200-01|202601|OFFEN_MEHRDEUTIG") Then
+        g = byKey("1002|P-200-01|202601|OFFEN_MEHRDEUTIG")(1)
+        AssertEqual "Beispiel, Erika", CStr(g(modKlaerung.G_NAME)), "Name aus dem Mitarbeiterstamm"
+    End If
+End Sub
+
+Private Sub TestValidateOverride()
+    Dim ex As Collection, ids As Object
+    CaseName "Klaerung Regelpruefung"
+    Set ex = Stamm("override")
+    Set ids = modKlaerung.ValidTargets(mState)
+    AssertEqual 0, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1002", "P-200-01", DateSerial(2026, 1, 1), _
+        DateSerial(2026, 1, 31), "V000004", "Klaerung Test"), ex, ids).Count, "gueltige Regel"
+    AssertEqual 0, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1002", "", DateSerial(2026, 1, 1), _
+        DateSerial(2026, 1, 31), "IGNORIEREN", "Gemeinkosten"), ex, ids).Count, "IGNORIEREN ohne Kontierung"
+    AssertEqual 1, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1002", "P-200-01", DateSerial(2026, 1, 1), _
+        DateSerial(2026, 1, 31), "V000004", ""), ex, ids).Count, "Begruendung fehlt"
+    AssertEqual 1, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1002", "P-200-01", DateSerial(2026, 2, 1), _
+        DateSerial(2026, 1, 31), "V000004", "Klaerung Test"), ex, ids).Count, "ab nach bis"
+    AssertEqual 1, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1002", "P-200-01", Empty, _
+        DateSerial(2026, 1, 31), "V000004", "Klaerung Test"), ex, ids).Count, "ab fehlt"
+    AssertEqual 1, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1002", "P-200-01", DateSerial(2026, 1, 1), _
+        DateSerial(2026, 1, 31), "V000005", "Klaerung Test"), ex, ids).Count, "stornierter Vertrag"
+    AssertEqual 1, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1002", "P-200-01", DateSerial(2026, 1, 1), _
+        DateSerial(2026, 1, 31), "", "Klaerung Test"), ex, ids).Count, "kein Ziel"
+    AssertEqual 1, modKlaerung.ValidateOverride(modKlaerung.NewOverride("", "P-200-01", DateSerial(2026, 1, 1), _
+        DateSerial(2026, 1, 31), "V000004", "Klaerung Test"), ex, ids).Count, "PERNR fehlt"
+    AssertEqual 1, modKlaerung.ValidateOverride(modKlaerung.NewOverride("00001003", "int-admin", DateSerial(2026, 2, 15), _
+        DateSerial(2026, 3, 15), "IGNORIEREN", "Gemeinkosten"), ex, ids).Count, "Ueberschneidung mit CO000001"
+    AssertEqual 0, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1003", "INT-ADMIN", DateSerial(2026, 3, 1), _
+        DateSerial(2026, 3, 31), "IGNORIEREN", "Gemeinkosten"), ex, ids).Count, "anschliessender Zeitraum"
+    AssertEqual 0, modKlaerung.ValidateOverride(modKlaerung.NewOverride("1003", "KST-4711", DateSerial(2026, 2, 1), _
+        DateSerial(2026, 2, 28), "V000004", "Klaerung Test"), ex, ids).Count, "andere Kontierung"
+End Sub
+
+' Regel fuer die mehrdeutigen Buchungen von 1002 anlegen -> Gruppe verschwindet, Buchungen R0
+Private Sub TestKlaerungKreislauf()
+    Dim ov As Collection, st2 As Object, plan As clsImportPlan, gs As Collection, g As Variant, found As Boolean
+    Dim data As Variant, i As Long, r0 As Long
+    CaseName "Klaerung Kreislauf"
+    Set ov = Stamm("override")
+    ov.Add modKlaerung.NewOverride("1002", "P-200-01", DateSerial(2026, 1, 1), DateSerial(2026, 1, 31), _
+                                   "V000004", "Klaerung Test")
+    Set st2 = modCatsZuord.BuildState(Stamm("mitarbeiter"), Stamm("vertrag"), Stamm("zuordnung"), _
+                                      Stamm("kondition"), Stamm("kontierung"), ov, 8)
+    Set plan = RunAnalyze(EmptyExisting(), 0, DateSerial(2026, 1, 1), DateSerial(2026, 3, 31), False, False, mRecords, st2)
+    Set gs = Groups(plan, st2)
+    AssertEqual 6, gs.Count, "eine Gruppe weniger"
+    For Each g In gs
+        If CStr(g(modKlaerung.G_PERNR)) = "1002" Then found = True
+    Next g
+    AssertTrue Not found, "Gruppe 1002 geklaert"
+    data = plan.Data
+    For i = 1 To plan.DataRows
+        If modParse.NormKey(data(i, mCi(COL_PERNR))) = "1002" Then
+            If CStr(data(i, mCi(COL_ZUORD_REGEL))) = "R0" And CStr(data(i, mCi(COL_VERTRAG_ID))) = "V000004" Then r0 = r0 + 1
+        End If
+    Next i
+    AssertEqual 3, r0, "drei Buchungen ueber R0 auf V000004"
 End Sub
 
 '------------------------------------------------------------------------------

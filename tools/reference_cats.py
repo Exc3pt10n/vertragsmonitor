@@ -5,7 +5,8 @@ Erzeugt tests/golden/cats_zuordnung.csv aus tools/testdata_cats.py. Format ART;V
   FEHLER;;<Excel-Zeile>;<Feld>;               Fehlerzeilen
   ZEILE;<Variante>;<Excel-Zeile>;<Feld>;<Wert> Zuordnung je importierter Buchung
   MONAT;<Variante>;<VERTRAG|MA|PERIODE|PROJEKT>;<Feld>;<Wert>  Verdichtung (tbl_CATS_Monat)
-Varianten: STANDARD (R4 und R5 aus, Auslieferung) und R4R5 (beide an).
+  KLAERUNG;<Variante>;<PERNR|KONTIERUNG|PERIODE|GRUND>;<Feld>;<Wert>  Klaerungsliste (L_Klaerung)
+Varianten: STANDARD (R4 und R5 aus, Auslieferung) und R4R5 (beide an); Klaerungsliste nur STANDARD.
 
 Regeln (docs Kap. 12.4/12.5):
   - Stunden: Einheit STD/H/leer = Stunden, TAG/T/PT = Tage x STD_JE_PT; Status != Filter -> nicht importiert.
@@ -30,6 +31,10 @@ Regeln (docs Kap. 12.4/12.5):
   - Ohne Treffer: OFFEN_PERNR (Personalnummer unbekannt) bzw. OFFEN.
   - PT = Stunden / STD_JE_PT des Vertrags (leer/0 -> Standard); bei OFFEN/IGNORIEREN Standard.
     EUR = PT x Tagessatz am Buchungsdatum (spaetestes Gueltig ab), ohne Tagessatz oder Vertrag leer.
+  - Klaerungsliste: offene Buchungen (OFFEN*) je Personalnummer (normalisiert), Kontierung, Monat und
+    Grund mit Anzahl, Stunden, erstem/letztem Datum und Vorschlag: zuerst Vertraege mit aktiver Zuordnung
+    des MA, die den Zeitraum der Gruppe ueberschneidet, dann Vertraege im Projekt der Kontierung, je nach
+    Vertrags-ID, ohne Doppelte. Sortierung: Stunden absteigend, dann Schluessel. RANG = Position.
   - Verdichtung je Vertrag (OFFEN* zusammengefasst als OFFEN, IGNORIEREN entfaellt), MA, Monat,
     Projekt (Vertragsprojekt bzw. Projekt der Kontierung): Summen Stunden, PT, EUR;
     ARBEITSTAGE = Arbeitstage des Monats innerhalb der Vertragslaufzeit (bei OFFEN leer).
@@ -229,6 +234,39 @@ def aggregate(rows, st):
     return out
 
 
+def overlaps(ab, bis, von, bis2):
+    return (ab is None or ab <= bis2) and (bis is None or bis >= von)
+
+
+def vorschlag(st, ma, proj, von, bis):
+    a = sorted({vid for vid, ab, b in st.zu.get(ma, []) if overlaps(ab, b, von, bis)}) if ma else []
+    p = sorted(v for v, rec in st.v.items()
+               if proj and (rec.get("PROJEKT_ID") or "").strip().lower() == proj.lower() and v not in a)
+    return a + p
+
+
+def klaerung(rows, st):
+    groups = {}
+    for r in rows:
+        if r["VERTRAG_ID"] in st.v or r["VERTRAG_ID"] == "IGNORIEREN":
+            continue
+        pk = norm_key(r["PERNR"])
+        per = r["DATUM"].year * 100 + r["DATUM"].month
+        key = "%s|%s|%d|%s" % (pk, (r.get("KONTIERUNG") or "").strip(), per, r["ZUORD_REGEL"])
+        g = groups.setdefault(key, {"BUCHUNGEN": 0, "STUNDEN": 0.0, "VON": r["DATUM"], "BIS": r["DATUM"],
+                                    "MA": st.ma.get(pk, ""), "PROJ": r["PROJEKT_ID"]})
+        g["BUCHUNGEN"] += 1
+        g["STUNDEN"] += r["STUNDEN"]
+        g["VON"] = min(g["VON"], r["DATUM"])
+        g["BIS"] = max(g["BIS"], r["DATUM"])
+    order = sorted(groups, key=lambda k: (-groups[k]["STUNDEN"], k))
+    for i, k in enumerate(order, 1):
+        g = groups[k]
+        g["RANG"] = i
+        g["VORSCHLAG"] = ",".join(vorschlag(st, g["MA"], g["PROJ"], g["VON"], g["BIS"]))
+    return groups
+
+
 def prepare(sheet):
     """Extraktion, Einheit, Statusfilter, Zeitraum -> (rows, errors, counts, warnings)"""
     records, errors = extract(sheet, load_mapping("CATS"))
@@ -283,6 +321,12 @@ def build():
         for r in rs:
             for f in ("VERTRAG_ID", "ZUORD_REGEL", "PROJEKT_ID", "STUNDEN", "PT", "EUR"):
                 out.append("ZEILE;%s;%d;%s;%s" % (variante, r["_ROW"], f, fmt(r.get(f))))
+        if variante == "STANDARD":
+            kl = klaerung(rs, st)
+            out.append("COUNT;%s;KLAERUNG;;%d" % (variante, len(kl)))
+            for k in sorted(kl):
+                for f in ("RANG", "BUCHUNGEN", "STUNDEN", "VON", "BIS", "VORSCHLAG"):
+                    out.append("KLAERUNG;%s;%s;%s;%s" % (variante, k, f, fmt(kl[k][f])))
         agg = aggregate(rs, st)
         out.append("COUNT;%s;MONAT;;%d" % (variante, len(agg)))
         for k in sorted(agg):

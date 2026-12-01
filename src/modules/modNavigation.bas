@@ -14,6 +14,7 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
         Case modListen.SHEET_L_MA: listName = modListen.LIST_MA
         Case modListen.SHEET_L_PROJEKT: listName = modListen.LIST_PROJEKT
         Case modListen.SHEET_L_VERTRAG: listName = modListen.LIST_VERTRAG
+        Case modListen.SHEET_L_KLAERUNG: listName = modListen.LIST_KLAERUNG
         Case Else: Exit Sub
     End Select
 
@@ -23,6 +24,16 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
     If Intersect(target, tbl.DataBodyRange) Is Nothing Then Exit Sub
 
     cancel = True
+    If sh.Name = modListen.SHEET_L_KLAERUNG Then
+        ' Gruppe aus PERNR, Kontierung, Periode und Grund der Zeile
+        With tbl.Range
+            modUI.OpenKlaerung CStr(sh.Cells(target.Row, .Column + modListen.KL_COL_PERNR - 1).Value), _
+                               CStr(sh.Cells(target.Row, .Column + modListen.KL_COL_KONT - 1).Value), _
+                               CLng(Val(sh.Cells(target.Row, .Column + modListen.KL_COL_PERIODE - 1).Value)), _
+                               CStr(sh.Cells(target.Row, .Column + modListen.KL_COL_REGEL - 1).Value)
+        End With
+        Exit Sub
+    End If
     key = CStr(sh.Cells(target.Row, tbl.Range.Column).Value)
     If Len(key) = 0 Then Exit Sub
     Select Case sh.Name

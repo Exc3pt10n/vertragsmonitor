@@ -165,6 +165,36 @@ EH:
     modErr.Handle "modUI", "Btn_CatsNeuzuordnen"
 End Sub
 
+' Klaerungsliste aktualisieren und anzeigen
+Public Sub Btn_Klaerung()
+    On Error GoTo EH
+    modApp.BeginBulk
+    modListen.RefreshKlaerung
+    modApp.EndBulk
+    GotoSheet modListen.SHEET_L_KLAERUNG
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Klaerung"
+End Sub
+
+' Klaerung einer Gruppe der Klaerungsliste (Doppelklick)
+Public Sub OpenKlaerung(ByVal pernr As String, ByVal kont As String, ByVal per As Long, ByVal grund As String)
+    Dim g As Variant, f As frmKlaerung, msg As String
+    g = modKlaerung.FindGroup(pernr, kont, per, grund)
+    If IsEmpty(g) Then
+        MsgBox modText.T("KL_SCHON_ERLEDIGT"), vbInformation, modText.T("APP_TITEL")
+        modApp.BeginBulk
+        modListen.RefreshKlaerung
+        modApp.EndBulk
+        Exit Sub
+    End If
+    Set f = New frmKlaerung
+    f.OpenFor g, Not modSecurity.CanEdit()
+    msg = f.ResultText
+    Unload f
+    If Len(msg) > 0 Then MsgBox msg, vbInformation, modText.T("APP_TITEL")
+End Sub
+
 Public Sub Btn_Tests()
     On Error GoTo EH
     Application.Run "'" & ThisWorkbook.Name & "'!modTestRunner.Test_RunAll"
@@ -334,10 +364,11 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnImportFLM", modText.T("BTN_IMPORT_FLM"), "modUI.Btn_ImportFLM", x0, ws.Range("A29").Top
     AddButton ws, "btnImportCATS", modText.T("BTN_IMPORT_CATS"), "modUI.Btn_ImportCATS", x1, ws.Range("A29").Top
     AddButton ws, "btnCatsNeu", modText.T("BTN_CATS_NEU"), "modUI.Btn_CatsNeuzuordnen", x2, ws.Range("A29").Top
+    AddButton ws, "btnKlaerung", modText.T("BTN_KLAERUNG"), "modUI.Btn_Klaerung", x0, ws.Range("A32").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A32", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A33").Top
+        SectionLabel ws, "A35", modText.T("START_BEREICH_ENTWICKLUNG")
+        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A36").Top
     End If
 End Sub
 
