@@ -314,3 +314,24 @@ FO_GELOESCHT;Anpassung {0} gelöscht.{n}{n}{1}
 FO_KEINE_GEWAEHLT;Bitte zuerst eine Anpassung in der Liste auswählen.
 FO_REICHWEITE_ENDE;bis Vertragsende
 FO_NEUBERECHNUNG_FEHLER;Die Neuberechnung ist fehlgeschlagen (siehe Protokoll S_Log). Die Änderung ist gespeichert – bitte auf der Startseite „Kennzahlen berechnen“ ausführen.
+AMP_LAUFZEIT;Vertragsende in {0} Tagen ({1})
+AMP_ENTSCHEIDUNG;Verlängerungsentscheidung fällig am {0} ({1} Tage)
+AMP_BUDGET_PT;{0} des PT-Budgets verbraucht
+AMP_BUDGET_EUR;{0} des EUR-Budgets verbraucht
+AMP_REST_PT;Budget um {0} PT überschritten
+AMP_BURN_INDEX;Verbrauch läuft dem Zeitfortschritt voraus (Burn-Index {0})
+AMP_FORECAST;Forecast {0} PT = {1} des Budgets ({2} PT, {3} EUR)
+AMP_REICHWEITE;Budget voraussichtlich am {0} erschöpft (vor Vertragsende)
+AMP_UNTERAUSSCHOEPFUNG;Forecast nur {0} des Budgets – Unterausschöpfung
+AMP_NACH_ENDE;{0} Stunden nach Vertragsende gebucht
+AMP_DATENQUALITAET;Datenqualität eingeschränkt ({0})
+AMP_EINSATZDAUER;Einsatzdauer {0} Monate inkl. Vorgängerverträge
+AMP_KONDITION;Budget PT × Tagessatz weicht um {0} vom Budget EUR ab
+AMP_UEBERBUCHUNG;Geplante Auslastung {0}
+AMP_PROJEKTBUDGET;Forecast {0} des Projektbudgets
+AMP_VERTRAG;Vertrag {0}: {1}
+AMP_DQ_SATZ;kein Tagessatz
+AMP_DQ_ZUORDNUNG;keine Zuordnung
+AMP_DQ_BUCHUNG;keine Buchung im letzten Monat
+AMP_DQ_OFFEN;{0} offene Stunden der zugeordneten Mitarbeiter
+AMP_DQ_VERTRAEGE;Datenqualität einzelner Verträge eingeschränkt

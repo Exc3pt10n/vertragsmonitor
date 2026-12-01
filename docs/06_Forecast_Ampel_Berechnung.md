@@ -220,6 +220,29 @@ Sortierung zuerst nach Ampel, innerhalb nach finanzieller Wirkung. *Begründung:
 („rot = 3 Punkte“) sind schwer zu interpretieren; Euro versteht jeder Entscheider.
 Projekt-Risiko = Σ EXPOSURE_EUR der Verträge + Anzahl roter Verträge als Sekundärschlüssel.
 
+### 14.5a Umsetzung Phase 7a – präzisierte Regeln
+
+Spezifikation: `tools/reference_ampel.py` (Golden File `tests/golden/ampel.csv`), VBA: `modAmpel`.
+
+- **Bezugstag** aller Tagesangaben (Laufzeit, Entscheidung, Reichweite) ist der Datenstand `D` – damit sind
+  Ergebnisse reproduzierbar und passen zu Ist und Forecast.
+- **Schwellen** aus `tbl_Schwellwert`: Zeile mit `GILT_FUER_ART` = Vertragsart vor der allgemeinen; `AKTIV = FALSCH`
+  → Indikator n. a. Bewertung: Rot vor Gelb, jeweils „Messwert RICHTUNG Schwelle“; leere Schwelle = Stufe aus.
+- **Messwerte:** `FORECAST` = höhere Quote aus PT und EUR (Rot zusätzlich über `MAX_PT`/`MAX_EUR`);
+  `REICHWEITE` nur bei Erschöpfung vor Vertragsende; `UNTERAUSSCHOEPFUNG` = FC-PT/Budget-PT ab
+  `UNTERAUSSCH_MIN_ZEIT_PCT`; `NACH_ENDE` = Stunden in Monaten **nach dem Monat** des Vertragsendes (Monatswerte;
+  Buchungen im Endmonat nach dem Endtag erkennt erst eine tagesgenaue Prüfung, V2); `KONDITION` mit dem Tagessatz
+  am Vertragsbeginn; `EINSATZDAUER` = Tage/30,4375 vom Start des ältesten Vorgängers.
+- **Datenqualität (GRAU):** kein Tagessatz; keine aktive Zuordnung; keine Buchung im Monat von `D`, obwohl ein
+  CATS-relevanter MA am `D` zugeordnet ist; offene Stunden der zugeordneten MA im Vertragszeitraum > 8 h.
+- **Anwendbarkeit:** `AKTIV` alle Indikatoren, `ENTWURF` nur Laufzeit und Entscheidung, sonst keine (Ampel `NA`).
+- **Werte:** ROT 3, GELB 2, GRAU 1, GRÜN/NA 0; `RISIKO_SCORE` = Wert × 1.000.000 + Exposure.
+- **Mitarbeiter:** Verträge mit aktiver Zuordnung, die am `D` laufen; `UEBERBUCHUNG` = Summe der gepflegten
+  Auslastungen dieser Zuordnungen. **Projekt:** alle berechneten Verträge des Projekts; `PROJEKTBUDGET` =
+  Summe Forecast-EUR / Projektbudget.
+- **Begründung:** Texte der roten, dann gelben Indikatoren (Vorlagen `AMP_*` in `texte.csv`), Datenqualität am Ende.
+  Je Indikator eine Zeile in `tbl_Ampel_Detail` mit Messwert, Schwellen, Ergebnis und Text.
+
 ### 14.6 Hysterese (V2)
 Wechsel von Rot zurück auf Gelb erst bei Unterschreiten der Schwelle um 2 Prozentpunkte, um
 „Flackern“ zwischen Monaten zu vermeiden.

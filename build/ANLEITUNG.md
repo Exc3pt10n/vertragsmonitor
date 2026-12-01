@@ -237,6 +237,23 @@ importiert werden; der Build ergänzt fünf Spalten in `tbl_Kennzahl` (Schema 5)
 6. **Performance:** `Alt+F8` → `Test_Performance`. Das Protokoll nennt die Zeiten für Zuordnung, Verdichtung und
    Berechnung; erwartet unter 30 s gesamt.
 
+## Ampeln von Hand testen (ab Phase 7a)
+
+Voraussetzung: Testmappe aus den bisherigen Handtests, keine aktiven Forecast-Anpassungen, `DATENSTAND_MANUELL` leer.
+
+1. **Kennzahlen berechnen.** Alle Verträge sind Entwürfe; bewertet werden nur Laufzeit und Entscheidung →
+   in `R_Kennzahl` überall `AMPEL` GRUEN. `R_AmpelDetail` hat je Vertrag 13 Zeilen (die meisten NA).
+2. Vertrag 4500000001/10 im Vertragsassistenten auf Status **AKTIV** setzen, speichern, **Kennzahlen berechnen**.
+   Erwartet: `AMPEL` GELB, Grund „Forecast nur 8 % des Budgets – Unterausschöpfung“ (25 % der Laufzeit vorbei,
+   Forecast 15 von 200 PT). In `R_AmpelDetail` für diesen Vertrag `UNTERAUSSCHOEPFUNG` GELB, die übrigen GRUEN.
+3. Im selben Vertrag **Verlängerungsbedarf JA** und **Kündigungsfrist 300 Tage** eintragen, speichern, neu
+   berechnen. Entscheidungstermin 23.01.2026 liegt vor dem Datenstand → `AMPEL` ROT, Grund beginnt mit
+   „Verlängerungsentscheidung fällig am 23.01.2026 (-67 Tage)“, `EXPOSURE_EUR` 1.200 (Ø Monatskosten),
+   `RISIKO_SCORE` 3.001.200.
+4. `R_MaKennzahl`: Max Muster und Erika Beispiel (am 31.03. dem Vertrag zugeordnet) haben `AMPEL` ROT,
+   `ANZ_KRITISCH` 1.
+5. Zum Aufräumen Verlängerungsbedarf, Kündigungsfrist und Status zurücksetzen.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

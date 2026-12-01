@@ -241,13 +241,13 @@ Aufgeteilt wie Phase 3, damit die Zuordnungslogik früh unter Windows geprüft w
   abgedeckt. Kriterium 17.3-1 (realer Export nur über Mapping) wird beim ersten echten Import geprüft.
 - **Abnahme:** Zuordnung entspricht Golden File zu 100 %; Idempotenz (17.3-6).
 
-#### Phase 6 – Berechnung & Forecast (6–8 PT) – in Arbeit
+#### Phase 6 – Berechnung & Forecast (6–8 PT) – abgenommen
 Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapshots):
 - **6a ✅ abgenommen** (Handtest 01.12.2026, 4.217 Tests grün): `modCalc` – Datenstand, Kennzahlen 15.1 ohne Forecastteil, Raten 3M/6M/gesamt
   (saisonbereinigt), Trend, Ist-Monatsreihe, Mitarbeiter- und Projektkennzahlen; `tools/reference_calc.py` mit
   15 Szenarien und zwei Varianten (Saison aus/an). Präzisierungen in Kap. 15.7. *Abweichung:* Modul statt
   `clsCalcService`, aus demselben Grund wie in Phase 4.
-- **6b ✅ umgesetzt:** Forecast nach Kap. 13 (Blending, effektives Ende, Monatsforecast mit Tagessatz, Korridor,
+- **6b ✅ abgenommen** (Handtest 01.12.2026, 7.374 Tests grün): Forecast nach Kap. 13 (Blending, effektives Ende, Monatsforecast mit Tagessatz, Korridor,
   Reichweite, Abweichungen), Overrides mit `frmForecastOverride` und Vorschau, Snapshots und Budgettrend,
   Forecast je Mitarbeiter und Projekt, `Test_Performance`. Schema 5 (`ENDE_EFF`, `FC_DELTA_*`). Regeln in Kap. 15.8.
   **Performance (Windows, 01.12.2026, im Speicher):** Regelkaskade 150.000 Buchungen 9,1 s, Monatsverdichtung
@@ -261,7 +261,12 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 - **Abnahme:** Alle Szenarien ± 1e-6 gegen Golden Files; Performance-Test 17.3-4 mit generierten
   Massendaten.
 
-#### Phase 7 – Ampel & Listen (3–4 PT)
+#### Phase 7 – Ampel & Listen (3–4 PT) – in Arbeit
+- **7a ✅ umgesetzt:** `modAmpel` – 13 Vertragsindikatoren, Gesamtampel, Begründung, Exposure, Risiko-Score,
+  `tbl_Ampel_Detail`, Mitarbeiter- (inkl. Überbuchung, Datenschutzschalter) und Projektampel (inkl. Projektbudget);
+  `tools/reference_ampel.py`. Präzisierungen in Kap. 14.5a. *Abweichung:* Modul statt `IRiskIndicator`/`clsRiskService`.
+- **7b:** Listen `L_Vertraege` (mit Ampel), `L_Risiken`, `L_Auslauf`, `L_ImportHistorie`, `frmKonfiguration`,
+  Zahlenformate für Raten.
 - **Claude Code:** `IRiskIndicator` + Indikatoren, `clsRiskService`, Begründungstexte, Risiko-Score,
   `tbl_Ampel_Detail`, `clsListService` (`L_*`), `frmKonfiguration` (Schwellwerte).
 - **Abnahme:** Ampel-Szenarien gegen Golden Files; Schwellwertänderung wirkt nach Neuberechnung.

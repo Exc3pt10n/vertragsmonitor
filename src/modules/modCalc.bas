@@ -100,6 +100,7 @@ Public Function LoadInputs() As Object
     cfg("W6") = modConfig.GetNum("FC_GEWICHT_6M", 0.3)
     cfg("WG") = modConfig.GetNum("FC_GEWICHT_GES", 0.2)
     cfg("FC_MIN") = modConfig.GetNum("FC_MIN_MONATE_IST", 3)
+    cfg("UNTERAUSSCH") = modConfig.GetNum("UNTERAUSSCH_MIN_ZEIT_PCT", 0.25)
     Set LoadInputs = BuildInputs(RecordsOf(T_VERTRAG), RecordsOf(T_ZUORDNUNG), RecordsOf(T_MITARBEITER), _
                                  RecordsOf(T_PROJEKT), RecordsOf(T_CATS_MONAT), saison, cfg, _
                                  RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT))
@@ -129,6 +130,12 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
     Next rec
     inp.Add "V", vs
     inp.Add "IDS", ids
+    ' alle Vertraege (auch stornierte) fuer Vorgaengerketten
+    Set d = NewDict()
+    For Each rec In vertraege
+        If Len(CStr(rec(COL_VERTRAG_ID))) > 0 And Not d.Exists(CStr(rec(COL_VERTRAG_ID))) Then d.Add CStr(rec(COL_VERTRAG_ID)), rec
+    Next rec
+    inp.Add "ALLV", d
 
     Set d = NewDict()
     For Each rec In zuordnungen
@@ -752,7 +759,7 @@ Private Function ZuDeckt(ByVal z As Object, ByVal d As Date) As Boolean
 End Function
 
 ' Tagessatz am Tag d: gueltige Kondition (spaetestes Ab), sonst letzte vorher begonnene, sonst die erste; Empty = keine
-Private Function SatzAm(ByVal vid As String, ByVal d As Date, ByVal inp As Object) As Variant
+Public Function SatzAm(ByVal vid As String, ByVal d As Date, ByVal inp As Object) As Variant
     Dim k As Variant, best As Variant, bestAb As Date, found As Boolean, vorAb As Date, vor As Variant, foundVor As Boolean
     Dim firstAb As Date, first As Variant, foundFirst As Boolean
     SatzAm = Empty
@@ -1126,7 +1133,7 @@ End Function
 
 ' Berechnet alles neu und schreibt tbl_Kennzahl, tbl_Forecast_Monat, tbl_MA_Kennzahl, tbl_Projekt_Kennzahl.
 Public Function Recalculate() As String
-    Dim D As Date, inp As Object, res As Object, t0 As Double, nr As Long, ds As String
+    Dim D As Date, inp As Object, res As Object, t0 As Double, nr As Long, ds As String, det As Object
     On Error GoTo EH
     t0 = Timer
     modConfig.Reload    ' Aenderungen in S_Config ohne Neustart wirksam
@@ -1135,7 +1142,10 @@ Public Function Recalculate() As String
     D = CurrentDatenstand()
     Set inp = LoadInputs()
     Set res = CalcAll(inp, D)
+    ' Ampeln (Kap. 14) ergaenzen die Ergebnisse, bevor geschrieben wird
+    Set det = modAmpel.Apply(inp, res, D, modAmpel.LoadSchwellen(), modConfig.GetBool("INTERN_PERSONENBEZUG", True))
     WriteResult T_KENNZAHL, res("VERTRAG"), COL_VERTRAG_ID
+    WriteResult T_AMPEL_DETAIL, det, ""
     WriteResult T_FORECAST_MONAT, MergeDicts(res("IST"), res("FC")), ""
     WriteSnapshot D, res("VERTRAG")
     WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
@@ -1187,7 +1197,8 @@ Private Sub WriteSnapshot(ByVal D As Date, ByVal vRes As Object)
         r = tb.AddRow
         tb.SetValue r, COL_DATENSTAND, D
         tb.SetValue r, COL_VERTRAG_ID, CStr(k)
-        For Each f In Array(COL_IST_PT, COL_IST_EUR, COL_FC_PT_ENDE, COL_FC_EUR_ENDE, COL_BUDGET_PT, COL_BUDGET_EUR, COL_RATE_FC)
+        For Each f In Array(COL_IST_PT, COL_IST_EUR, COL_FC_PT_ENDE, COL_FC_EUR_ENDE, COL_BUDGET_PT, COL_BUDGET_EUR, COL_RATE_FC, _
+                            COL_AMPEL)
             tb.SetValue r, CStr(f), o(f)
         Next f
         tb.SetValue r, COL_IMPORT_ID, impId

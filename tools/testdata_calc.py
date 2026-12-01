@@ -25,6 +25,12 @@ Szenarien (VERTRAG_ID):
   C18 Override RATE, C19 Override END_PT, C20 Override ENDE_EINSATZ, C21 abgelaufener Override
   C22 Budget reicht nicht bis Vertragsende (Reichweite), C23 Budget bei D schon ueberschritten
   Ohne Tagessatz: C13 (Forecast-EUR leer). Snapshots fuer C01 (Budgettrend 1 und 3 Monate).
+  -- Ampel (7a) --
+  C01 Verlaengerungsbedarf JA und Entscheidungstermin vorbei (ENTSCHEIDUNG rot, Exposure + Monatskosten),
+  offene Stunden von M1 (DATENQUALITAET), C05 EXTERN_ANUE mit Vorgaenger C03 und Bedarf NEIN,
+  C08 Buchungen nach Vertragsende (NACH_ENDE), C22 Forecast ueber MAX_PT, C03 beendet (neutral),
+  C15 Entwurf ohne Laufzeit. Schwellen aus schema/seeds/schwellwerte.csv. Variante AMPEL_INTERN_AUS:
+  Datenschutzschalter INTERN_PERSONENBEZUG = FALSCH (keine MA-Ampel fuer Interne).
 Variante SAISON: Saisonfaktoren aktiv (Juli 0,85, August 0,7, Dezember 0,6).
 """
 import datetime as dt
@@ -42,18 +48,19 @@ FC_MIN_MONATE_IST = 3
 
 
 def _v(vid, start, ende, budget_pt, budget_eur, projekt="PRJ1", status="AKTIV", kuend=None, vorlauf=None,
-       lieferant="L1", art="EXTERN_DL", aktiv=True):
+       lieferant="L1", art="EXTERN_DL", aktiv=True, verl=None, max_pt=None, max_eur=None, vorgaenger=None):
     return {"VERTRAG_ID": vid, "BEZEICHNUNG": "Szenario " + vid, "PROJEKT_ID": projekt, "LIEFERANT_ID": lieferant,
             "VERTRAGSART": art, "STATUS": status, "START": start, "ENDE": ende, "BUDGET_PT": budget_pt,
-            "BUDGET_EUR": budget_eur, "KUEND_FRIST_TAGE": kuend, "BESCHAFF_VORLAUF_TAGE": vorlauf, "AKTIV": aktiv}
+            "BUDGET_EUR": budget_eur, "KUEND_FRIST_TAGE": kuend, "BESCHAFF_VORLAUF_TAGE": vorlauf, "AKTIV": aktiv,
+            "VERL_BEDARF": verl, "MAX_PT": max_pt, "MAX_EUR": max_eur, "VORGAENGER_ID": vorgaenger}
 
 
 VERTRAG = [
-    _v("C01", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0, kuend=90),
+    _v("C01", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0, kuend=90, verl="JA"),
     _v("C02", D(2026, 11, 1), D(2027, 4, 30), 100.0, 95000.0, projekt="PRJ2"),
     _v("C03", D(2026, 1, 1), D(2026, 6, 30), 80.0, 76000.0, projekt="PRJ2", status="ABGELAUFEN", vorlauf=20),
     _v("C04", D(2026, 8, 1), D(2027, 1, 31), 60.0, 57000.0),
-    _v("C05", D(2026, 5, 1), D(2027, 4, 30), 120.0, 114000.0),
+    _v("C05", D(2026, 5, 1), D(2027, 4, 30), 120.0, 114000.0, verl="NEIN", art="EXTERN_ANUE", vorgaenger="C03"),
     _v("C06", D(2026, 1, 1), D(2026, 12, 31), None, None, projekt="PRJ2"),
     _v("C07", D(2026, 3, 16), D(2026, 12, 15), 90.0, 85500.0),
     _v("C08", D(2026, 2, 1), D(2026, 8, 31), 70.0, 66500.0, projekt="PRJ2"),
@@ -70,14 +77,14 @@ VERTRAG = [
     _v("C19", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
     _v("C20", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
     _v("C21", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
-    _v("C22", D(2026, 1, 1), D(2026, 12, 31), 140.0, 133000.0),
+    _v("C22", D(2026, 1, 1), D(2026, 12, 31), 140.0, 133000.0, max_pt=150.0),
     _v("C23", D(2026, 1, 1), D(2026, 12, 31), 80.0, 76000.0),
 ]
 
 MITARBEITER = [
-    {"MA_ID": "M1", "NACHNAME": "Muster", "VORNAME": "Max", "MA_ART": "EXTERN"},
+    {"MA_ID": "M1", "NACHNAME": "Muster", "VORNAME": "Max", "MA_ART": "EXTERN", "CATS_RELEVANT": True},
     {"MA_ID": "M2", "NACHNAME": "Beispiel", "VORNAME": "Erika", "MA_ART": "EXTERN"},
-    {"MA_ID": "M3", "NACHNAME": "Intern", "VORNAME": "Ina", "MA_ART": "INTERN"},
+    {"MA_ID": "M3", "NACHNAME": "Intern", "VORNAME": "Ina", "MA_ART": "INTERN", "CATS_RELEVANT": True},
     {"MA_ID": "M4", "NACHNAME": "Teil", "VORNAME": "Tom", "MA_ART": "EXTERN"},
     {"MA_ID": "M5", "NACHNAME": "Geht", "VORNAME": "Gina", "MA_ART": "EXTERN", "AUSTRITT": D(2026, 11, 30)},
 ]
@@ -109,8 +116,8 @@ PROJEKT = [
 
 def _monat(vid, ma, werte, satz=950.0):
     """werte: {Periode: PT}; EUR = PT x Satz"""
-    return [{"VERTRAG_ID": vid, "MA_ID": ma, "PERIODE": p, "PT": pt, "EUR": pt * satz if satz else None}
-            for p, pt in werte.items()]
+    return [{"VERTRAG_ID": vid, "MA_ID": ma, "PERIODE": p, "PT": pt, "EUR": pt * satz if satz else None,
+             "STUNDEN": pt * 8.0} for p, pt in werte.items()]
 
 
 CATS_MONAT = (

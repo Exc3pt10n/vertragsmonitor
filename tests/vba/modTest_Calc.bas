@@ -42,7 +42,8 @@ Private Sub TestDatenstand()
     AssertEqual erw("5"), Format$(d, "yyyy-mm-dd"), "manuell"
 End Sub
 
-Private Function Records(ByVal tabelle As String) As Collection
+' Testdaten tests/data/calc_<tabelle>.csv als Datensaetze (auch fuer modTest_Ampel)
+Public Function Records(ByVal tabelle As String) As Collection
     Dim a As Variant, r As Long, c As Long, rec As Object, res As Collection, col As String, v As Variant
     Set res = New Collection
     a = modFile.ReadCsvFile(DataPath("calc_" & tabelle & ".csv"), ";", "utf-8")
@@ -59,7 +60,7 @@ Private Function Records(ByVal tabelle As String) As Collection
                         v = Empty
                     End If
                 Case COL_BUDGET_PT, COL_BUDGET_EUR, COL_KUEND_FRIST_TAGE, COL_BESCHAFF_VORLAUF_TAGE, COL_AUSLASTUNG_PCT, _
-                     COL_PERIODE, COL_PT, COL_EUR, COL_TAGESSATZ, COL_FC_EUR_ENDE
+                     COL_PERIODE, COL_PT, COL_EUR, COL_TAGESSATZ, COL_FC_EUR_ENDE, COL_STUNDEN, COL_MAX_PT, COL_MAX_EUR
                     If Len(v) > 0 Then v = Val(v) Else v = Empty
                 Case COL_WERT
                     ' Override-Wert: Datum (ENDE_EINSATZ) oder Zahl
@@ -70,7 +71,7 @@ Private Function Records(ByVal tabelle As String) As Collection
                     Else
                         v = Empty
                     End If
-                Case COL_AKTIV
+                Case COL_AKTIV, COL_CATS_RELEVANT
                     v = (UCase$(v) = "TRUE")
             End Select
             rec(col) = v
@@ -81,7 +82,7 @@ Private Function Records(ByVal tabelle As String) As Collection
 End Function
 
 Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
-    Dim saison As Object, cfg As Object, inp As Object, res As Object, i As Long, n As Long
+    Dim saison As Object, inp As Object, res As Object, i As Long, n As Long
     Dim art As String, schluessel As String, feld As String, wert As String, bereich As Object, rec As Object
 
     CaseName "Kennzahlen Golden " & variante
@@ -91,17 +92,7 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
         saison(8&) = 0.7
         saison(12&) = 0.6
     End If
-    Set cfg = CreateObject("Scripting.Dictionary")
-    cfg("VORLAUF") = 42
-    cfg("BURN_MIN") = 0.1
-    cfg("TREND") = 0.05
-    cfg("W3") = 0.5
-    cfg("W6") = 0.3
-    cfg("WG") = 0.2
-    cfg("FC_MIN") = 3
-    Set inp = modCalc.BuildInputs(Records("vertrag"), Records("zuordnung"), Records("mitarbeiter"), _
-                                  Records("projekt"), Records("monat"), saison, cfg, _
-                                  Records("kondition"), Records("fcoverride"), Records("snapshot"))
+    Set inp = CalcInputs(saison)
     Set res = modCalc.CalcAll(inp, DateSerial(2026, 9, 30))
 
     For i = 2 To UBound(mGolden, 1)
@@ -132,7 +123,7 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
 End Sub
 
 ' Leer, Datum (ISO), Zahl (Toleranz 1e-6) oder Text
-Private Sub CompareValue(ByVal expected As String, ByVal actual As Variant, ByVal msg As String)
+Public Sub CompareValue(ByVal expected As String, ByVal actual As Variant, ByVal msg As String)
     If Len(expected) = 0 Then
         AssertTrue IsEmpty(actual) Or CStr(actual) = "", msg & " leer (ist: " & CStr(actual) & ")"
     ElseIf expected = "TRUE" Or expected = "FALSE" Then
@@ -213,4 +204,21 @@ Private Function Check(ByVal art As String, ByVal wert As Variant, ByVal gb As V
                        ByVal ex As Collection, ByVal v As Object, ByVal heute As Date) As Long
     Check = modFcOverride.Validate(modFcOverride.NewOverride("C1", art, wert, gb, grund), ex, v, heute, _
                                    DateSerial(2026, 9, 30)).Count
+End Function
+
+' Eingaben der Szenarien (Variante STANDARD: leeres saison-Dictionary)
+Public Function CalcInputs(ByVal saison As Object) As Object
+    Dim cfg As Object
+    Set cfg = CreateObject("Scripting.Dictionary")
+    cfg("VORLAUF") = 42
+    cfg("BURN_MIN") = 0.1
+    cfg("TREND") = 0.05
+    cfg("W3") = 0.5
+    cfg("W6") = 0.3
+    cfg("WG") = 0.2
+    cfg("FC_MIN") = 3
+    cfg("UNTERAUSSCH") = 0.25
+    Set CalcInputs = modCalc.BuildInputs(Records("vertrag"), Records("zuordnung"), Records("mitarbeiter"), _
+                                         Records("projekt"), Records("monat"), saison, cfg, _
+                                         Records("kondition"), Records("fcoverride"), Records("snapshot"))
 End Function
