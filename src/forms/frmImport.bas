@@ -385,9 +385,10 @@ Private Sub cmdImport_Click()
         lblErgebnis.Caption = modText.T("IMP_CATS_ERGEBNIS", importId, summaryText)
     Else
         modListen.RefreshAll
-        modCalc.Recalculate
         lblErgebnis.Caption = modText.T("IMP_ERGEBNIS", importId, summaryText)
     End If
+    ' erst nach WriteHistory: der Datenstand haengt vom Importzeitraum in tbl_Import ab
+    lblErgebnis.Caption = lblErgebnis.Caption & vbLf & vbLf & modCalc.Recalculate()
     If Len(backupText) > 0 Then lblErgebnis.Caption = lblErgebnis.Caption & vbLf & vbLf & backupText
     mImported = True
     mpgImport.Value = 3

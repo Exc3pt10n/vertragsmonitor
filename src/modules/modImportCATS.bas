@@ -279,7 +279,6 @@ Public Function Commit(ByVal plan As clsImportPlan, ByVal importId As String) As
     modCatsZuord.WriteMonat agg
     On Error GoTo 0
     modListen.RefreshKlaerung
-    modCalc.Recalculate
     modApp.EndBulk
     modLog.LogInfo "modImportCATS", "Commit", "Import " & importId & ": " & plan.Stats("IMPORT") & " Buchungen, " & _
                    plan.Stats("ERSETZT") & " ersetzt"
@@ -296,6 +295,7 @@ Public Function Neuzuordnen() As String
     Dim data As Variant, n As Long, ci As Object, st As Object, i As Long, vid As String
     Dim stdAll As Double, stdZu As Double, offen As Long, tb As clsTable, agg As Object
 
+    modConfig.Reload    ' Aenderungen in S_Config (z. B. ZUORD_R4_AKTIV) ohne Neustart wirksam
     modApp.BeginBulk modText.T("CATS_NEUZUORDNUNG")
     Set tb = New clsTable
     tb.Init T_CATS

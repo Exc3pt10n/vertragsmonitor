@@ -14,7 +14,8 @@ Regeln:
   - Datenstand D (immer ein Monatsende): manuell -> Monatsende des Datums; sonst Ende des letzten
     vollstaendig importierten Monats (Ende des CATS-Importzeitraums, wenn Monatsende, sonst Vormonat),
     hoechstens Ende des Vormonats von heute; ohne CATS-Import Ende des Vormonats.
-  - Berechnet werden Vertraege mit AKTIV <> FALSCH und STATUS <> STORNIERT.
+  - Berechnet werden Vertraege mit AKTIV <> FALSCH und STATUS <> STORNIERT (doppelte ID: der erste).
+    Schluessel (Vertrag, Mitarbeiter, Projekt) werden exakt verglichen.
   - Ist = tbl_CATS_Monat mit Periode <= D; OFFEN und IGNORIEREN gehoeren zu keinem Vertrag.
   - AT(m) = Arbeitstage des Monats innerhalb der Laufzeit und bis D. Abgeschlossene Monate = Monate mit
     AT(m) > 0 bis D (n). Rate(W) = Summe PT / Summe AT*S ueber W; W3/W6 = letzte 3/6, Wg = alle;
@@ -204,7 +205,11 @@ def calc_vertrag(v, zus, monat, D, saison):
 
 
 def calc_all(stamm, D, saison):
-    vs = [v for v in stamm["vertrag"] if v.get("AKTIV") is not False and v.get("STATUS") != "STORNIERT"]
+    vs, seen = [], set()
+    for v in stamm["vertrag"]:   # doppelte VERTRAG_ID: der erste Eintrag gilt
+        if v.get("AKTIV") is not False and (v.get("STATUS") or "").upper() != "STORNIERT" and v["VERTRAG_ID"] not in seen:
+            vs.append(v)
+            seen.add(v["VERTRAG_ID"])
     ids = {v["VERTRAG_ID"] for v in vs}
     names = {m["MA_ID"]: m for m in stamm["mitarbeiter"]}
     res, ist = {}, {}

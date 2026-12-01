@@ -39,7 +39,7 @@ End Function
 
 Public Function CurrentDatenstand() As Date
     Dim manuell As Variant, d As Date, tb As clsTable, r As Long, bis As Variant
-    If modParse.TryParseDate(modConfig.GetText("DATENSTAND_MANUELL", ""), "", d) Then manuell = d
+    If modParse.TryParseDate(modConfig.GetValue("DATENSTAND_MANUELL", Empty), "", d) Then manuell = d
     Set tb = New clsTable
     tb.Init T_IMPORT
     tb.Load
@@ -64,7 +64,7 @@ End Function
 Private Function NewDict() As Object
     Dim d As Object
     Set d = CreateObject("Scripting.Dictionary")
-    d.CompareMode = vbTextCompare
+    d.CompareMode = vbBinaryCompare   ' Schluessel exakt wie in der Referenz
     Set NewDict = d
 End Function
 
@@ -160,6 +160,16 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
     Next rec
     inp.Add "MON_V", d
     inp.Add "MON", monat
+
+    ' Monatswerte je Mitarbeiter (nur berechnete Vertraege), damit die MA-Auswertung nicht je MA alle Zeilen liest
+    Set d = NewDict()
+    For Each rec In monat
+        If ids.Exists(CStr(rec(COL_VERTRAG_ID))) And Len(CStr(rec(COL_MA_ID))) > 0 And modMaint.IsNumberValue(rec(COL_PERIODE)) Then
+            If Not d.Exists(CStr(rec(COL_MA_ID))) Then d.Add CStr(rec(COL_MA_ID)), New Collection
+            d(CStr(rec(COL_MA_ID))).Add rec
+        End If
+    Next rec
+    inp.Add "MON_MA", d
     inp.Add "SAISON", saison
     inp.Add "CFG", cfg
     Set BuildInputs = inp
@@ -522,11 +532,16 @@ Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date) As Object
             mas(CStr(z(COL_MA_ID))).Add z
         End If
     Next z
-    For Each rec In inp("MON")
-        If ids.Exists(CStr(rec(COL_VERTRAG_ID))) And Len(CStr(rec(COL_MA_ID))) > 0 And modMaint.IsNumberValue(rec(COL_PERIODE)) Then
-            If CLng(rec(COL_PERIODE)) <= pd And Not mas.Exists(CStr(rec(COL_MA_ID))) Then mas.Add CStr(rec(COL_MA_ID)), New Collection
+    For Each ma In inp("MON_MA").Keys
+        If Not mas.Exists(CStr(ma)) Then
+            For Each rec In inp("MON_MA")(ma)
+                If CLng(rec(COL_PERIODE)) <= pd Then
+                    mas.Add CStr(ma), New Collection
+                    Exit For
+                End If
+            Next rec
         End If
-    Next rec
+    Next ma
 
     For Each ma In mas.Keys
         Set anz = NewDict()
@@ -549,16 +564,16 @@ Private Function CalcMitarbeiter(ByVal inp As Object, ByVal D As Date) As Object
         istPt = 0
         istEur = 0
         pt3 = 0
-        For Each rec In inp("MON")
-            If CStr(rec(COL_MA_ID)) = CStr(ma) And ids.Exists(CStr(rec(COL_VERTRAG_ID))) And modMaint.IsNumberValue(rec(COL_PERIODE)) Then
+        If inp("MON_MA").Exists(CStr(ma)) Then
+            For Each rec In inp("MON_MA")(CStr(ma))
                 per = CLng(rec(COL_PERIODE))
                 If per <= pd Then
                     istPt = istPt + Num(rec(COL_PT))
                     istEur = istEur + Num(rec(COL_EUR))
                     If per >= p3 And mitSoll.Exists(CStr(rec(COL_VERTRAG_ID))) Then pt3 = pt3 + Num(rec(COL_PT))
                 End If
-            End If
-        Next rec
+            Next rec
+        End If
         Set o = NewDict()
         If inp("MA").Exists(CStr(ma)) Then
             Set m = inp("MA")(CStr(ma))
@@ -605,7 +620,7 @@ Private Function CalcProjekte(ByVal inp As Object, ByVal D As Date, ByVal vRes A
         sumIst = 0
         anz = 0
         For Each v In inp("V")
-            If StrComp(CStr(v(COL_PROJEKT_ID)), pid, vbTextCompare) = 0 Then
+            If CStr(v(COL_PROJEKT_ID)) = pid Then
                 anz = anz + 1
                 sumB = sumB + Num(v(COL_BUDGET_EUR))
                 sumIst = sumIst + vRes(CStr(v(COL_VERTRAG_ID)))(COL_IST_EUR)
@@ -654,8 +669,10 @@ End Function
 
 ' Berechnet alles neu und schreibt tbl_Kennzahl, tbl_Forecast_Monat, tbl_MA_Kennzahl, tbl_Projekt_Kennzahl.
 Public Function Recalculate() As String
-    Dim D As Date, inp As Object, res As Object, t0 As Double
+    Dim D As Date, inp As Object, res As Object, t0 As Double, nr As Long, ds As String
+    On Error GoTo EH
     t0 = Timer
+    modConfig.Reload    ' Aenderungen in S_Config ohne Neustart wirksam
     modApp.BeginBulk modText.T("CALC_LAEUFT")
     modCalendar.Reset
     D = CurrentDatenstand()
@@ -670,6 +687,12 @@ Public Function Recalculate() As String
                    " Vertraege, " & Format$(Timer - t0, "0.0") & " s"
     Recalculate = modText.T("CALC_FERTIG", modUI.FormatUserDate(D), CStr(res("VERTRAG").Count), _
                             CStr(res("MA").Count), Format$(Timer - t0, "0.0"))
+    Exit Function
+EH:
+    nr = Err.Number
+    ds = Err.Description
+    modApp.EndBulk True
+    Err.Raise nr, "modCalc.Recalculate", ds
 End Function
 
 ' Ersetzt den Tabelleninhalt; keyCol = Spalte, die den Schluessel des Dictionaries aufnimmt ("" = in den Feldern)

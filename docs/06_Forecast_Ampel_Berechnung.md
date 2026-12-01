@@ -315,6 +315,13 @@ Szenarien in `tools/testdata_calc.py`), VBA: `modCalc`.
   kumuliert, mit Budgetlinie. Forecast-Zeilen (`TYP = FC`) folgen in 6b.
 - **Neuberechnung:** Startseite „Kennzahlen berechnen“ sowie automatisch nach FLM- und CATS-Import und nach
   „CATS neu zuordnen“. Die Ergebnistabellen werden vollständig neu geschrieben.
+- **Konfiguration** wird bei jeder Neuberechnung und bei „CATS neu zuordnen“ neu gelesen; Änderungen in
+  `S_Config` wirken ohne Neustart. Nach einem Import wird erst die Importhistorie geschrieben, dann
+  berechnet (der Datenstand hängt vom Importzeitraum ab).
+- **Bewusst einfache Lesarten (prüfen mit echten Daten):** `SOLL_PT` – hat ein Vertrag teils Zuordnungen mit,
+  teils ohne Auslastung, zählen nur die gepflegten; der Datenstand folgt dem spätesten Importzeitraum, auch wenn
+  davor ein Monat fehlt; Ist nach Vertragsende steckt in `IST_PT` und wird ab Phase 7 als Datenqualitätshinweis
+  ausgewiesen; die MA-Auslastung zählt Ist der letzten 3 Monate auf Verträgen mit gepflegter Auslastung.
 - **Noch offen (6b):** `r_plan`, Blending, effektives Leistungsende, Monatsforecast, Korridor, Reichweite,
   Abweichungen/Mehrkosten, Restreichweite, Overrides (`frmForecastOverride`), Snapshots und Budgettrend,
   Performance-Test 17.3-4.
