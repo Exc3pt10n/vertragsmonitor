@@ -1,0 +1,20 @@
+Testlauf 2026-12-01 12:40:18, Version 0.3.3, Schema 2
+Excel 16.0 (Build 20625)
+OK      modTest_Parse: 64 bestanden, 0 fehlgeschlagen
+INFO    modTest_Calendar: 539 Feiertage gegen Referenz geprueft
+INFO    modTest_Calendar: 228 Zeitraeume gegen Referenz geprueft
+INFO    modTest_Calendar: Datum gelesen als Date
+FEHLER  modTest_Calendar / Index mit Datum als erstem Schluesselteil: alle Feiertage ueber den Index gefunden: erwartet <13 [Integer]>, erhalten <0 [Long]>
+INFO    modTest_Calendar: erster Fehltreffer: Date 01.01.2026 / Tabelle: Date 01.01.2026 / ALLE
+FEHLER  modTest_Calendar: 1338 bestanden, 1 fehlgeschlagen
+OK      modTest_File: 50 bestanden, 0 fehlgeschlagen
+FEHLER  modTest_Table / Index: Schluessel als Array-Elemente (Verweis im ParamArray): erwartet <1 [Integer]>, erhalten <0 [Long]>
+FEHLER  modTest_Table / Index: Datum als erster Schluesselteil aus Array-Element: erwartet <1 [Integer]>, erhalten <0 [Long]>
+INFO    modTest_Table: 5.000 Zeilen schreiben und lesen: 0,08 s
+FEHLER  modTest_Table: 42 bestanden, 2 fehlgeschlagen
+OK      modTest_Ids: 7 bestanden, 0 fehlgeschlagen
+OK      modTest_Maint: 34 bestanden, 0 fehlgeschlagen
+OK      modTest_Forms: 20 bestanden, 0 fehlgeschlagen
+OK      modTest_Mitarbeiter: 24 bestanden, 0 fehlgeschlagen
+Dauer: 0,5 s
+ERGEBNIS: FEHLER (1579 bestanden, 3 fehlgeschlagen)

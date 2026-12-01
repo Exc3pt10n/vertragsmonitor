@@ -450,10 +450,25 @@ End Sub
 
 ' Einheitliche Schluesseldarstellung: Datum ISO, Zahlen ohne Gebietsschema,
 ' Text getrimmt (Vergleich ohne Gross-/Kleinschreibung ueber CompareMode).
+' Diagnose (Tests): beschreibt, wie die uebergebenen Werte im Schluessel ankommen.
+Public Function DebugKey(ParamArray keyValues() As Variant) As String
+    Dim i As Long, v As Variant, s As String
+    For i = LBound(keyValues) To UBound(keyValues)
+        v = keyValues(i)
+        s = s & "[" & i & ": VarType=" & VarType(keyValues(i)) & "/" & VarType(v) & " TypeName=" & TypeName(v) & _
+            " IsArray=" & IsArray(v) & " -> '" & KeyPart(v) & "'] "
+    Next i
+    DebugKey = s
+End Function
+
+Public Function DebugRowKey(ByVal row As Long) As String
+    DebugRowKey = Replace(RowKey(row), KEY_SEP, "|")
+End Function
+
 Private Function KeyPart(ByVal v As Variant) As String
     If IsError(v) Or IsEmpty(v) Or IsNull(v) Then
         KeyPart = ""
-    ElseIf VarType(v) = vbDate Or (VarType(v) <> vbString And TypeName(v) = "Date") Then
+    ElseIf VarType(v) = vbDate Or (VarType(v) <> vbString And IsDate(v) And Not IsNumeric(v)) Then
         KeyPart = Format$(CDate(v), "yyyy-mm-dd")
     ElseIf VarType(v) = vbBoolean Then
         KeyPart = IIf(v, "TRUE", "FALSE")
