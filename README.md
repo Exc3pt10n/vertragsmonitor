@@ -65,7 +65,6 @@ Noch keine Fachfunktionen. Build unter Windows: [build/ANLEITUNG.md](build/ANLEI
 | K11 | Ist ZDP90 die aufwandsbezogene Faktura (SD-Belege = Verkaufsseite)? Soll das Tool auch Abrechnung/Erlös überwachen oder nur das Einkaufsbudget beim Lieferanten? | ⏳ offen | Entscheidet, ob ein SD-Import ins MVP gehört (Kap. 11.6) |
 | K9 | Bundesland, übliche Fristen, Beschaffungsvorlauf? | ⏳ offen | Defaults: NW, 42 Tage Vorlauf |
 
-**Nächster sinnvoller Input:** Build-Protokolle (2 Läufe); je ca. 20 verfremdete Datenzeilen aus FLM-Auswertung und CATS-Export; Antwort zu K11. Ursprünglich:
-aus **ZDP90** und CATS (Spaltenüberschriften + ca. 20 Zeilen) – damit klären sich K3, K4 und das Mapping.
+**Nächster sinnvoller Input:** Build-Protokolle (2 Läufe); je ca. 20 verfremdete Datenzeilen aus FLM-Auswertung und CATS-Export; Antwort zu K11.
 
 Für die Umsetzung mit Claude Code siehe [CLAUDE.md](CLAUDE.md) und Kapitel 20.
