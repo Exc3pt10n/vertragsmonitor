@@ -1,0 +1,10 @@
+Testlauf 2026-12-01 15:58:25, Version 0.10.0, Schema 5
+Excel 16.0 (Build 20625)
+INFO    modTest_Perf: Regelkaskade 150000 Buchungen: 9,0 s
+INFO    modTest_Perf: Monatsverdichtung (13500 Zeilen): 4,1 s
+INFO    modTest_Perf: Kennzahlen und Forecast 1500 Vertraege: 14,0 s
+INFO    modTest_Perf: Ampeln (19500 Detailzeilen): 8,0 s
+FEHLER  modTest_Perf / Performance 17.3-4: Zuordnung + Verdichtung + Berechnung unter 30 s (35,1 s) (Bedingung nicht erfuellt)
+FEHLER  modTest_Perf: 2 bestanden, 1 fehlgeschlagen
+Dauer: 37,1 s
+ERGEBNIS: FEHLER (2 bestanden, 1 fehlgeschlagen)
