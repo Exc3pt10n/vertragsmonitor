@@ -294,36 +294,84 @@ End Function
 '------------------------------------------------------------------------------
 
 ' Ergaenzt fehlende Feiertage des konfigurierten Bundeslands; liefert die Anzahl neuer Zeilen.
-' Vorhandene Zeilen (auch von Hand ergaenzte) bleiben unveraendert.
-Public Function EnsureHolidays(ByVal fromYear As Long, ByVal toYear As Long) As Long
+' Vorhandene Zeilen (auch von Hand ergaenzte) bleiben unveraendert; doppelte Zeilen
+' (gleiches Datum und Bundesland) werden entfernt, die erste bleibt (removed = Anzahl).
+' Der Abgleich ist unabhaengig davon, ob Excel das Datum als Datum, Zahl oder Text liefert.
+Public Function EnsureHolidays(ByVal fromYear As Long, ByVal toYear As Long, _
+                               Optional ByVal tableName As String = "", Optional ByRef removed As Long) As Long
     Dim tb As clsTable, land As String, y As Long, h As Collection, e As Variant
     Dim r As Long, key As String, f24 As Double, f31 As Double, n As Long
+    Dim seen As Object, cD As Long, cL As Long, k As String
 
     land = UCase$(Trim$(modConfig.GetText("BUNDESLAND", "NW")))
     f24 = modConfig.GetNum("KAL_FAKTOR_24_12", 0.5)
     f31 = modConfig.GetNum("KAL_FAKTOR_31_12", 0.5)
+    If Len(tableName) = 0 Then tableName = T_FEIERTAG
+    removed = 0
 
     Set tb = New clsTable
-    tb.Init T_FEIERTAG
+    tb.Init tableName
     tb.Load
-    tb.BuildIndex COL_DATUM, COL_BUNDESLAND
+    cD = tb.ColIndex(COL_DATUM)
+    cL = tb.ColIndex(COL_BUNDESLAND)
+    Set seen = CreateObject("Scripting.Dictionary")
+    seen.CompareMode = vbTextCompare
+    For r = 1 To tb.RowCount
+        k = HolidayKey(tb.ValueAt(r, cD), tb.ValueAt(r, cL))
+        If Len(k) > 0 Then
+            If seen.Exists(k) Then
+                tb.DeleteRow r
+                removed = removed + 1
+            Else
+                seen.Add k, r
+            End If
+        End If
+    Next r
+
     For y = fromYear To toYear
         Set h = Holidays(y, land, f24, f31)
         For Each e In h
             If e(3) Then key = "ALLE" Else key = land
-            If tb.FindRow(e(0), key) = 0 Then
+            k = HolidayKey(e(0), key)
+            If Not seen.Exists(k) Then
                 r = tb.AddRow
                 tb.SetValue r, COL_DATUM, e(0)
                 tb.SetValue r, COL_BUNDESLAND, key
                 tb.SetValue r, COL_BEZEICHNUNG, modText.T(CStr(e(1)))
                 tb.SetValue r, COL_FAKTOR, e(2)
+                seen.Add k, r
                 n = n + 1
             End If
         Next e
     Next y
-    If n > 0 Then tb.Flush
+    If n > 0 Or removed > 0 Then tb.Flush
     Reset
     EnsureHolidays = n
+End Function
+
+' Schluessel "Tageszahl|LAND"; leer, wenn kein Datum erkennbar ist.
+Private Function HolidayKey(ByVal d As Variant, ByVal land As Variant) As String
+    Dim dt As Date
+    If IsError(d) Or IsEmpty(d) Then Exit Function
+    If VarType(d) = vbDate Then
+        dt = d
+    ElseIf VarType(d) <> vbString And IsNumeric(d) Then
+        dt = CDate(Int(CDbl(d)))
+    ElseIf Not modParse.TryParseDate(d, "", dt) Then
+        Exit Function
+    End If
+    HolidayKey = CStr(CLng(Int(dt))) & "|" & UCase$(Trim$(CStr(land)))
+End Function
+
+' Diagnose: wie liefert Excel die erste DATUM-Zelle von tbl_Feiertag zurueck?
+Public Function HolidayDateDiagnosis() As String
+    Dim tb As clsTable, v As Variant
+    Set tb = New clsTable
+    tb.Init T_FEIERTAG
+    tb.Load
+    If tb.RowCount = 0 Then Exit Function
+    v = tb.Value(1, COL_DATUM)
+    HolidayDateDiagnosis = TypeName(v) & " / Format " & modData.Lo(T_FEIERTAG).DataBodyRange.Cells(1, 1).NumberFormat
 End Function
 
 ' Admin-Makro (Alt+F8): Feiertage fuer drei Jahre zurueck bis fuenf Jahre voraus ergaenzen.

@@ -59,7 +59,8 @@ FRM_PROJEKT_NEU;Projekt anlegen
 FRM_PROJEKT_BEARBEITEN;Projekt bearbeiten: {0}
 FRM_AUSWAHL_PROJEKT;Projekt auswählen
 FRM_AUSWAHL_ANZAHL;{0} von {1} Einträgen
-INFO_AUDIT;Angelegt {0} von {1}{n}Geändert {2} von {3}
+INFO_ANGELEGT;Angelegt {0} von {1}
+INFO_GEAENDERT;Geändert {0} von {1}
 MSG_GESPEICHERT;{0} „{1}“ wurde gespeichert.
 MSG_KEINE_DATEN;Es sind noch keine {0} vorhanden.
 MSG_UNGESPEICHERT;Ungespeicherte Änderungen verwerfen?

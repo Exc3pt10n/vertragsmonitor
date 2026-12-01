@@ -53,8 +53,11 @@ Private Sub LoadData()
     txtVerantw.Value = CStr(rec(COL_VERANTWORTLICHER))
     txtBudget.Value = modUI.FormatUserNumber(rec(COL_BUDGET_EUR))
     SelectListValue cboStatus, CStr(rec(COL_STATUS))
-    lblInfo.Caption = modText.T("INFO_AUDIT", modMaint.ValueText(rec(COL_ANGELEGT_AM)), CStr(rec(COL_ANGELEGT_VON)), _
-                                modMaint.ValueText(rec(COL_GEAENDERT_AM)), CStr(rec(COL_GEAENDERT_VON)))
+    lblInfo.Caption = modText.T("INFO_ANGELEGT", modMaint.ValueText(rec(COL_ANGELEGT_AM)), CStr(rec(COL_ANGELEGT_VON)))
+    If Not modMaint.IsBlankValue(rec(COL_GEAENDERT_AM)) Then
+        lblInfo.Caption = lblInfo.Caption & vbLf & _
+            modText.T("INFO_GEAENDERT", modMaint.ValueText(rec(COL_GEAENDERT_AM)), CStr(rec(COL_GEAENDERT_VON)))
+    End If
     For Each k In modProjekt.LoadKontierungen(mId)
         mKont.Add k
     Next k
@@ -190,6 +193,13 @@ End Sub
 
 Private Sub txtVerantw_Change()
     If Not mLoading Then mDirty = True
+End Sub
+
+' Budget nach der Eingabe einheitlich formatieren (ungueltige Eingaben bleiben stehen)
+Private Sub txtBudget_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim v As Variant, ok As Boolean
+    v = modUI.ParseUserNumber(txtBudget.Value, ok)
+    If ok And Not IsEmpty(v) Then txtBudget.Value = modUI.FormatUserNumber(v)
 End Sub
 
 Private Sub txtBudget_Change()

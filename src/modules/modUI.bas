@@ -29,7 +29,7 @@ Public Sub Btn_ProjektBearbeiten()
         MsgBox modText.T("MSG_KEINE_DATEN", "Projekte"), vbInformation, modText.T("APP_TITEL")
         Exit Sub
     End If
-    id = PickFromList(modText.T("FRM_AUSWAHL_PROJEKT"), items, "90 pt;200 pt;70 pt;90 pt")
+    id = PickFromList(modText.T("FRM_AUSWAHL_PROJEKT"), items, "80 pt;195 pt;65 pt;80 pt")
     If Len(id) > 0 Then OpenProjekt id
     Exit Sub
 EH:

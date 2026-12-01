@@ -10,6 +10,7 @@ Public Sub RunTests()
     TestWorkdaysGolden
     TestBasics
     TestPeriods
+    TestEnsureHolidays
     modCalendar.Reset
 End Sub
 
@@ -93,6 +94,36 @@ Private Sub TestBasics()
     AssertEqual 0, modCalendar.WorkFactor(DateSerial(2026, 1, 6)), "Heilige Drei Koenige BY"
     modCalendar.InitGenerated "NW", 0, 0
     AssertEqual 1, modCalendar.WorkFactor(DateSerial(2026, 12, 24)), "Heiligabend mit Faktor 0"
+End Sub
+
+' Feiertage in eine Tabelle schreiben: zweiter Lauf darf nichts ergaenzen, Dubletten werden entfernt.
+' Die Tabelle ist wie tbl_Feiertag formatiert (Datum dd.mm.yyyy, Bundesland als Text).
+Private Sub TestEnsureHolidays()
+    Dim tbl As ListObject, tb As clsTable, n As Long, dup As Long, r As Long
+    CaseName "EnsureHolidays"
+    Set tbl = CreateTempTable(Array("DATUM", "BUNDESLAND", "BEZEICHNUNG", "FAKTOR"), Array("BUNDESLAND", "BEZEICHNUNG"))
+    tbl.Parent.Columns(1).NumberFormat = "dd.mm.yyyy"
+    n = modCalendar.EnsureHolidays(2026, 2026, TEST_TABLE, dup)
+    AssertEqual 13, n, "erster Lauf: 13 Feiertage NW 2026 (inkl. halbe Tage)"
+    n = modCalendar.EnsureHolidays(2026, 2026, TEST_TABLE, dup)
+    AssertEqual 0, n, "zweiter Lauf ergaenzt nichts"
+    AssertEqual 0, dup, "keine Dubletten"
+    Set tb = New clsTable
+    tb.Init TEST_TABLE
+    tb.Load
+    Note "Datum gelesen als " & TypeName(tb.Value(1, "DATUM"))
+    r = tb.AddRow
+    tb.SetValue r, "DATUM", DateSerial(2026, 1, 1)
+    tb.SetValue r, "BUNDESLAND", "ALLE"
+    tb.SetValue r, "BEZEICHNUNG", "Dublette"
+    tb.SetValue r, "FAKTOR", 1
+    tb.Flush
+    n = modCalendar.EnsureHolidays(2026, 2026, TEST_TABLE, dup)
+    AssertEqual 0, n, "dritter Lauf ergaenzt nichts"
+    AssertEqual 1, dup, "Dublette entfernt"
+    tb.Load
+    AssertEqual 13, tb.RowCount, "13 Zeilen"
+    DropTempTable
 End Sub
 
 Private Sub TestPeriods()
