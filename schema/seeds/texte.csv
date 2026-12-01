@@ -632,3 +632,11 @@ BN_INFO;Kennung wie in Windows (Benutzername). Ist die Liste leer, gelten alle a
 BN_ERR_AUSSPERREN;Nach dieser Änderung wäre „{0}“ (Sie) kein Administrator mehr. Tragen Sie sich zuerst selbst als Administrator ein.
 BN_LOESCHEN_FRAGE;Benutzer {0} entfernen?
 MELDUNG_KOPIERT;Kopiert
+SP_GESPERRT;{0} führt seit {1} einen Vorgang aus ({2}). Bitte warten, bis er fertig ist, und es dann erneut versuchen.
+SP_VERWAIST;Hinweis: Eine Sperre von {0} seit {1} ist verwaist (z. B. nach einem Absturz). Sie wird beim nächsten Import oder bei der nächsten Neuberechnung automatisch übernommen.
+SP_AKTIV;Hinweis: {0} führt seit {1} einen Vorgang aus ({2}). Importe und Neuberechnungen sind bis dahin gesperrt.
+SP_AUFGEHOBEN;Die Sperre wurde aufgehoben.
+SP_NICHT_AUSGEFUEHRT;Nicht ausgeführt – ein anderer Benutzer arbeitet gerade.
+SP_V_IMPORT;Import
+SP_V_RECHNEN;Neuberechnung
+SP_V_NEUZUORDNUNG;CATS neu zuordnen

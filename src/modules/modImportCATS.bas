@@ -293,9 +293,14 @@ End Function
 ' Kontierungen oder manuellen Regeln). Liefert die Meldung fuer den Anwender.
 Public Function Neuzuordnen() As String
     Dim data As Variant, n As Long, ci As Object, st As Object, i As Long, vid As String
-    Dim stdAll As Double, stdZu As Double, offen As Long, tb As clsTable, agg As Object
+    Dim stdAll As Double, stdZu As Double, offen As Long, tb As clsTable, agg As Object, nr As Long, ds As String
 
     modConfig.Reload    ' Aenderungen in S_Config (z. B. ZUORD_R4_AKTIV) ohne Neustart wirksam
+    If Not modSperre.Setzen(modText.T("SP_V_NEUZUORDNUNG")) Then
+        Neuzuordnen = modText.T("SP_NICHT_AUSGEFUEHRT")
+        Exit Function
+    End If
+    On Error GoTo EH
     modApp.BeginBulk modText.T("CATS_NEUZUORDNUNG")
     Set tb = New clsTable
     tb.Init T_CATS
@@ -318,6 +323,8 @@ Public Function Neuzuordnen() As String
     modListen.RefreshKlaerung
     modCalc.Recalculate
     modApp.EndBulk
+    modSperre.Loesen
+    On Error GoTo 0
     For i = 1 To n
         vid = CStr(data(i, ci(COL_VERTRAG_ID)))
         If vid <> modCatsZuord.V_IGNORIEREN Then
@@ -335,4 +342,11 @@ Public Function Neuzuordnen() As String
     Else
         Neuzuordnen = modText.T("CATS_NEU_ZUGEORDNET", CStr(n), "-", CStr(offen))
     End If
+    Exit Function
+EH:
+    nr = Err.Number
+    ds = Err.Description
+    modApp.EndBulk True
+    modSperre.Loesen
+    Err.Raise nr, "modImportCATS.Neuzuordnen", ds
 End Function

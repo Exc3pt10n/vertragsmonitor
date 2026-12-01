@@ -339,7 +339,7 @@ End Sub
 
 Private Sub cmdImport_Click()
     Dim quote As Double, maxQuote As Double, importId As String, summaryText As String, status As String
-    Dim backup As String, backupText As String
+    Dim backup As String, backupText As String, gesperrt As Boolean
     On Error GoTo EH
     If mPlan Is Nothing Then Exit Sub
     If CurrentTyp() = TYP_FLM Then
@@ -363,6 +363,9 @@ Private Sub cmdImport_Click()
         End If
     End If
 
+    ' Sperre: niemand sonst importiert/rechnet gerade (docs Kap. 7)
+    If Not modSperre.Setzen(modText.T("SP_V_IMPORT")) Then Exit Sub
+    gesperrt = True
     ' Sicherungskopie vor dem Schreiben (docs Kap. 12.6)
     If modConfig.GetBool("SICHERUNG_VOR_IMPORT", True) Then
         backup = modFile.BackupWorkbook(ImportTyp(), CLng(modConfig.GetNum("SICHERUNG_ANZAHL", 5)))
@@ -391,10 +394,13 @@ Private Sub cmdImport_Click()
     lblErgebnis.Caption = lblErgebnis.Caption & vbLf & vbLf & modCalc.Recalculate()
     If Len(backupText) > 0 Then lblErgebnis.Caption = lblErgebnis.Caption & vbLf & vbLf & backupText
     mImported = True
+    modSperre.Loesen
+    gesperrt = False
     mpgImport.Value = 3
     UpdateButtons
     Exit Sub
 EH:
+    If gesperrt Then modSperre.Loesen
     modErr.Handle "frmImport", "cmdImport_Click"
 End Sub
 

@@ -1272,6 +1272,10 @@ End Function
 ' Berechnet alles neu und schreibt tbl_Kennzahl, tbl_Forecast_Monat, tbl_MA_Kennzahl, tbl_Projekt_Kennzahl.
 Public Function Recalculate() As String
     Dim D As Date, inp As Object, res As Object, t0 As Double, nr As Long, ds As String, det As Object
+    If Not modSperre.Setzen(modText.T("SP_V_RECHNEN")) Then
+        Recalculate = modText.T("SP_NICHT_AUSGEFUEHRT")
+        Exit Function
+    End If
     On Error GoTo EH
     t0 = Timer
     modConfig.Reload    ' Aenderungen in S_Config ohne Neustart wirksam
@@ -1284,6 +1288,7 @@ Public Function Recalculate() As String
     Set det = modAmpel.Apply(inp, res, D, modAmpel.LoadSchwellen(), modConfig.GetBool("INTERN_PERSONENBEZUG", True))
     WriteAll res, det, D
     modApp.EndBulk
+    modSperre.Loesen
     modLog.LogInfo "modCalc", "Recalculate", "Datenstand " & Format$(D, "yyyy-mm-dd") & ", " & res("VERTRAG").Count & _
                    " Vertraege, " & Format$(Timer - t0, "0.0") & " s"
     Recalculate = modText.T("CALC_FERTIG", modUI.FormatUserDate(D), CStr(res("VERTRAG").Count), _
@@ -1293,6 +1298,7 @@ EH:
     nr = Err.Number
     ds = Err.Description
     modApp.EndBulk True
+    modSperre.Loesen
     Err.Raise nr, "modCalc.Recalculate", ds
 End Function
 
