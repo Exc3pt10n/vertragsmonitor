@@ -347,7 +347,8 @@ Private Sub UpdateInfo()
         If modMaint.IsNumberValue(z(5)) Then sumA = sumA + z(5)
     Next z
     lblZuSumme.Caption = modText.T("INFO_ZU_SUMME", modUI.FormatUserNumber(sumK), _
-                                   modUI.FormatUserNumber(rec(COL_BUDGET_PT)), Format$(sumA, "0%"))
+                                   modUI.FormatUserNumber(IIf(IsEmpty(rec(COL_BUDGET_PT)), 0, rec(COL_BUDGET_PT))), _
+                                   Format$(sumA, "0%"))
     Exit Sub
 EH:
     modErr.Handle "frmVertrag", "UpdateInfo"
