@@ -33,7 +33,7 @@ nachholbar** ist (Snapshots, Importhistorie, Änderungsprotokoll).
 2. Zuordnungsquote ≥ 95 % der Stunden nach Pflege der Zuordnungen/Kontierungen.
 3. Kennzahlen eines Stichprobenvertrags stimmen mit manueller Nachrechnung überein (± 0,01 PT).
 4. Vollständige Neuberechnung bei 1.500 Verträgen / 150.000 CATS-Zeilen < 30 s.
-5. Dashboards in Excel im Browser lesbar und per Dropdown umschaltbar.
+5. Dashboards per Dropdown umschaltbar, ohne VBA (nur Formeln). *Im POC lokal geprüft; Test in Excel im Browser erfolgt mit dem SharePoint-Test vor dem Rollout (Phase 10).*
 6. Zweimaliger Import derselben Datei ändert keine Kennzahl (Idempotenz).
 
 ### 17.4 Version 1.1 (kurz nach MVP)
@@ -223,10 +223,18 @@ menschlicher Tests und Abstimmung.
 - **Abnahme:** 17.3-5; alle 12 Managementfragen anhand Testdaten beantwortbar (Checkliste).
 
 #### Phase 9 – Härtung & Pilot (5–7 PT)
-- Sperre/AutoSave auf SharePoint testen, Signatur, Fehlerszenarien (Abbruch mitten im Import,
+- Fehlerszenarien (Abbruch mitten im Import,
   verwaiste Sperre), Dokumentation (Anwender-/Admin-/Entwicklerhandbuch), Pilot mit 1–2 Projekten,
   Feedback-Runde, Bugfixing.
 - **Abnahme:** Alle MVP-Akzeptanzkriterien 17.3 erfüllt, Pilotnutzer bestätigen Nutzen.
+
+#### Phase 10 – Überführung nach SharePoint (2–3 PT, nach dem POC)
+- Makro-Prüftest Schritt 2 (Öffnen von SharePoint, ggf. über synchronisierten Ordner) → K7 klären;
+  je nach Ergebnis Freigabe der Site oder Signatur mit Firmenzertifikat über die IT.
+- Sperre, AutoSave-Steuerung und Speichern auf SharePoint testen; Dashboards in Excel im Browser prüfen.
+- Berechtigungen der Bibliothek festlegen (Pflegende schreiben, alle anderen lesen).
+- **Abnahme:** Akzeptanzkriterium 17.3-5 im Browser erfüllt; Import und Neuberechnung laufen aus der
+  SharePoint-Datei fehlerfrei.
 
 **Summe MVP:** ca. **42–55 PT** inkl. Test und Abstimmung (bei Claude-Code-Unterstützung realistisch
 eher am unteren Ende, der menschliche Test- und Klärungsanteil bleibt jedoch bestehen).
