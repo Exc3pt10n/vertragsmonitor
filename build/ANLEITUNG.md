@@ -421,3 +421,18 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
 6. Vertrags-Dashboard für den Vertrag: Kopf „Jahresziel PT“ / „Forecast 31.12.“, unten rechts die Tabelle
    „Jahresziele“, im Ampel-Detail die Zeilen `JAHRESZIEL_UEBER` und `JAHRESZIEL_UNTER` mit Begründung.
    Button **Jahresziele** oben rechts öffnet die Pflege.
+
+## Datenübernahme aus alter Version (Produktionsreife)
+
+`modBootstrap` muss **nicht** neu importiert werden.
+
+1. `Build_Run` in der bisherigen Testmappe (mit den Handtest-Daten), `Test_RunAll` (neu: `modTest_Uebernahme`).
+   Mappe speichern und schließen – sie ist jetzt die „alte Version“.
+2. Eine **neue, leere** Mappe unter anderem Namen bauen (`Build_Run`), öffnen.
+3. Startseite → Verwaltung → **Daten aus alter Version** → Rückfrage bestätigen → die Testmappe aus Schritt 1 wählen.
+4. Erwartet: Bericht mit einer Zeile je Tabelle (z. B. „tbl_Vertrag: 4 Zeilen übernommen“, „tbl_Config: … nach dem
+   Abgleich“), danach die Meldung der Neuberechnung. Im Ordner `Sicherung` liegt eine Kopie „vor-Uebernahme“.
+5. Vergleich mit der alten Mappe: Liste Verträge (gleiche Anzahl, gleiche Ampeln), ein Vertrags-Dashboard,
+   Liste Jahresziele, Importhistorie, Maßnahmen, Benutzer; neue Vertrags-ID über „Vertrag anlegen“ setzt die
+   Nummerierung fort (kein Duplikat).
+6. Die alte Datei ist unverändert (Änderungsdatum im Explorer).

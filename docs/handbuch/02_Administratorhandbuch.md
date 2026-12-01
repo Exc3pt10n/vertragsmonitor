@@ -1,6 +1,6 @@
 # Vertragsmonitor – Administratorhandbuch
 
-Für die Rolle ADMIN. Stand: Version 0.15.
+Für die Rolle ADMIN. Stand: Version 0.16.
 
 ## 1. Einrichtung
 
@@ -49,11 +49,47 @@ Für die Rolle ADMIN. Stand: Version 0.15.
 | `IMPORT_FEHLERQUOTE_MAX`, `CSV_CHARSET`, `CSV_TRENNZEICHEN` | Importprüfung und CSV-Format |
 | `SPERRE_MAX_STUNDEN`, `LOG_MAX_ZEILEN`, `SICHERUNG_*` | Betrieb |
 | `DATENSTAND_MANUELL` | Datenstand von Hand (für Auswertungen zu einem Stichtag); leer = automatisch |
-| `AUFBEWAHRUNG_MONATE_EINZEL` | *noch nicht wirksam* – Verdichtung alter CATS-Einzelbuchungen ist offen (Phase 9b) |
+| `AUFBEWAHRUNG_MONATE_EINZEL` | *noch nicht wirksam* – Verdichtung alter CATS-Einzelbuchungen ist offen (siehe Inbetriebnahme, Abschnitt D) |
 
 ## 4. Update auf eine neue Version
 
+Es gibt zwei Wege. **Vorher immer** die Produktivdatei schließen und eine Kopie ablegen.
+
+**Weg A – Build in der vorhandenen Datei** (wenn auf dem Rechner das Repository liegt und „Zugriff auf das
+VBA-Projektobjektmodell vertrauen“ erlaubt ist):
 1. Neuen Stand aus dem Repository holen.
 2. `Build_Run` in der **vorhandenen** Arbeitsmappe: Code, Masken, neue Tabellen/Spalten und Texte werden
    ergänzt; Daten bleiben erhalten. Ändert sich `BOOT_VERSION`, vorher `build/modBootstrap.bas` neu importieren.
-3. Kompilieren, `Test_RunAll`, `Test_Handtest` (läuft auf einer Kopie).
+3. Kompilieren, `Test_RunAll`.
+
+**Weg B – neue Datei bauen und Daten übernehmen** (Standard, wenn auf dem Arbeitsrechner nicht gebaut werden kann):
+1. Auf einem Rechner mit Repository eine **neue, leere** Mappe bauen (`build/ANLEITUNG.md`), kompilieren,
+   `Test_RunAll`. Die Datei enthält keine Echtdaten und darf transportiert werden.
+2. Auf dem Arbeitsrechner die neue Datei neben die alte legen (anderer Dateiname, z. B. mit Versionsnummer),
+   ggf. „Zulassen“ in den Dateieigenschaften setzen, öffnen.
+3. Startseite → Verwaltung → **Daten aus alter Version** → alte Datei wählen. Übernommen werden alle
+   Stammdaten, Verträge, Zuordnungen, CATS-Buchungen und Monatswerte, Klärungsregeln, Maßnahmen,
+   Forecast-Anpassungen, Jahresziele, Feiertage, Saisonfaktoren, Benutzer, Importhistorie, Änderungsprotokoll,
+   Log und **Snapshots** (Prognoseverlauf). Konfiguration und Ampel-Schwellen werden gemischt (eigene Werte bleiben,
+   neue Parameter kommen dazu), Nummernkreise laufen weiter. Spaltenmapping und Texte kommen aus der neuen Version.
+   Danach wird automatisch neu berechnet; der Bericht nennt je Tabelle die Zeilenzahl.
+4. Stichprobe: Anzahl Verträge, ein Vertrags-Dashboard, Jahresziele, letzte Importe in der Importhistorie.
+5. Neue Datei speichern und künftig verwenden; die alte Datei archivieren (nicht mehr bearbeiten).
+
+## 5. Monatlicher Ablauf (Checkliste)
+
+1. FLM-Export und CATS-Export des Vormonats aus SAP ziehen (Layouts nicht ändern, siehe Anwenderhandbuch).
+2. Import FLM, dann Import CATS (Sicherung entsteht automatisch).
+3. Offene Freigaben und Klärungsliste abarbeiten, ggf. „CATS neu zuordnen“.
+4. Neu berechnen; Risiken, Auslauf und Jahresziele prüfen; Maßnahmen anlegen.
+5. Management-Dashboard als PDF ablegen; Datei speichern.
+6. Einmal im Jahr (Dezember): Feiertage des Folgejahres erzeugen, Jahresziele des Folgejahres pflegen.
+
+## 6. Störungen
+
+| Symptom | Ursache / Abhilfe |
+|---|---|
+| „Makros wurden blockiert“ | Datei-Eigenschaften → „Zulassen“, oder vertrauenswürdiger Speicherort; sonst IT |
+| Import erkennt Spalten nicht | Exportlayout in SAP geändert → Spaltennamen in `schema/seeds/import_mapping.csv` ergänzen, neue Version bauen (Weg B) |
+| Fehlermeldung mit Modul/Prozedur | steht in `S_Log`; Datei nicht speichern, wenn Daten unvollständig wirken, letzte Sicherung im Ordner `Sicherung` verwenden |
+| Neuberechnung „gesperrt“ | anderer Benutzer arbeitet; bei verwaister Sperre `Admin_SperreAufheben` |

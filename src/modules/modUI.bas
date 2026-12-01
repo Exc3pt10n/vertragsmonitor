@@ -819,6 +819,8 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     SectionLabel ws, "A45", modText.T("START_BEREICH_VERWALTUNG")
     AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A46").Top
     AddButton ws, "btnBenutzer", modText.T("BTN_BENUTZER"), "modUI.Btn_Benutzer", x1, ws.Range("A46").Top
+    AddButton ws, "btnUebernahme", modText.T("BTN_UEBERNAHME"), "modUebernahme.Admin_DatenUebernehmen", x2, _
+              ws.Range("A46").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
         SectionLabel ws, "A50", modText.T("START_BEREICH_ENTWICKLUNG")

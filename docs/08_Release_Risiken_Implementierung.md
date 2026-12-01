@@ -305,7 +305,10 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   angepasst (Kopfzeilenprüfung `tools/check_export_headers.py`), gelöschte Personenzuordnungen
   (`Löschkz-Zuordnung`) werden nicht importiert; **Jahresziele** je Vertrag und Kalenderjahr (Kap. 13.12a):
   `tbl_Jahresziel`, `frmJahresziel`, Berechnung `tbl_Jahr_Kennzahl`, Ampel `JAHRESZIEL_UEBER/UNTER`,
-  Liste `L_Jahresziele`, Abschnitt im Vertrags-Dashboard. *Offen:* Verdichtung alter CATS-Einzelbuchungen
+  Liste `L_Jahresziele`, Abschnitt im Vertrags-Dashboard.
+- **9c – Produktionsreife, Abnahme unter Windows steht aus:** Update-Weg „neue Version bauen, Daten aus alter Version
+  übernehmen“ (`modUebernahme`, Administratorhandbuch Kap. 4), Härtung nach Review der Import- und Rechenpfade,
+  Go-live-Checkliste `docs/handbuch/04_Inbetriebnahme.md`. *Offen:* Verdichtung alter CATS-Einzelbuchungen
   (`AUFBEWAHRUNG_MONATE_EINZEL`), Pilot mit echten Daten.
 - Fehlerszenarien (Abbruch mitten im Import,
   verwaiste Sperre), Dokumentation (Anwender-/Admin-/Entwicklerhandbuch), Pilot mit 1–2 Projekten,
@@ -322,6 +325,13 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 
 **Summe MVP:** ca. **42–55 PT** inkl. Test und Abstimmung (bei Claude-Code-Unterstützung realistisch
 eher am unteren Ende, der menschliche Test- und Klärungsanteil bleibt jedoch bestehen).
+
+### 20.4a Update-Weg im Betrieb
+Die Produktivdatei wird nicht dort gebaut, wo das Repository liegt. Updates: neue leere Mappe bauen, auf dem
+Arbeitsrechner öffnen, „Daten aus alter Version“ (`modUebernahme`): gepflegte Tabellen und Historie werden
+spaltenweise per Name kopiert, `tbl_Config`/`tbl_Schwellwert`/`tbl_Nummernkreis` gemischt, Ergebnisse neu
+berechnet, Texte und Mapping aus dem Repository. Neue Spalten bleiben leer, entfallene werden im Bericht genannt –
+ein Migrationsskript je Version ist damit nur bei Umdeutungen von Spalten nötig.
 
 ### 20.5 Arbeitsweise pro Claude-Code-Sitzung
 

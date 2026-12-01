@@ -675,3 +675,18 @@ DB_V_JAHRESZIEL;Jahresziel PT
 DB_V_JAHR_FC;Forecast 31.12.
 DB_V_JAHRESZIELE;Jahresziele (PT je Kalenderjahr)
 DB_V_SP_FC_JAHR;Forecast PT
+UE_TITEL;Datenübernahme aus alter Version
+UE_NUR_ADMIN;Die Datenübernahme ist nur für Administratoren möglich.
+UE_FRAGE;Daten aus einer älteren Version übernehmen?{n}{n}Alle Stammdaten, Importe, Pflege und Historie dieser Arbeitsmappe werden durch die Daten der gewählten Datei ersetzt. Vorher wird eine Sicherungskopie angelegt. Die alte Datei bleibt unverändert.
+UE_FILTER;Excel-Arbeitsmappe mit Makros (*.xlsm),*.xlsm
+UE_DATEI_WAEHLEN;Alte Version des Vertragsmonitors wählen
+UE_GLEICHE_DATEI;Das ist diese Arbeitsmappe. Bitte die alte Version wählen.
+UE_LAEUFT;Datenübernahme läuft …
+UE_BERICHT_KOPF;Übernommen aus: {0} (Schema {1}){n}Sicherung vorher: {2}{n}
+UE_TAB_FEHLT;{0}: in der alten Datei nicht vorhanden – bleibt leer bzw. Vorgabe.
+UE_TAB_KOPIE;{0}: {1} Zeilen übernommen.
+UE_TAB_MISCHEN;{0}: {1} Zeilen gelesen, {2} Zeilen nach dem Abgleich mit den neuen Vorgaben.
+UE_SPALTEN_ENTFALLEN;Entfallene Spalten: {0}.
+UE_FERTIG;Datenübernahme abgeschlossen. Bitte die Mappe speichern und stichprobenartig prüfen (Verträge, Jahresziele, letzte Importe).
+UE_FEHLER;Datenübernahme abgebrochen: {0}{n}Die Mappe kann teilweise übernommene Daten enthalten. Bitte schließen ohne zu speichern oder die Sicherung verwenden: {1}
+BTN_UEBERNAHME;Daten aus alter Version
