@@ -14,6 +14,8 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
   Strukturänderung = CSV anpassen, `schema_version.txt` erhöhen, modSchema neu erzeugen.
 - Build: `build/modBootstrap.bas` (Anleitung `build/ANLEITUNG.md`) erzeugt die Arbeitsmappe aus dem Repo.
   Das Bootstrap-Modul ist bewusst eigenständig und darf keine anderen Module referenzieren.
+  Es kann sich nicht selbst ersetzen: Bei jeder Änderung `BOOT_VERSION` erhöhen und dem Anwender sagen,
+  dass `modBootstrap` neu importiert werden muss.
 
 ## VBA-Konventionen
 - `Option Explicit` in jedem Modul. Keine `Select`/`Activate`/`ActiveSheet`-Logik.

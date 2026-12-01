@@ -18,6 +18,9 @@ Attribute VB_Name = "modBootstrap"
 Option Explicit
 
 Private Const BOOT_NAME As String = "modBootstrap"
+' Bei jeder Aenderung an diesem Modul erhoehen: Build_Run bricht ab, wenn das
+' Modul im Repository neuer ist (der Build kann sich nicht selbst ersetzen).
+Private Const BOOT_VERSION As Long = 2
 Private Const SCHEMA_MODULE As String = "modSchema"
 Private Const REPO_NAME_KEY As String = "BUILD_REPO_PATH"
 Private Const SHEET_PWD As String = ""          ' identisch mit modApp.SHEET_PWD
@@ -50,6 +53,7 @@ Public Sub Build_Run()
     If Not CheckVbaAccess() Then Exit Sub
     mRepo = AskRepoPath()
     If Len(mRepo) = 0 Then Exit Sub
+    If Not BootstrapIsCurrent() Then Exit Sub
 
     If MsgBox("Build aus dem Repository:" & vbLf & mRepo & vbLf & vbLf & _
               "Alle VBA-Module (ausser " & BOOT_NAME & ") werden neu aus dem Repository geladen." & vbLf & _
@@ -843,6 +847,28 @@ End Sub
 '==============================================================================
 ' Repository-Pfad, Zugriffspruefung, Protokoll
 '==============================================================================
+
+' Vergleicht BOOT_VERSION mit der Datei build\modBootstrap.bas im Repository.
+Private Function BootstrapIsCurrent() As Boolean
+    Dim txt As String, p As Long, q As Long, repoVer As Long
+    Const MARK As String = "Private Const BOOT_VERSION As Long = "
+    BootstrapIsCurrent = True
+    If Len(Dir$(mRepo & "\build\modBootstrap.bas")) = 0 Then Exit Function
+    txt = ReadText(mRepo & "\build\modBootstrap.bas")
+    p = InStr(1, txt, MARK)
+    If p = 0 Then Exit Function
+    q = InStr(p, txt, vbLf)
+    If q = 0 Then q = Len(txt) + 1
+    repoVer = CLng(Val(Mid$(txt, p + Len(MARK), q - p - Len(MARK))))
+    If repoVer > BOOT_VERSION Then
+        MsgBox "Das Build-Modul in dieser Datei ist veraltet (Version " & BOOT_VERSION & _
+               ", im Repository Version " & repoVer & ")." & vbLf & vbLf & _
+               "Bitte im VBA-Editor (Alt+F11) modBootstrap entfernen (Export: Nein) und " & _
+               "build\modBootstrap.bas neu importieren. Danach Build_Run erneut starten.", _
+               vbExclamation, "Build"
+        BootstrapIsCurrent = False
+    End If
+End Function
 
 Private Function CheckVbaAccess() As Boolean
     Dim n As Long
