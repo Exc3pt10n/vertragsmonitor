@@ -292,7 +292,7 @@ Private Sub Cascade(ByRef data As Variant, ByVal i As Long, ByVal ci As Object, 
                 If stufe = "R2" Then
                     If Len(kont) > 0 And StrComp(Trim$(CStr(v(COL_KONTIERUNG))), kont, vbTextCompare) = 0 Then lvl.Add CStr(z)
                 Else
-                    If Len(proj) > 0 And StrComp(CStr(v(COL_PROJEKT_ID)), proj, vbTextCompare) = 0 Then lvl.Add CStr(z)
+                    If Len(proj) > 0 And StrComp(Trim$(CStr(v(COL_PROJEKT_ID))), proj, vbTextCompare) = 0 Then lvl.Add CStr(z)
                 End If
             Next z
         End If
@@ -437,6 +437,12 @@ Private Function CandBefore(ByVal a As String, ByVal b As String, ByVal st As Ob
     End If
 End Function
 
+' Zugeordnet = Buchung liegt auf einem gueltigen Vertrag (nicht OFFEN*, nicht IGNORIEREN, kein
+' stornierter/unbekannter Vertrag aus einer manuellen Regel) - gleiche Definition wie Aggregate.
+Public Function IsAssigned(ByVal vid As String, ByVal st As Object) As Boolean
+    IsAssigned = st("V").Exists(vid)
+End Function
+
 '------------------------------------------------------------------------------
 ' Bewertung
 '------------------------------------------------------------------------------
@@ -496,7 +502,7 @@ End Function
 
 ' Schluessel "VERTRAG|MA|PERIODE|PROJEKT" -> Array(VERTRAG, MA, PERIODE, PROJEKT, STUNDEN, PT, EUR, ARBEITSTAGE)
 ' OFFEN* wird als OFFEN zusammengefasst, IGNORIEREN entfaellt. EUR/ARBEITSTAGE Empty, wenn nicht bestimmbar.
-Public Function Aggregate(ByVal data As Variant, ByVal n As Long, ByVal ci As Object, ByVal st As Object) As Object
+Public Function Aggregate(ByRef data As Variant, ByVal n As Long, ByVal ci As Object, ByVal st As Object) As Object
     Dim res As Object, i As Long, vid As String, ma As String, proj As String, per As Long, k As String
     Dim a As Variant, d As Date, m0 As Date, m1 As Date, v As Object, von As Date, bis As Date
 

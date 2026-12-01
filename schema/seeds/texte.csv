@@ -251,3 +251,4 @@ CATS_NEUZUORDNUNG;CATS-Buchungen werden neu zugeordnet …
 CATS_NEU_ZUGEORDNET;{0} Buchungen neu zugeordnet.{n}Zuordnungsquote (Stunden): {1}{n}Offene Buchungen: {2}
 BTN_IMPORT_CATS;Import CATS
 BTN_CATS_NEU;CATS neu zuordnen
+IMP_CATS_COMMIT_FEHLER;Fehler beim Schreiben von {0}: {1}{n}Die Buchungen sind möglicherweise schon teilweise geschrieben. Bitte die Ursache beheben und die Datei erneut importieren (der Import ersetzt den Zeitraum vollständig) bzw. „CATS neu zuordnen“ ausführen.

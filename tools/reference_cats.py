@@ -25,6 +25,8 @@ Regeln (docs Kap. 12.4/12.5):
     Dateireihenfolge). Verbrauch je Vertrag startet mit den PT aller R0-R4-Buchungen. Kandidaten nach
     Ende aufsteigend (leer zuletzt), dann Vertrags-ID; der erste mit Budget > 0 und Verbrauch < Budget
     gewinnt, sonst der erste.
+  - Doppelte Personalnummern/Vertrags-IDs in den Stammdaten: der erste Eintrag gilt. Vergleiche von
+    Kontierung und Projekt ohne Gross-/Kleinschreibung.
   - Ohne Treffer: OFFEN_PERNR (Personalnummer unbekannt) bzw. OFFEN.
   - PT = Stunden / STD_JE_PT des Vertrags (leer/0 -> Standard); bei OFFEN/IGNORIEREN Standard.
     EUR = PT x Tagessatz am Buchungsdatum (spaetestes Gueltig ab), ohne Tagessatz oder Vertrag leer.
@@ -80,9 +82,15 @@ def in_range(d, ab, bis):
 
 class State:
     def __init__(self, stamm):
-        self.ma = {norm_key(m["PERNR"]): m["MA_ID"] for m in stamm["mitarbeiter"] if norm_key(m["PERNR"])}
-        self.v = {v["VERTRAG_ID"]: v for v in stamm["vertrag"]
-                  if v.get("STATUS") != "STORNIERT" and v.get("AKTIV", True) is not False}
+        # bei doppelten Schluesseln gilt der erste Eintrag
+        self.ma = {}
+        for m in stamm["mitarbeiter"]:
+            if norm_key(m["PERNR"]):
+                self.ma.setdefault(norm_key(m["PERNR"]), m["MA_ID"])
+        self.v = {}
+        for v in stamm["vertrag"]:
+            if (v.get("STATUS") or "").upper() != "STORNIERT" and v.get("AKTIV", True) is not False:
+                self.v.setdefault(v["VERTRAG_ID"], v)
         self.eb, self.eb0 = {}, {}
         for v in self.v.values():
             e = norm_key(v.get("SAP_EBELN"))
@@ -143,7 +151,7 @@ def cascade(row, st, r4):
             cands.append(vid)
     levels = [("R2", [v for v in cands if kont and (st.v[v].get("KONTIERUNG") or "").strip().lower() == kont.lower()])]
     proj = row["PROJEKT_ID"]
-    levels.append(("R3", [v for v in cands if proj and st.v[v].get("PROJEKT_ID") == proj]))
+    levels.append(("R3", [v for v in cands if proj and (st.v[v].get("PROJEKT_ID") or "").strip().lower() == proj.lower()]))
     if r4:
         levels.append(("R4", cands))
     for name, c in levels:

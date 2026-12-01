@@ -58,8 +58,9 @@ Public Property Get Name() As String
     Name = mName
 End Property
 
-' Liest Kopf und Daten der Tabelle in den Speicher.
-Public Sub Load()
+' Liest Kopf und Daten der Tabelle in den Speicher. headerOnly: nur die Spalten (leerer Speicherstand,
+' z. B. bevor ReplaceData den ganzen Inhalt ersetzt - spart bei grossen Tabellen eine Kopie).
+Public Sub Load(Optional ByVal headerOnly As Boolean = False)
     Dim tbl As ListObject, v As Variant, i As Long, j As Long
 
     Set tbl = modData.Lo(mName)
@@ -73,6 +74,7 @@ Public Sub Load()
     Next j
 
     mRows = tbl.ListRows.Count
+    If headerOnly Then mRows = 0
     mCap = mRows
     If mCap < 16 Then mCap = 16
     ReDim mData(1 To mCap, 1 To mCols)
@@ -229,7 +231,7 @@ End Function
 
 ' Ersetzt den gesamten Speicherstand durch die ersten n Zeilen von data (Spalten 1..ColCount in
 ' Tabellenreihenfolge, weitere Spalten werden ignoriert). Geschrieben wird erst mit Flush.
-Public Sub ReplaceData(ByVal data As Variant, ByVal n As Long)
+Public Sub ReplaceData(ByRef data As Variant, ByVal n As Long)
     Dim i As Long, j As Long
     EnsureLoaded
     mRows = n

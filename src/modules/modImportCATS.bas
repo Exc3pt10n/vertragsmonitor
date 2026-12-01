@@ -63,7 +63,7 @@ Public Function SuggestPeriod(ByVal records As Collection, ByRef von As Date, By
 End Function
 
 Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByVal von As Date, ByVal bis As Date, _
-                   ByVal existing As Variant, ByVal existingN As Long, ByVal ci As Object, ByVal st As Object, _
+                   ByRef existing As Variant, ByVal existingN As Long, ByVal ci As Object, ByVal st As Object, _
                    ByVal r4 As Boolean, ByVal r5 As Boolean, ByVal statusFilter As String, ByVal stichtag As Date)
     Dim filt As Object, x As Variant, rec As Object, kept As Collection, unknown As Object, h As Double
     Dim unitText As String, unitOk As Boolean, isDays As Boolean, pk As String, d As Date
@@ -182,15 +182,18 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
             per = modCalendar.Periode(data(i, cD))
             m = plan.Monate(per)
             m(1) = m(1) + h
-            stdNeu = stdNeu + h
-            If vid <> modCatsZuord.V_OFFEN Then
-                m(2) = m(2) + h
-                stdZu = stdZu + h
-            Else
-                offen = offen + 1
-                k = CStr(data(i, ci(COL_PERNR))) & vbTab & CStr(data(i, ci(COL_KONTIERUNG))) & vbTab & _
-                    CStr(data(i, ci(COL_ZUORD_REGEL)))
-                offene(k) = offene(k) + h
+            ' ignorierte Buchungen zaehlen weder als zugeordnet noch als offen (wie Aggregate/Neuzuordnen)
+            If vid <> modCatsZuord.V_IGNORIEREN Then
+                stdNeu = stdNeu + h
+                If modCatsZuord.IsAssigned(vid, st) Then
+                    m(2) = m(2) + h
+                    stdZu = stdZu + h
+                Else
+                    offen = offen + 1
+                    k = CStr(data(i, ci(COL_PERNR))) & vbTab & CStr(data(i, ci(COL_KONTIERUNG))) & vbTab & _
+                        CStr(data(i, ci(COL_ZUORD_REGEL)))
+                    offene(k) = offene(k) + h
+                End If
             End If
             plan.Monate(per) = m
         End If
@@ -204,6 +207,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
     Next x
 
     plan.Data = data
+    Erase data
     plan.DataRows = n
     plan.PeriodeVon = von
     plan.PeriodeBis = bis
@@ -245,55 +249,75 @@ End Function
 '------------------------------------------------------------------------------
 
 Public Function Commit(ByVal plan As clsImportPlan, ByVal importId As String) As String
-    Dim tb As clsTable, ci As Object, i As Long, data As Variant, st As Object
+    Dim tb As clsTable, ci As Object, i As Long, st As Object, agg As Object, cSrc As Long, cImp As Long
+    Dim step As String
 
     modApp.BeginBulk modText.T("FRM_IMPORT")
     Set tb = New clsTable
     tb.Init T_CATS
-    tb.Load
+    tb.Load True    ' nur Spalten: der Inhalt wird vollstaendig ersetzt
     Set ci = modCatsZuord.ColumnIndex(tb)
     If tb.ColCount <> plan.Stats("SPALTEN") Then
         modErr.RaiseErr ERR_VALIDATION, "modImportCATS.Commit", "tbl_CATS wurde seit der Pruefung veraendert"
     End If
-    data = plan.Data
+    cSrc = tb.ColCount + 1
+    cImp = ci(COL_IMPORT_ID)
     For i = 1 To plan.DataRows
-        If data(i, tb.ColCount + 1) > 0 Then data(i, ci(COL_IMPORT_ID)) = importId
+        If plan.DataValue(i, cSrc) > 0 Then plan.SetDataValue i, cImp, importId
     Next i
-    tb.ReplaceData data, plan.DataRows
-    tb.Flush
-
+    ' Verdichtung vor dem ersten Schreiben berechnen, damit ein Fehler dort nichts halb schreibt
     Set st = modCatsZuord.LoadState()
-    modCatsZuord.WriteMonat modCatsZuord.Aggregate(data, plan.DataRows, ci, st)
+    Set agg = plan.AggregateData(ci, st)
+
+    On Error GoTo EH
+    step = T_CATS
+    plan.WriteDataTo tb
+    tb.Flush
+    Set tb = Nothing
+    step = T_CATS_MONAT
+    modCatsZuord.WriteMonat agg
+    On Error GoTo 0
     modApp.EndBulk
     modLog.LogInfo "modImportCATS", "Commit", "Import " & importId & ": " & plan.Stats("IMPORT") & " Buchungen, " & _
                    plan.Stats("ERSETZT") & " ersetzt"
     Commit = Summary(plan)
+    Exit Function
+EH:
+    ' tbl_CATS kann bereits geschrieben sein: Monatswerte mit "CATS neu zuordnen" neu aufbauen
+    modErr.RaiseErr ERR_VALIDATION, "modImportCATS.Commit", modText.T("IMP_CATS_COMMIT_FEHLER", step, Err.Description)
 End Function
 
 ' Regelkaskade und Bewertung fuer alle Buchungen neu (z. B. nach Pflege von Zuordnungen,
 ' Kontierungen oder manuellen Regeln). Liefert die Meldung fuer den Anwender.
 Public Function Neuzuordnen() As String
-    Dim data As Variant, n As Long, ci As Object, st As Object, i As Long
-    Dim stdAll As Double, stdZu As Double, offen As Long, t As clsTable
+    Dim data As Variant, n As Long, ci As Object, st As Object, i As Long, vid As String
+    Dim stdAll As Double, stdZu As Double, offen As Long, tb As clsTable, agg As Object
 
     modApp.BeginBulk modText.T("CATS_NEUZUORDNUNG")
-    LoadExisting data, n, ci
+    Set tb = New clsTable
+    tb.Init T_CATS
+    tb.Load
+    Set ci = modCatsZuord.ColumnIndex(tb)
+    n = tb.LiveCount
+    data = tb.ToArray(1)
     Set st = modCatsZuord.LoadState()
     If n > 0 Then
         modCatsZuord.Assign data, n, ci, st, modConfig.GetBool("ZUORD_R4_AKTIV", False), _
                             modConfig.GetBool("ZUORD_R5_AUTO", False)
-        Set t = New clsTable
-        t.Init T_CATS
-        t.Load
-        t.ReplaceData data, n
-        t.Flush
     End If
-    modCatsZuord.WriteMonat modCatsZuord.Aggregate(data, n, ci, st)
+    Set agg = modCatsZuord.Aggregate(data, n, ci, st)
+    If n > 0 Then
+        tb.ReplaceData data, n
+        tb.Flush
+    End If
+    Set tb = Nothing
+    modCatsZuord.WriteMonat agg
     modApp.EndBulk
     For i = 1 To n
-        If CStr(data(i, ci(COL_VERTRAG_ID))) <> modCatsZuord.V_IGNORIEREN Then
+        vid = CStr(data(i, ci(COL_VERTRAG_ID)))
+        If vid <> modCatsZuord.V_IGNORIEREN Then
             stdAll = stdAll + CDbl(data(i, ci(COL_STUNDEN)))
-            If CStr(data(i, ci(COL_VERTRAG_ID))) <> modCatsZuord.V_OFFEN Then
+            If modCatsZuord.IsAssigned(vid, st) Then
                 stdZu = stdZu + CDbl(data(i, ci(COL_STUNDEN)))
             Else
                 offen = offen + 1

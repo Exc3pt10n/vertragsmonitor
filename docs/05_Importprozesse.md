@@ -346,6 +346,13 @@ Testdaten `tools/testdata_cats.py`).
   Zeilen mit anderem oder leerem Status nicht übernommen (gezählt, kein Fehler).
 - **Schutz:** Rückfrage, wenn vorhandene Buchungen ersetzt werden; Hinweis bei Monaten im Zeitraum, die in
   der Datei keine, im Bestand aber Stunden haben.
+- **Zugeordnet** heißt: Die Buchung liegt auf einem gültigen Vertrag. Ignorierte Buchungen zählen weder als
+  zugeordnet noch als offen; eine manuelle Regel auf einen stornierten oder unbekannten Vertrag gilt als offen.
+  Vorschau, Importhistorie, „CATS neu zuordnen“ und `tbl_CATS_Monat` verwenden dieselbe Definition.
+- **Schreiben:** Die Monatsverdichtung wird vor dem ersten Schreiben berechnet; danach werden `tbl_CATS` und
+  `tbl_CATS_Monat` geschrieben. Bricht das Schreiben ab, meldet der Assistent das; Abhilfe ist ein erneuter
+  Import derselben Datei (Periodenersatz) bzw. „CATS neu zuordnen“. Doppelte Personalnummern oder
+  Vertrags-IDs in den Stammdaten: der erste Eintrag gilt.
 - **„CATS neu zuordnen“** (Startseite) führt die Regelkaskade nach Pflege von Zuordnungen, Kontierungen,
   Mitarbeitern oder manuellen Regeln erneut für alle Buchungen aus.
 - **Noch nicht umgesetzt (5b):** Klärungsliste `L_Klaerung`, `frmKlaerung` zum Anlegen manueller Regeln,

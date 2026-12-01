@@ -47,6 +47,24 @@ Private Sub Class_Initialize()
     Set Monate = CreateObject("Scripting.Dictionary")
 End Sub
 
+' CATS: Gesamtinhalt in die Tabelle uebernehmen bzw. Zelle setzen, ohne das (grosse) Array zu kopieren
+' (Zugriff von aussen ueber plan.Data liefert eine Kopie).
+Public Sub WriteDataTo(ByVal tb As clsTable)
+    tb.ReplaceData Data, DataRows
+End Sub
+
+Public Sub SetDataValue(ByVal row As Long, ByVal col As Long, ByVal v As Variant)
+    Data(row, col) = v
+End Sub
+
+Public Function DataValue(ByVal row As Long, ByVal col As Long) As Variant
+    DataValue = Data(row, col)
+End Function
+
+Public Function AggregateData(ByVal ci As Object, ByVal st As Object) As Object
+    Set AggregateData = modCatsZuord.Aggregate(Data, DataRows, ci, st)
+End Function
+
 ' Bereich ueber seinen Namen (LIEFERANT, MITARBEITER, VERTRAG, KONDITION, ZUORDNUNG)
 Public Function Area(ByVal bereich As String) As Collection
     Select Case UCase$(bereich)

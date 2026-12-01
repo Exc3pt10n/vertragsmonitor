@@ -75,6 +75,9 @@ End Sub
 
 ' Bisherige Schritte verwerfen (neue Datei oder andere Importart)
 Private Sub ResetSteps()
+    Dim wasLoading As Boolean
+    wasLoading = mLoading
+    mLoading = True
     mImported = False
     mData = Empty
     mHeaderRow = 0
@@ -89,6 +92,20 @@ Private Sub ResetSteps()
     lblErgebnis.Caption = ""
     txtVon.Value = ""
     txtBis.Value = ""
+    mLoading = wasLoading
+End Sub
+
+' Geaenderter Zeitraum: die Pruefung gilt nicht mehr, erst "Neu pruefen" erlaubt den Import
+Private Sub txtVon_Change()
+    If mLoading Or mImported Then Exit Sub
+    Set mPlan = Nothing
+    UpdateButtons
+End Sub
+
+Private Sub txtBis_Change()
+    If mLoading Or mImported Then Exit Sub
+    Set mPlan = Nothing
+    UpdateButtons
 End Sub
 
 '------------------------------------------------------------------------------
@@ -214,8 +231,10 @@ Private Function AnalyzeCats(ByVal lines As Collection) As Boolean
     If mRecords Is Nothing Then
         Set mRecords = modImport.ExtractRecords(mData, mHeaderRow, mFirstRow, mColMap, mMapping, plan)
         If modImportCATS.SuggestPeriod(mRecords, von, bis) Then
+            mLoading = True
             txtVon.Value = modUI.FormatUserDate(von)
             txtBis.Value = modUI.FormatUserDate(bis)
+            mLoading = False
         End If
     Else
         ' Fehlermeldungen und Zaehler der Extraktion fuer den neuen Plan erneut erzeugen
@@ -382,7 +401,8 @@ Private Sub cmdWeiter_Click()
             LoadColumns
             mpgImport.Value = 1
         Case 1
-            If RunAnalysis() Then mpgImport.Value = 2
+            ' CATS: auch bei ungueltigem Zeitraum auf Seite 3 wechseln, dort stehen die Zeitraumfelder
+            If RunAnalysis() Or (CurrentTyp() = TYP_CATS And Not mRecords Is Nothing) Then mpgImport.Value = 2
     End Select
     UpdateButtons
     Exit Sub
@@ -415,7 +435,7 @@ End Sub
 Private Sub mpgImport_Change()
     If mLoading Then Exit Sub
     If mpgImport.Value = 1 And IsEmpty(mData) Then mpgImport.Value = 0
-    If mpgImport.Value = 2 And mPlan Is Nothing Then mpgImport.Value = IIf(IsEmpty(mData), 0, 1)
+    If mpgImport.Value = 2 And mPlan Is Nothing And mRecords Is Nothing Then mpgImport.Value = IIf(IsEmpty(mData), 0, 1)
     If mpgImport.Value = 3 And Not mImported Then mpgImport.Value = 2
     UpdateButtons
 End Sub
