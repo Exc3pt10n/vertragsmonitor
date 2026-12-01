@@ -6,7 +6,8 @@ Attribute VB_Name = "modFcOverride"
 '         END_PT        erwartete PT am Vertragsende (Rest wird auf die Restmonate verteilt)
 '         ENDE_EINSATZ  Datum, ab dem keine Leistung mehr erwartet wird
 ' Eine Anpassung wirkt, solange GUELTIG_BIS >= Datenstand; danach laeuft sie automatisch aus.
-' Je Vertrag und Art ist hoechstens eine nicht abgelaufene Anpassung erlaubt.
+' Je Vertrag und Art ist hoechstens eine (zum Datenstand) aktive Anpassung erlaubt. Bezugstag fuer
+' "aktiv" ist ueberall der Datenstand wie in der Berechnung; "gueltig bis" muss bei der Eingabe >= heute sein.
 '==============================================================================
 Option Explicit
 
@@ -32,6 +33,7 @@ Public Function LoadOverrides(ByVal vertragId As String) As Collection
 End Function
 
 ' Anzeige: 2D-Array (0-basiert) ID, Art, Wert, Gueltig bis, Status, Begruendung; Empty = keine
+' stichtag = Datenstand (wie in der Berechnung)
 Public Function ListForDisplay(ByVal vertragId As String, ByVal stichtag As Date) As Variant
     Dim c As Collection, o As Object, a() As Variant, i As Long
     Set c = LoadOverrides(vertragId)
@@ -49,7 +51,28 @@ Public Function ListForDisplay(ByVal vertragId As String, ByVal stichtag As Date
     ListForDisplay = a
 End Function
 
+' WERT nach Art: Zahl fuer RATE/END_PT, Datum fuer ENDE_EINSATZ (die Zelle kann das Format einer frueheren
+' Zeile behalten, dann kommt z. B. eine Zahl als Datum zurueck). Unbrauchbar -> Empty.
+Public Function NormWert(ByVal art As String, ByVal wert As Variant) As Variant
+    NormWert = Empty
+    If IsEmpty(wert) Or IsNull(wert) Or IsError(wert) Then Exit Function
+    If UCase$(art) = ART_ENDE_EINSATZ Then
+        If VarType(wert) = vbDate Then
+            NormWert = wert
+        ElseIf modMaint.IsNumberValue(wert) Then
+            NormWert = CDate(wert)
+        End If
+    Else
+        If VarType(wert) = vbDate Then
+            NormWert = CDbl(wert)
+        ElseIf modMaint.IsNumberValue(wert) Then
+            NormWert = CDbl(wert)
+        End If
+    End If
+End Function
+
 Public Function WertText(ByVal art As String, ByVal wert As Variant) As String
+    wert = NormWert(art, wert)
     If art = ART_ENDE_EINSATZ Then
         WertText = modUI.FormatUserDate(wert)
     ElseIf art = ART_RATE Then
@@ -79,10 +102,10 @@ Public Function NewOverride(ByVal vertragId As String, ByVal art As String, ByVa
     Set NewOverride = rec
 End Function
 
-' Pruefung ohne Tabellenzugriff. vertrag: Datensatz des Vertrags (START/ENDE); heute: Bezugstag fuer
-' "gueltig bis" und "bereits aktive Anpassung derselben Art".
+' Pruefung ohne Tabellenzugriff. vertrag: Datensatz des Vertrags (START/ENDE); heute: "gueltig bis" muss
+' mindestens heute sein; stichtag: Datenstand fuer "bereits aktive Anpassung derselben Art".
 Public Function Validate(ByVal rec As Object, ByVal vorhandene As Collection, ByVal vertrag As Object, _
-                         ByVal heute As Date) As Collection
+                         ByVal heute As Date, ByVal stichtag As Date) As Collection
     Dim errs As Collection, art As String, w As Variant, o As Object, ownId As String
     Set errs = New Collection
     art = CStr(rec(COL_ART))
@@ -111,7 +134,7 @@ Public Function Validate(ByVal rec As Object, ByVal vorhandene As Collection, By
     If Len(CStr(rec(COL_BEGRUENDUNG))) < MIN_BEGRUENDUNG Then errs.Add modText.T("FO_ERR_BEGRUENDUNG", CStr(MIN_BEGRUENDUNG))
     If rec.Exists(COL_OVERRIDE_ID) Then ownId = CStr(rec(COL_OVERRIDE_ID))
     For Each o In vorhandene
-        If CStr(o(COL_OVERRIDE_ID)) <> ownId And CStr(o(COL_ART)) = art And IsActive(o, heute) Then
+        If CStr(o(COL_OVERRIDE_ID)) <> ownId And CStr(o(COL_ART)) = art And IsActive(o, stichtag) Then
             errs.Add modText.T("FO_ERR_DOPPELT", CStr(o(COL_OVERRIDE_ID)), art)
         End If
     Next o
@@ -128,7 +151,7 @@ Public Function Save(ByVal rec As Object) As Collection
         Set Save = errs
         Exit Function
     End If
-    Set errs = Validate(rec, LoadOverrides(CStr(rec(COL_VERTRAG_ID))), vertrag, Date)
+    Set errs = Validate(rec, LoadOverrides(CStr(rec(COL_VERTRAG_ID))), vertrag, Date, modCalc.CurrentDatenstand())
     If errs.Count > 0 Then
         Set Save = errs
         Exit Function

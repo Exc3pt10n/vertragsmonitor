@@ -356,7 +356,7 @@ def forecast(v, o, zus, konds, ovs, names, D, saison):
                     break
                 cum += val
         f["REICHWEITE_DATUM"] = min(dates) if dates else None
-        if f["RATE_FC"] and o["REST_PT"] is not None:
+        if f["RATE_FC"] and o["REST_PT"] is not None and o["LAUFZEIT_AT"]:
             monate = (E.year - S.year) * 12 + E.month - S.month + 1
             f["RESTREICHWEITE_MONATE"] = max(0.0, o["REST_PT"]) / (f["RATE_FC"] * o["LAUFZEIT_AT"] / monate)
     if bpt is not None:

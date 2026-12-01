@@ -783,7 +783,7 @@ Private Function DatumBei(ByVal von As Date, ByVal zielAt As Double) As Date
     d = von
     For i = 1 To 4000
         cum = cum + modCalendar.WorkFactor(d)
-        If modCalendar.WorkFactor(d) > 0 And cum >= zielAt - 0.000000001 Then
+        If Weekday(d, vbMonday) <= 5 And cum >= zielAt - 0.000000001 Then
             DatumBei = d
             Exit Function
         End If
@@ -819,9 +819,9 @@ Private Sub Forecast(ByVal v As Object, ByVal o As Object, ByVal inp As Object, 
     If inp("OV").Exists(vid) Then
         For Each x In inp("OV")(vid)
             If VarType(x(COL_GUELTIG_BIS)) <> vbDate Then
-                ov(UCase$(CStr(x(COL_ART)))) = x(COL_WERT)
+                ov(UCase$(CStr(x(COL_ART)))) = modFcOverride.NormWert(CStr(x(COL_ART)), x(COL_WERT))
             ElseIf x(COL_GUELTIG_BIS) >= D Then
-                ov(UCase$(CStr(x(COL_ART)))) = x(COL_WERT)
+                ov(UCase$(CStr(x(COL_ART)))) = modFcOverride.NormWert(CStr(x(COL_ART)), x(COL_WERT))
             End If
         Next x
     End If
@@ -1000,7 +1000,7 @@ Private Sub Forecast(ByVal v As Object, ByVal o As Object, ByVal inp As Object, 
         Next k
         o(COL_REICHWEITE_DATUM) = best
 
-        If r <> 0 And Not IsEmpty(o(COL_REST_PT)) Then
+        If r <> 0 And Not IsEmpty(o(COL_REST_PT)) And Num(o(COL_LAUFZEIT_AT)) <> 0 Then
             monate = (Year(E) - Year(S)) * 12 + Month(E) - Month(S) + 1
             If o(COL_REST_PT) > 0 Then rest = o(COL_REST_PT) Else rest = 0
             o(COL_RESTREICHWEITE_MONATE) = rest / (r * o(COL_LAUFZEIT_AT) / monate)

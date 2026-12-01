@@ -313,3 +313,4 @@ FO_LOESCHEN_FRAGE;Anpassung {0} löschen? Danach wird neu berechnet.
 FO_GELOESCHT;Anpassung {0} gelöscht.{n}{n}{1}
 FO_KEINE_GEWAEHLT;Bitte zuerst eine Anpassung in der Liste auswählen.
 FO_REICHWEITE_ENDE;bis Vertragsende
+FO_NEUBERECHNUNG_FEHLER;Die Neuberechnung ist fehlgeschlagen (siehe Protokoll S_Log). Die Änderung ist gespeichert – bitte auf der Startseite „Kennzahlen berechnen“ ausführen.

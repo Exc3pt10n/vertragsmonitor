@@ -1,7 +1,7 @@
 # Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
 # Manuelle Forecast-Anpassung (tbl_ForecastOverride) mit Vorschau
 TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
-FORM;frmForecastOverride;;;;560;520;Forecast anpassen;StartUpPosition=1
+FORM;frmForecastOverride;;;;560;540;Forecast anpassen;StartUpPosition=1
 LABEL;lblVertrag;;12;10;530;28;;WordWrap=True|FontBold=True
 LABEL;lblAktuell;;12;40;530;56;;WordWrap=True
 LABEL;lblArt;;12;106;90;14;Art der Anpassung;

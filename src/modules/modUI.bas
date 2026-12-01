@@ -182,7 +182,7 @@ Public Sub Btn_FcOverride()
     On Error GoTo EH
     items = modVertrag.ListVertraege()
     If IsEmpty(items) Then
-        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LBL_VERTRAG")), vbInformation, modText.T("APP_TITEL")
+        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LISTE_VERTRAEGE")), vbInformation, modText.T("APP_TITEL")
         Exit Sub
     End If
     id = PickFromList(modText.T("FRM_AUSWAHL_VERTRAG_FC"), items, "65 pt;160 pt;70 pt;55 pt;70 pt;60 pt")

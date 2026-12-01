@@ -12,6 +12,7 @@ Private mVertrag As Object
 Private mReadOnly As Boolean
 Private mResult As String
 Private mLoading As Boolean
+Private mStichtag As Date    ' Datenstand: Bezugstag fuer "aktiv" wie in der Berechnung
 
 Public Property Get ResultText() As String
     ResultText = mResult
@@ -22,6 +23,7 @@ Public Sub OpenFor(ByVal vertragId As String, Optional ByVal readOnly As Boolean
     mVertragId = vertragId
     mReadOnly = readOnly
     mLoading = True
+    mStichtag = modCalc.CurrentDatenstand()
     Set mVertrag = modVertrag.LoadVertrag(vertragId)
     If mVertrag Is Nothing Then
         modErr.RaiseErr ERR_VALIDATION, "frmForecastOverride", _
@@ -76,7 +78,7 @@ End Sub
 Private Sub FillList()
     Dim a As Variant
     lstOverrides.Clear
-    a = modFcOverride.ListForDisplay(mVertragId, Date)
+    a = modFcOverride.ListForDisplay(mVertragId, mStichtag)
     If Not IsEmpty(a) Then lstOverrides.List = a
     cmdLoeschen.Enabled = Not mReadOnly And lstOverrides.ListCount > 0
 End Sub
@@ -160,7 +162,7 @@ Private Sub cmdSpeichern_Click()
         Exit Sub
     End If
     Me.Hide
-    mResult = modText.T("FO_GESPEICHERT", CStr(rec(COL_OVERRIDE_ID)), modCalc.Recalculate())
+    mResult = modText.T("FO_GESPEICHERT", CStr(rec(COL_OVERRIDE_ID)), RunRecalc())
     Exit Sub
 EH:
     modErr.Handle "frmForecastOverride", "cmdSpeichern_Click"
@@ -179,11 +181,21 @@ Private Sub cmdLoeschen_Click()
               modText.T("APP_TITEL")) <> vbYes Then Exit Sub
     modFcOverride.Delete id
     Me.Hide
-    mResult = modText.T("FO_GELOESCHT", id, modCalc.Recalculate())
+    mResult = modText.T("FO_GELOESCHT", id, RunRecalc())
     Exit Sub
 EH:
     modErr.Handle "frmForecastOverride", "cmdLoeschen_Click"
 End Sub
+
+' Neuberechnung nach einer gespeicherten Aenderung; ein Fehler macht die Aenderung nicht rueckgaengig
+Private Function RunRecalc() As String
+    On Error GoTo EH
+    RunRecalc = modCalc.Recalculate()
+    Exit Function
+EH:
+    modErr.Handle "frmForecastOverride", "RunRecalc", False
+    RunRecalc = modText.T("FO_NEUBERECHNUNG_FEHLER")
+End Function
 
 Private Sub cmdClose_Click()
     Me.Hide

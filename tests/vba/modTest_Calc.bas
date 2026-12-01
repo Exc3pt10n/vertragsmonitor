@@ -188,7 +188,7 @@ Private Sub TestOverrideValidate()
     Set o = modFcOverride.NewOverride("C1", "RATE", 0.5, DateSerial(2026, 12, 31), "bestehende Anpassung")
     o(COL_OVERRIDE_ID) = "FO000001"
     ex.Add o
-    Set o = modFcOverride.NewOverride("C1", "END_PT", 120, DateSerial(2026, 9, 30), "abgelaufene Anpassung")
+    Set o = modFcOverride.NewOverride("C1", "END_PT", 120, DateSerial(2026, 9, 15), "abgelaufene Anpassung")
     o(COL_OVERRIDE_ID) = "FO000002"
     ex.Add o
     AssertEqual 0, Check("END_PT", 150, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "gueltig (alte END_PT abgelaufen)"
@@ -203,9 +203,14 @@ Private Sub TestOverrideValidate()
     AssertEqual 1, Check("END_PT", 150, DateSerial(2026, 10, 14), "Abstimmung mit PL", ex, v, heute), "gueltig bis vor heute"
     AssertEqual 1, Check("END_PT", 150, DateSerial(2027, 1, 15), "zu kurz", ex, v, heute), "Begruendung zu kurz"
     AssertEqual 1, Check("XYZ", 1, DateSerial(2027, 1, 15), "Abstimmung mit PL", ex, v, heute), "unbekannte Art"
+    ' Wert mit falschem Zelltyp wird nach Art gelesen
+    AssertEqual 0.5, modFcOverride.NormWert("RATE", CDate(0.5)), "Zahl, als Datum gelesen"
+    AssertEqual DateSerial(2026, 9, 30), modFcOverride.NormWert("ENDE_EINSATZ", CDbl(DateSerial(2026, 9, 30))), "Datum, als Zahl gelesen"
+    AssertTrue IsEmpty(modFcOverride.NormWert("RATE", "abc")), "Text ist kein Wert"
 End Sub
 
 Private Function Check(ByVal art As String, ByVal wert As Variant, ByVal gb As Variant, ByVal grund As String, _
                        ByVal ex As Collection, ByVal v As Object, ByVal heute As Date) As Long
-    Check = modFcOverride.Validate(modFcOverride.NewOverride("C1", art, wert, gb, grund), ex, v, heute).Count
+    Check = modFcOverride.Validate(modFcOverride.NewOverride("C1", art, wert, gb, grund), ex, v, heute, _
+                                   DateSerial(2026, 9, 30)).Count
 End Function
