@@ -176,7 +176,7 @@ menschlicher Tests und Abstimmung.
 - **Abnahme:** Reproduzierbarer Build einer Datei mit allen Blättern und leeren Tabellen; zweiter Build
   ist idempotent.
 
-#### Phase 2 – Datenzugriff, Kalender, Tests (4–5 PT) – ✅ umgesetzt
+#### Phase 2 – Datenzugriff, Kalender, Tests (4–5 PT) – ✅ abgenommen (1.494 Tests grün, 5.000 Zeilen in 0,09 s)
 - **Claude Code:** `clsTable` (arraybasiert, Index, Flush in einem Schreibvorgang, auch auf geschützten
   Blättern), `modIds` (Nummernkreise; statt einer Klasse, weil zustandslos), `modCalendar`
   (Osterformel, Feiertage je Bundesland, halbe Tage, Arbeitstage über kumulierte Jahresarrays, Perioden),

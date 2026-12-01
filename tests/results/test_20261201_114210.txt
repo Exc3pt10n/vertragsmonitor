@@ -1,0 +1,12 @@
+Testlauf 2026-12-01 11:42:09, Version 0.1.0, Schema 1
+Excel 16.0 (Build 17932)
+OK      modTest_Parse: 64 bestanden, 0 fehlgeschlagen
+INFO    modTest_Calendar: 539 Feiertage gegen Referenz geprueft
+INFO    modTest_Calendar: 228 Zeitraeume gegen Referenz geprueft
+OK      modTest_Calendar: 1331 bestanden, 0 fehlgeschlagen
+OK      modTest_File: 50 bestanden, 0 fehlgeschlagen
+INFO    modTest_Table: 5.000 Zeilen schreiben und lesen: 0,09 s
+OK      modTest_Table: 42 bestanden, 0 fehlgeschlagen
+OK      modTest_Ids: 7 bestanden, 0 fehlgeschlagen
+Dauer: 0,5 s
+ERGEBNIS: OK (1494 bestanden, 0 fehlgeschlagen)
