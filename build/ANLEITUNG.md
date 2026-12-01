@@ -315,7 +315,9 @@ Benutzer mit Rolle Administrator.
 4. Wie im Ampel-Handtest Vertrag 4500000001/10 aktiv/rot setzen und neu berechnen → das Dashboard zeigt ohne
    weiteres Zutun den roten Vertrag in Kachel und Top-Risiken. Danach aufräumen.
 5. **Dashboard als PDF** → Meldung mit Pfad; PDF ansehen (A4 quer, gut lesbar?).
-6. Optional: Mappe speichern, in Excel im Browser öffnen (OneDrive/SharePoint) und Filter umschalten.
+6. Auf allen Listen (`L_…`, in Zeile 3) und auf dem Dashboard (oben rechts) gibt es die Schaltfläche
+   **« Startseite** – führt zurück zur Startseite.
+7. Optional: Mappe speichern, in Excel im Browser öffnen (OneDrive/SharePoint) und Filter umschalten.
    Einen Screenshot des Dashboards schicken – Layout-Feedback ist hier ausdrücklich erwünscht.
 
 ## Was ich zurückbrauche

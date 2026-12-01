@@ -157,5 +157,7 @@ für fünf Filtereinstellungen).
   Die Diagrammdaten stehen in ausgeblendeten Hilfsspalten (P–AI) als Überlaufbereiche mit Namen `DB_M_C_*`.
 - **PDF:** Startseite „Dashboard als PDF“ → `Export\DB_Management_<Datenstand>.pdf` neben der Arbeitsmappe
   (A4 quer, eine Seite breit).
+Navigation: Listen (`L_`, Zeile 3) und Dashboards (oben rechts) haben eine Schaltfläche „« Startseite“
+(`modUI.EnsureNavButtons`, beim Build und beim Neuaufbau der Dashboards).
 *Abweichung zum Konzept:* Die Filter wirken nicht auf die Kachel „MA mit krit. Verträgen“ und den Prognoseverlauf.
 Phase 8b: Projekt-, Mitarbeiter- und Vertrags-Dashboard.

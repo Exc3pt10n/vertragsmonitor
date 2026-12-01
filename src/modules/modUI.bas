@@ -8,6 +8,7 @@ Attribute VB_Name = "modUI"
 Option Explicit
 
 Private Const BTN_PREFIX As String = "btn"
+Private Const NAV_BUTTON As String = "navStartseite"   ' bewusst ohne Praefix btn (Startseite raeumt nur btn* ab)
 
 '------------------------------------------------------------------------------
 ' Schaltflaechen
@@ -175,6 +176,40 @@ Public Sub Btn_Konfiguration()
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_Konfiguration"
+End Sub
+
+' Zurueck zur Startseite (Schaltflaeche auf Listen und Dashboards)
+Public Sub Btn_Startseite()
+    On Error GoTo EH
+    GotoSheet modApp.SHEET_START
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Startseite"
+End Sub
+
+' Schaltflaeche "Startseite" auf allen Listen- (L_) und Dashboardblaettern (DB_); vorhandene wird ersetzt.
+' Listen: in der freien Zeile 3 ueber der Tabelle; Dashboards: oben rechts (Spalte L).
+Public Sub EnsureNavButtons()
+    Dim ws As Worksheet, wasProt As Boolean, i As Long, y As Double, x As Double
+    For Each ws In ThisWorkbook.Worksheets
+        Select Case modApp.SheetPrefix(ws.Name)
+            Case "L_", "DB_"
+                wasProt = modApp.UnprotectSheet(ws)
+                For i = ws.Shapes.Count To 1 Step -1
+                    If ws.Shapes(i).Name = NAV_BUTTON Then ws.Shapes(i).Delete
+                Next i
+                If modApp.SheetPrefix(ws.Name) = "L_" Then
+                    ws.Rows(3).RowHeight = 24
+                    x = 2
+                    y = ws.Rows(3).Top
+                Else
+                    x = ws.Range("L1").Left
+                    y = ws.Range("L1").Top
+                End If
+                AddButton ws, NAV_BUTTON, modText.T("BTN_STARTSEITE"), "modUI.Btn_Startseite", x, y, 120, 20, 9
+                If wasProt Then modApp.ProtectSheet ws
+        End Select
+    Next ws
 End Sub
 
 Private Sub GotoSheet(ByVal sheetName As String)
@@ -489,9 +524,11 @@ Private Sub SectionLabel(ByVal ws As Worksheet, ByVal addr As String, ByVal capt
 End Sub
 
 Private Sub AddButton(ByVal ws As Worksheet, ByVal nm As String, ByVal caption As String, _
-                      ByVal macroName As String, ByVal x As Double, ByVal y As Double)
+                      ByVal macroName As String, ByVal x As Double, ByVal y As Double, _
+                      Optional ByVal w As Double = 180, Optional ByVal h As Double = 30, _
+                      Optional ByVal fontSize As Single = 11)
     Dim shp As Shape
-    Set shp = ws.Shapes.AddShape(5, x, y + 2, 180, 30)   ' msoShapeRoundedRectangle
+    Set shp = ws.Shapes.AddShape(5, x, y + 2, w, h)   ' msoShapeRoundedRectangle
     shp.Name = nm
     shp.OnAction = macroName   ' ohne Dateinamen: bleibt nach Umbenennen/Kopieren gueltig
     shp.Placement = xlFreeFloating
@@ -502,7 +539,7 @@ Private Sub AddButton(ByVal ws As Worksheet, ByVal nm As String, ByVal caption A
     shp.Line.Visible = msoFalse
     With shp.TextFrame2
         .TextRange.Text = caption
-        .TextRange.Font.Size = 11
+        .TextRange.Font.Size = fontSize
         .TextRange.Font.Fill.ForeColor.RGB = RGB(255, 255, 255)
         .TextRange.ParagraphFormat.Alignment = msoAlignCenter
         .VerticalAnchor = msoAnchorMiddle

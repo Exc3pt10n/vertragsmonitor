@@ -185,6 +185,7 @@ Public Function App_AfterBuild() As String
     modSecurity.Reset
     modListen.RefreshAll
     res = res & modDashboard.BuildAll()
+    modUI.EnsureNavButtons
     res = res & SelfCheck()
     ApplySheetSettings
     GotoStart

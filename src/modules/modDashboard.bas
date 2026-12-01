@@ -69,6 +69,7 @@ Public Sub BuildManagement()
     ws.Cells.Locked = True
     ws.Range(C_F_ART & "," & C_F_VERANTW & "," & C_F_LIEF).Locked = False
     If Not modConfig.GetBool("DEV_MODUS", False) Then modApp.ProtectSheet ws
+    modUI.EnsureNavButtons
 End Sub
 
 Private Sub ClearSheet(ByVal ws As Worksheet)
