@@ -91,6 +91,27 @@ def lint(path):
         for pat, msg in FORBIDDEN:
             if re.search(pat, code, re.IGNORECASE):
                 errs.append("%s:%d: %s" % (rel, n, msg))
+    # Namenskollision: Variable/Parameter heisst wie eine Prozedur im selben Modul (VBA ist case-insensitiv)
+    procs = {m.lower(): m for m in re.findall(
+        r"^\s*(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+(\w+)",
+        "\n".join(strip_code(l) for l in lines), re.M | re.I)}
+    for n, line in enumerate(lines, 1):
+        code = strip_code(line)
+        names = []
+        m = re.match(r"^\s*(?:Dim|Static|Private|Public)\s+(?!Sub\b|Function\b|Property\b|Const\b|Enum\b|Type\b|Declare\b)(.*)", code, re.I)
+        if m:
+            names += [re.split(r"[\s(]", part.strip())[0] for part in m.group(1).split(",") if part.strip()]
+        m = re.match(r"^\s*(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+\w+\s*\((.*)\)", code, re.I)
+        if m:
+            for part in m.group(1).split(","):
+                toks = [t for t in re.split(r"[\s(]", part.strip()) if t and t.lower() not in
+                        ("optional", "byval", "byref", "paramarray")]
+                if toks:
+                    names.append(toks[0])
+        for nm in names:
+            if nm.lower() in procs and nm != "":
+                errs.append("%s:%d: '%s' verdeckt Prozedur '%s' (VBA unterscheidet keine Gross-/Kleinschreibung)"
+                            % (rel, n, nm, procs[nm.lower()]))
     # Bloecke grob pruefen
     joined = "\n".join(strip_code(l) for l in lines)
     for opener, closer in (("Sub", "End Sub"), ("Function", "End Function")):

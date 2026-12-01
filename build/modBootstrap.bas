@@ -199,7 +199,7 @@ Private Sub ImportCode()
     ' importiert: VBComponents.Remove wirkt erst nach Makroende. Alte und neue Module
     ' wuerden sonst gleichzeitig existieren und "Mehrdeutiger Name" ausloesen.
     Dim vbp As Object, comp As Object, i As Long, repoFiles As Object, key As Variant
-    Dim info As Variant, nm As String
+    Dim fileInfo As Variant, nm As String
 
     Set vbp = ThisWorkbook.VBProject
     Set repoFiles = CreateObject("Scripting.Dictionary")
@@ -226,22 +226,22 @@ Private Sub ImportCode()
 
     ' 2. vorhandene Module ersetzen, neue importieren
     For Each key In repoFiles.Keys
-        info = repoFiles(key)
+        fileInfo = repoFiles(key)
         Set comp = Nothing
         On Error Resume Next
         Set comp = vbp.VBComponents(CStr(key))
         On Error GoTo 0
         If comp Is Nothing Then
-            Set comp = vbp.VBComponents.Import(CStr(info(0)))
+            Set comp = vbp.VBComponents.Import(CStr(fileInfo(0)))
             If comp.Name <> CStr(key) Then
                 Fail "Modulname " & comp.Name & " passt nicht zur Datei " & key
-            ElseIf comp.Type <> CLng(info(1)) Then
+            ElseIf comp.Type <> CLng(fileInfo(1)) Then
                 Fail "Datei " & key & " wurde nicht als erwarteter Modultyp importiert (Klassen-Header pruefen)"
             Else
                 Info "importiert: " & key
             End If
         Else
-            ReplaceCode comp, CStr(info(0))
+            ReplaceCode comp, CStr(fileInfo(0))
             Info "aktualisiert: " & key
         End If
     Next key
