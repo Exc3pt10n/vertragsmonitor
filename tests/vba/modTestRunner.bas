@@ -11,6 +11,7 @@ Option Explicit
 
 Public Const TEST_SHEET As String = "X_Test"
 Public Const TEST_TABLE As String = "tblXTest"
+Private Const HANDTEST_PREFIX As String = "Handtest_Kopie_"
 
 Private mLines As Collection
 Private mSuite As String
@@ -29,7 +30,48 @@ Public Sub Test_Performance()
     RunList Array("modTest_Perf")
 End Sub
 
-Private Sub RunList(ByVal suites As Variant)
+' Automatisierter Handtest (Phase 7b): laeuft auf einer KOPIE dieser Arbeitsmappe, die danach ohne Speichern
+' geschlossen und geloescht wird - die Daten dieser Mappe bleiben unveraendert. Protokoll: tests\results\handtest_*.txt
+Public Sub Test_Handtest()
+    Dim path As String, wb As Workbook, ev As Boolean
+    On Error GoTo EH
+    If Len(ThisWorkbook.Path) = 0 Or InStr(ThisWorkbook.Path, "://") > 0 Then
+        MsgBox "Die Arbeitsmappe muss lokal gespeichert sein.", vbExclamation, "Vertragsmonitor Handtest"
+        Exit Sub
+    End If
+    path = ThisWorkbook.Path & "\" & HANDTEST_PREFIX & Format$(Now, "yyyymmdd_hhnnss") & ".xlsm"
+    ThisWorkbook.SaveCopyAs path
+    ev = Application.EnableEvents
+    Application.EnableEvents = False     ' ohne Workbook_Open der Kopie
+    Set wb = Workbooks.Open(path, 0)
+    Application.EnableEvents = ev
+    Application.Run "'" & wb.Name & "'!modTestRunner.Handtest_InCopy"
+Aufraeumen:
+    On Error Resume Next
+    Application.EnableEvents = ev
+    If Not wb Is Nothing Then wb.Close False
+    If Len(path) > 0 Then Kill path
+    Exit Sub
+EH:
+    MsgBox "Handtest abgebrochen: " & Err.Number & " - " & Err.Description, vbExclamation, "Vertragsmonitor Handtest"
+    Resume Aufraeumen
+End Sub
+
+' Nur in der Kopie aufrufen (Test_Handtest); veraendert Daten der Mappe
+Public Sub Handtest_InCopy()
+    If Not IsHandtestCopy() Then
+        MsgBox "Handtest_InCopy laeuft nur in der Kopie - bitte Test_Handtest starten.", vbExclamation, _
+               "Vertragsmonitor Handtest"
+        Exit Sub
+    End If
+    RunList Array("modTest_Hand"), "handtest_"
+End Sub
+
+Public Function IsHandtestCopy() As Boolean
+    IsHandtestCopy = (Left$(ThisWorkbook.Name, Len(HANDTEST_PREFIX)) = HANDTEST_PREFIX)
+End Function
+
+Private Sub RunList(ByVal suites As Variant, Optional ByVal prefix As String = "test_")
     Dim t0 As Double, reportPath As String, nm As Variant
     On Error GoTo EH
 
@@ -51,7 +93,7 @@ Finish:
     Application.ScreenUpdating = True
     Report "Dauer: " & Format$(Timer - t0, "0.0") & " s"
     Report "ERGEBNIS: " & IIf(mFail = 0, "OK", "FEHLER") & " (" & mPass & " bestanden, " & mFail & " fehlgeschlagen)"
-    reportPath = WriteReport()
+    reportPath = WriteReport(prefix)
     On Error GoTo 0
     MsgBox "Tests " & IIf(mFail = 0, "erfolgreich", "mit FEHLERN") & ": " & mPass & " bestanden, " & mFail & _
            " fehlgeschlagen." & vbLf & vbLf & "Protokoll: " & reportPath, _
@@ -83,6 +125,7 @@ Private Sub RunSuite(ByVal nm As String)
         Case "modTest_Ampel": modTest_Ampel.RunTests
         Case "modTest_Listen": modTest_Listen.RunTests
         Case "modTest_Perf": modTest_Perf.RunTests
+        Case "modTest_Hand": modTest_Hand.RunTests
     End Select
     EndSuite
     Exit Sub
@@ -249,12 +292,12 @@ Private Sub Report(ByVal line As String)
     Debug.Print line
 End Sub
 
-Private Function WriteReport() As String
+Private Function WriteReport(ByVal prefix As String) As String
     Dim folder As String, path As String, f As Integer, l As Variant
     On Error GoTo EH
     folder = RepoPath() & "\tests\results"
     If Len(Dir$(folder, vbDirectory)) = 0 Then MkDir folder
-    path = folder & "\test_" & Format$(Now, "yyyymmdd_hhnnss") & ".txt"
+    path = folder & "\" & prefix & Format$(Now, "yyyymmdd_hhnnss") & ".txt"
     f = FreeFile
     Open path For Output As #f
     For Each l In mLines

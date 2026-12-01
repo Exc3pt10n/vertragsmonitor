@@ -265,6 +265,14 @@ Voraussetzung: Testmappe aus den bisherigen Handtests, keine aktiven Forecast-An
 
 ## Listen und Konfiguration von Hand testen (ab Phase 7b)
 
+**Automatisch:** `Alt+F8` → `Test_Handtest`. Das Makro speichert eine Kopie der Mappe in denselben Ordner
+(`Handtest_Kopie_….xlsm`), spielt dort die Schritte unten durch (Vertrag aktiv/rot setzen, neu berechnen,
+`L_Vertraege`/`L_Risiken`/`L_Auslauf`/`L_ImportHistorie` prüfen, Forecastgewichte, Schwellwert Entscheidung,
+Faktor 24.12., manueller Datenstand, Datenschutzschalter), schließt die Kopie ohne Speichern und löscht sie.
+Deine Mappe bleibt unverändert. Protokoll: `tests\results\handtest_….txt`. Voraussetzung: Mappe lokal
+gespeichert und mindestens ein Vertrag, der am Datenstand läuft. Die Masken selbst (Doppelklick, Eingaben
+in `frmKonfiguration`) prüft das Makro nicht – dafür einmal kurz die Schritte 3, 5 und 6 von Hand ansehen.
+
 Voraussetzung: Testmappe aus den bisherigen Handtests (Projekt `PRJ-TEST` vorhanden), `DATENSTAND_MANUELL` leer,
 Benutzer mit Rolle Administrator.
 
