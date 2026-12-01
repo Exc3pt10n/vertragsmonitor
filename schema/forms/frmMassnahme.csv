@@ -1,7 +1,7 @@
 # Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
 # Massnahmen zu einem Vertrag (tbl_Massnahme)
 TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
-FORM;frmMassnahme;;;;560;470;Maßnahmen;StartUpPosition=1
+FORM;frmMassnahme;;;;560;495;Maßnahmen;StartUpPosition=1
 LABEL;lblVertrag;;12;10;530;28;;WordWrap=True|FontBold=True
 LISTBOX;lstMassnahmen;;12;42;530;110;;"ColumnCount=5|ColumnWidths=60 pt;200 pt;70 pt;70 pt;120 pt"
 COMMANDBUTTON;cmdNeu;;12;158;120;22;Neue Maßnahme;

@@ -165,6 +165,8 @@ Public Function Verknuepfen(ByVal altId As String, ByVal neuId As String, ByVal 
         errs.Add modText.T("VL_ERR_ZYKLUS", neuId)
     ElseIf Len(CStr(vorg(neuId))) > 0 And CStr(vorg(neuId)) <> altId Then
         errs.Add modText.T("VL_ERR_HAT_VORGAENGER", neuId, CStr(vorg(neuId)))
+    ElseIf Len(Nachfolger(altId)) > 0 And Nachfolger(altId) <> neuId Then
+        errs.Add modText.T("VL_ERR_HAT_NACHFOLGER", altId, Nachfolger(altId))
     End If
     If errs.Count > 0 Then
         Set Verknuepfen = errs
@@ -208,6 +210,7 @@ Public Function NeuAnlegen(ByVal altId As String, ByVal ende As Variant, ByVal b
         budgetEur = CDbl(budgetPt) * CDbl(satz)
     End If
     Set errs = ValidateNeu(alt, ende, budgetPt, budgetEur, satz, grund)
+    If Len(Nachfolger(altId)) > 0 Then errs.Add modText.T("VL_ERR_HAT_NACHFOLGER", altId, Nachfolger(altId))
     If errs.Count > 0 Then
         Set NeuAnlegen = errs
         Exit Function
@@ -275,6 +278,7 @@ Public Function NeuAnlegen(ByVal altId As String, ByVal ende As Variant, ByVal b
                         z(COL_VERTRAG_ID) = neuId
                         z(COL_MA_ID) = tbZ.Value(r, COL_MA_ID)
                         z(COL_GUELTIG_AB) = start
+                        z(COL_GUELTIG_BIS) = CDate(ende)     ' Pflichtfeld der Zuordnung
                         If modMaint.IsNumberValue(tbZ.Value(r, COL_AUSLASTUNG_PCT)) Then
                             z(COL_AUSLASTUNG_PCT) = tbZ.Value(r, COL_AUSLASTUNG_PCT)
                         End If
@@ -315,7 +319,7 @@ Private Sub Protokoll(ByVal altId As String, ByVal wertAlt As String, ByVal wert
     rec(COL_WERT_ALT) = wertAlt
     rec(COL_WERT_NEU) = wertNeu
     rec(COL_GRUND) = Trim$(grund)
-    rec(COL_QUELLE) = modMaint.QUELLE_FORM
+    rec(COL_QUELLE) = "MANUELL"     ' tbl_Vertragsaenderung: IMPORT oder MANUELL
     modMaint.SaveRecord tb, T_VERTRAGSAENDERUNG, Array(COL_AEND_ID), rec, modMaint.QUELLE_FORM
     tb.Flush
 End Sub

@@ -297,7 +297,7 @@ Public Function Neuzuordnen() As String
 
     modConfig.Reload    ' Aenderungen in S_Config (z. B. ZUORD_R4_AKTIV) ohne Neustart wirksam
     If Not modSperre.Setzen(modText.T("SP_V_NEUZUORDNUNG")) Then
-        Neuzuordnen = modText.T("SP_NICHT_AUSGEFUEHRT")
+        Neuzuordnen = ""        ' Setzen hat die Meldung schon gezeigt
         Exit Function
     End If
     On Error GoTo EH

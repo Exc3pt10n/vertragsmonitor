@@ -1,7 +1,7 @@
 # Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
 # Benutzer und Rollen (tbl_Benutzer), nur ADMIN
 TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
-FORM;frmBenutzer;;;;480;400;Benutzer und Rollen;StartUpPosition=1
+FORM;frmBenutzer;;;;480;425;Benutzer und Rollen;StartUpPosition=1
 LABEL;lblAktuell;;12;10;450;28;;WordWrap=True
 LISTBOX;lstBenutzer;;12;42;450;160;;"ColumnCount=3|ColumnWidths=130 pt;200 pt;80 pt"
 LABEL;lblKennung;;12;214;100;14;Kennung *;

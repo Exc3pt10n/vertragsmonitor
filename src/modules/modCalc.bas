@@ -1273,7 +1273,7 @@ End Function
 Public Function Recalculate() As String
     Dim D As Date, inp As Object, res As Object, t0 As Double, nr As Long, ds As String, det As Object
     If Not modSperre.Setzen(modText.T("SP_V_RECHNEN")) Then
-        Recalculate = modText.T("SP_NICHT_AUSGEFUEHRT")
+        Recalculate = ""        ' Setzen hat die Meldung schon gezeigt
         Exit Function
     End If
     On Error GoTo EH

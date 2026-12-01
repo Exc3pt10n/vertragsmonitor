@@ -14,8 +14,10 @@ Public Sub RunTests()
     liste.Add Array("ich", "Ich", "ADMIN")
     AssertEqual 0, modBenutzer.Validate(liste, "kollege", "PFLEGE", False, "ich").Count, "weiteren Benutzer"
     AssertEqual 1, modBenutzer.Validate(liste, "ich", "LESER", False, "ICH").Count, "eigene Rolle herabsetzen"
-    AssertEqual 1, modBenutzer.Validate(liste, "ich", "", True, "ich").Count, "sich selbst entfernen"
+    AssertEqual 0, modBenutzer.Validate(liste, "ich", "", True, "ich").Count, "letzten Eintrag entfernen: leere Liste = alle Admin"
+    liste.Add Array("kollege", "Kollege", "ADMIN")
+    AssertEqual 1, modBenutzer.Validate(liste, "ich", "", True, "ich").Count, "sich selbst entfernen, andere bleiben"
     AssertEqual 1, modBenutzer.Validate(liste, "", "LESER", False, "ich").Count, "Kennung fehlt"
     AssertEqual 1, modBenutzer.Validate(liste, "x", "CHEF", False, "ich").Count, "unbekannte Rolle"
-    AssertEqual 3, modBenutzer.NachAenderung(liste, "a", "A", "LESER", False).Count + 1, "NachAenderung fuegt hinzu"
+    AssertEqual 3, modBenutzer.NachAenderung(liste, "a", "A", "LESER", False).Count, "NachAenderung fuegt hinzu"
 End Sub

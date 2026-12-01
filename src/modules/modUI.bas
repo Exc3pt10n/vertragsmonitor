@@ -459,7 +459,7 @@ Public Sub Btn_CatsNeuzuordnen()
     On Error GoTo EH
     If Not modSecurity.RequireEdit() Then Exit Sub
     msg = modImportCATS.Neuzuordnen()
-    MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    If Len(msg) > 0 Then MsgBox msg, vbInformation, modText.T("APP_TITEL")
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_CatsNeuzuordnen"
@@ -470,7 +470,7 @@ Public Sub Btn_Neuberechnen()
     Dim msg As String
     On Error GoTo EH
     msg = modCalc.Recalculate()
-    MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    If Len(msg) > 0 Then MsgBox msg, vbInformation, modText.T("APP_TITEL")
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_Neuberechnen"

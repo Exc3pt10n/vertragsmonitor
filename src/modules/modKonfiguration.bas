@@ -499,6 +499,7 @@ Public Function SaisonBeobachtungen(ByVal D As Date) As Collection
         bis = DateSerial(x(1) \ 100, x(1) Mod 100 + 1, 0)
         If vs(CStr(x(0)))(0) > von Then von = vs(CStr(x(0)))(0)
         If vs(CStr(x(0)))(1) < bis Then bis = vs(CStr(x(0)))(1)
+        If D < bis Then bis = D       ' angebrochener Monat des Datenstands
         If von <= bis Then x(3) = modCalendar.Arbeitstage(von, bis)
         res.Add x
     Next i

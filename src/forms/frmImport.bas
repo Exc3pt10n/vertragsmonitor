@@ -400,8 +400,8 @@ Private Sub cmdImport_Click()
     UpdateButtons
     Exit Sub
 EH:
+    modErr.Handle "frmImport", "cmdImport_Click"     ' zuerst: Loesen setzt Err zurueck
     If gesperrt Then modSperre.Loesen
-    modErr.Handle "frmImport", "cmdImport_Click"
 End Sub
 
 '------------------------------------------------------------------------------

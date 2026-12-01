@@ -7,6 +7,9 @@ Attribute VB_Name = "modSperre"
 ' uebernommen; beim Oeffnen der Mappe weist App_Init darauf hin. Verschachtelte Aufrufe (Import -> Neuberechnung)
 ' zaehlen mit: erst das letzte Loesen gibt die Sperre frei.
 ' Wirkt nur, wenn mehrere Personen dieselbe Datei bearbeiten (SharePoint, Phase 10); lokal ist sie unschaedlich.
+' Einschraenkung (Phase 10 zu testen): Waehrend des Vorgangs ist AutoSave aus (modApp.BeginBulk); andere sehen die
+' Sperre daher erst, wenn die Mappe synchronisiert wird. Ob ein explizites Speichern nach Setzen noetig ist,
+' klaert der SharePoint-Test.
 '==============================================================================
 Option Explicit
 
@@ -87,7 +90,11 @@ End Function
 
 ' Admin-Makro (Alt+F8): Sperre von Hand aufheben
 Public Sub Admin_SperreAufheben()
+    On Error GoTo EH
     mTiefe = 1
     Loesen
     MsgBox modText.T("SP_AUFGEHOBEN"), vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "modSperre", "Admin_SperreAufheben"
 End Sub

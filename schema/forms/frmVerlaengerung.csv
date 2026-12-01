@@ -1,7 +1,7 @@
 # Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
 # Folgevertrag anlegen oder vorhandenen Vertrag als Folgevertrag verknuepfen (modVerlaengerung)
 TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
-FORM;frmVerlaengerung;;;;580;500;Verlängerung / Folgevertrag;StartUpPosition=1
+FORM;frmVerlaengerung;;;;580;525;Verlängerung / Folgevertrag;StartUpPosition=1
 LABEL;lblVertrag;;12;10;550;42;;WordWrap=True|FontBold=True
 OPTIONBUTTON;optNeu;;12;58;550;18;Folgevertrag neu anlegen (Entwurf mit Beginn am Tag nach dem Ende);
 FRAME;fraNeu;;24;80;538;118;;
