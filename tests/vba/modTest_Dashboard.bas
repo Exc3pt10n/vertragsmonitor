@@ -155,7 +155,13 @@ Private Function Diagrammwert(ByVal anchor As String, ByVal key As String, ByVal
     Set r = Spill(anchor)
     For i = 1 To r.Rows.Count
         v = r.Cells(i, 1).Value
-        If VarType(v) = vbDate Then k = Format$(v, "yyyy-mm-dd") Else k = CStr(v)
+        If VarType(v) = vbDate Then
+            k = Format$(v, "yyyy-mm-dd")
+        ElseIf anchor = "Z5" And IsNumeric(v) And Not IsEmpty(v) Then
+            k = Format$(CDate(v), "yyyy-mm-dd")    ' Datum ohne Datumsformat
+        Else
+            k = CStr(v)
+        End If
         If k = key Then
             Diagrammwert = r.Cells(i, 1).Offset(0, abstand).Value
             Exit Function

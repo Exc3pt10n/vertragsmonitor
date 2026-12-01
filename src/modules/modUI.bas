@@ -207,6 +207,7 @@ Public Sub EnsureNavButtons()
                     y = ws.Range("L1").Top
                 End If
                 AddButton ws, NAV_BUTTON, modText.T("BTN_STARTSEITE"), "modUI.Btn_Startseite", x, y, 120, 20, 9
+                ws.Shapes(NAV_BUTTON).PrintObject = False   ' nicht im Ausdruck/PDF
                 If wasProt Then modApp.ProtectSheet ws
         End Select
     Next ws

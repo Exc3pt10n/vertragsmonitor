@@ -118,7 +118,7 @@ End Function
 
 Private Sub SetF(ByVal ws As Worksheet, ByVal addr As String, ByVal f As String, Optional ByVal nm As String = "", _
                  Optional ByVal fmt As String = "")
-    ws.Range(addr).Formula2 = f
+    ws.Range(addr).Formula2 = "=" & f
     If Len(fmt) > 0 Then ws.Range(addr).NumberFormat = fmt
     If Len(nm) > 0 Then AddName nm, "=" & ws.Name & "!" & ws.Range(addr).Address
 End Sub
@@ -211,6 +211,7 @@ Private Sub Helpers(ByVal ws As Worksheet)
 
     ' Prognoseverlauf aus tbl_Snapshot (ohne Filter)
     ws.Range("Z4").Resize(1, 3).Value = Array("Datenstand", "Forecast", "Budget")
+    ws.Range("Z5").Resize(500, 1).NumberFormat = "dd.mm.yyyy"   ' Ueberlaufzellen erben das Format nicht
     SetF ws, "Z5", "LET(d_," & TC(T_SNAPSHOT, COL_DATENSTAND) & ",IF(COUNT(d_)=0,""-"",SORT(UNIQUE(FILTER(d_,d_<>"""")))))", , "dd.mm.yyyy"
     AddSpillName ws, PFX & "C_DAT", "Z5"
     SetF ws, "AA5", "MAP(" & PFX & "C_DAT,LAMBDA(x_,SUM((" & TC(T_SNAPSHOT, COL_DATENSTAND) & "=x_)*" & TC(T_SNAPSHOT, COL_FC_EUR_ENDE) & ")))"
@@ -237,6 +238,7 @@ End Function
 '------------------------------------------------------------------------------
 
 Private Sub Header(ByVal ws As Worksheet)
+    Dim imp As String
     With ws.Range("B1")
         .Value = modText.T("DB_M_TITEL")
         .Font.Size = 18
@@ -245,12 +247,13 @@ Private Sub Header(ByVal ws As Worksheet)
     ws.Range("C2").Value = modText.T("DB_DATENSTAND")
     SetF ws, C_D, "IF(MAX(" & K(COL_DATENSTAND) & ")=0,""""," & "MAX(" & K(COL_DATENSTAND) & "))", PFX & "D", "dd.mm.yyyy"
     ws.Range("F2").Value = modText.T("DB_ZUORDNUNG")
-    SetF ws, C_QUOTE, "LET(t_," & TC(T_IMPORT, COL_IMPORT_TYP) & ",z_,XLOOKUP(" & Q(modImportCATS.IMPORT_TYP) & _
-         ",t_," & TC(T_IMPORT, COL_STD_ZUGEORDNET) & ","""",0,-1),g_,XLOOKUP(" & Q(modImportCATS.IMPORT_TYP) & _
-         ",t_," & TC(T_IMPORT, COL_STD_GESAMT) & ","""",0,-1),IFERROR(z_/g_,""""))", PFX & "K_QUOTE", "0.0%"
+    ' letzter nicht abgebrochener CATS-Import
+    imp = "(" & TC(T_IMPORT, COL_IMPORT_TYP) & "=" & Q(modImportCATS.IMPORT_TYP) & ")*(" & TC(T_IMPORT, COL_STATUS) & _
+          "<>""ABGEBROCHEN"")"
+    SetF ws, C_QUOTE, "LET(t_," & imp & ",z_,XLOOKUP(1,t_," & TC(T_IMPORT, COL_STD_ZUGEORDNET) & ","""",0,-1)," & _
+         "g_,XLOOKUP(1,t_," & TC(T_IMPORT, COL_STD_GESAMT) & ","""",0,-1),IFERROR(z_/g_,""""))", PFX & "K_QUOTE", "0.0%"
     ws.Range("I2").Value = modText.T("DB_IMPORT_VOM")
-    SetF ws, C_IMPORT, "XLOOKUP(" & Q(modImportCATS.IMPORT_TYP) & "," & TC(T_IMPORT, COL_IMPORT_TYP) & "," & TC(T_IMPORT, COL_ZEITPUNKT) & ","""",0,-1)", _
-         , "dd.mm.yyyy"
+    SetF ws, C_IMPORT, "XLOOKUP(1," & imp & "," & TC(T_IMPORT, COL_ZEITPUNKT) & ","""",0,-1)", , "dd.mm.yyyy"
     ws.Range("C2,F2,I2").HorizontalAlignment = xlRight
     ws.Range("B2:M2").Font.Color = RGB(89, 89, 89)
 
@@ -340,7 +343,7 @@ Private Sub Termine(ByVal ws As Worksheet)
     Dim e As String, a As String
     e = "LET(e_," & MaskeN() & "*((" & K(COL_STATUS) & "=""AKTIV"")+(" & K(COL_STATUS) & "=""ENTWURF""))*(" & PFX & _
         "VERL<>""NEIN"")*(" & K(COL_ENDE) & ">" & StandN() & ")*(" & K(COL_ENTSCHEIDUNG_BIS) & "<>""""),t_," & _
-        K(COL_ENTSCHEIDUNG_BIS) & "-" & StandN() & ",SUM(e_*"
+        K(COL_ENTSCHEIDUNG_BIS) & "-N(" & StandN() & "),SUM(e_*"
     a = "LET(a_," & MaskeN() & "*((" & K(COL_STATUS) & "=""AKTIV"")+(" & K(COL_STATUS) & "=""ENTWURF""))*(" & _
         K(COL_START) & "<>"""")*(" & K(COL_ENDE) & "<>""""),r_," & K(COL_REST_KT) & ",SUM(a_*"
     ws.Range("B10").Value = modText.T("DB_ENTSCHEIDUNGEN")
@@ -516,6 +519,9 @@ End Sub
 Public Function ExportPdf(ByVal sheetName As String) As String
     Dim folder As String, path As String, ws As Worksheet, stand As Variant
     Set ws = ThisWorkbook.Worksheets(sheetName)
+    If Len(ThisWorkbook.Path) = 0 Or InStr(ThisWorkbook.Path, "://") > 0 Then
+        modErr.RaiseErr ERR_VALIDATION, "modDashboard.ExportPdf", modText.T("DB_PDF_NUR_LOKAL")
+    End If
     folder = ThisWorkbook.Path & "\Export"
     If Len(Dir$(folder, vbDirectory)) = 0 Then MkDir folder
     stand = Empty
