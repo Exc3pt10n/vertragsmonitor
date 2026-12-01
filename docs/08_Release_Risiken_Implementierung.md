@@ -190,9 +190,13 @@ Aufgeteilt, damit der riskante Masken-Generator früh unter Windows geprüft wir
 - **3a ✅ abgenommen:** Masken-Generator im Build (`schema/forms/*.csv` → UserForms über den VBA-Designer),
   `modMaint` (Speichern mit Audit, Änderungsprotokoll, Feldhoheit SAP), Projektpflege (`frmProjekt` mit
   Kontierungsmustern), `frmAuswahl` (Filterliste), Schaltflächen auf `UI_Start`.
-- **3b ✅ umgesetzt:** `frmMitarbeiter`, `frmSuche`, Listenblätter `L_Mitarbeiter`/`L_Projekte` (Wertetabellen,
+- **3b ✅ abgenommen:** `frmMitarbeiter`, `frmSuche`, Listenblätter `L_Mitarbeiter`/`L_Projekte` (Wertetabellen,
   Doppelklick öffnet die Maske), Rollen aus `tbl_Benutzer` (Leser sehen Masken schreibgeschützt).
-- **3c:** `frmVertrag` (Assistent mit MultiPage), `frmZuordnung`, Konditionen.
+- **3c ✅ umgesetzt:** `frmVertrag` (Assistent mit 5 Seiten), Tagessätze lückenlos über die Laufzeit,
+  Zuordnungen Mitarbeiter ↔ Vertrag mit Überbuchungsprüfung, `tbl_Vertragsaenderung` mit Pflicht-Grund,
+  `L_Vertraege`, Suche nach Verträgen. Die Zuordnung erfolgt im Assistenten (eigene Maske `frmZuordnung` entfällt);
+  später liefert der FLM-Import die Zuordnungen. **Feldhoheit präzisiert:** SAP-Felder sind nur bei Verträgen
+  aus einem Import (IMPORT_ID gefüllt) gesperrt.
 - **Entscheidung:** Für die Pflege werden Datensätze als Dictionary (Spalte → Wert) an eine allgemeine
   Speicherlogik übergeben statt je Entität eine Repository-Klasse zu schreiben. *Begründung:* Audit,
   Protokoll und Feldhoheit sind für alle Tabellen gleich; Fachregeln liegen in Fachmodulen (`modProjekt` …).

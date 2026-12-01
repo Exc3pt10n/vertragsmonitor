@@ -93,6 +93,29 @@ können danach in `D_Projekt`/`D_Kontierung` von Hand gelöscht werden (Entwickl
    fehlende Berechtigung; Masken öffnen nur zur Ansicht. Danach die Zeile wieder löschen und neu bauen
    (leere Tabelle = alle dürfen alles).
 
+## Vertragsassistent von Hand testen (ab Phase 3c)
+
+Voraussetzung: Projekt `TEST-1` und Mitarbeiter `Muster, Max` existieren (aus den vorigen Tests).
+
+1. **Vertrag anlegen**:
+   - **Seite 1:** Bezeichnung `Entwicklung Test`, Projekt `TEST-1`, Verantwortlich `Frau Test`,
+     Art `EXTERN_DL`, Status `AKTIV`, Lieferant `L-100`.
+   - **Seite 2:** Beginn `01.01.2026`, Ende `31.12.2026`, Kündigungsfrist `90`.
+     Erwartung im Kasten „Berechnet“: 252 Arbeitstage und ein Entscheidungstermin im August 2026.
+   - **Seite 3:** Budget PT `200`, Budget EUR `190.000`. Tagessatz `950` ohne Ab/Bis eingeben →
+     **Hinzufügen**. Die Zeile übernimmt die Vertragslaufzeit. Der Hinweis unter dem Budget zeigt +0,0 %.
+   - **Seite 4:** `Muster, Max` mit Auslastung `80` → **Hinzufügen**.
+   - **Seite 5:** „Jetzt prüfen“. Erwartet: ein Hinweis „Entscheidungstermin überschritten“ (kein Fehler).
+     **Speichern** → Meldung mit der neuen ID `V000001`.
+2. **Bearbeiten**: Budget PT auf `220` ändern und **Speichern** → Meldung „Bitte einen Änderungsgrund angeben“,
+   der Assistent springt auf Seite 5. Grund eintragen und speichern. In `D_VertragAend` steht die Änderung mit
+   altem und neuem Wert und dem Grund.
+3. **Fehlerfälle**:
+   - Einen zweiten Tagessatz `01.07.2026` bis `31.12.2026` hinzufügen → „Jetzt prüfen“ meldet eine Überschneidung.
+   - Den ersten Tagessatz auf `01.01.–30.06.` begrenzen und einen zweiten ab `02.07.` eingeben → „Lücke“.
+4. **Überbuchung**: einen zweiten Vertrag mit `Muster, Max` zu 50 % im selben Zeitraum → Hinweis „zu 130 % ausgelastet“.
+5. **Liste Verträge** und **Suchen** (Häkchen „Verträge“): Der Vertrag erscheint mit Mitarbeiter. Doppelklick öffnet ihn.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat
