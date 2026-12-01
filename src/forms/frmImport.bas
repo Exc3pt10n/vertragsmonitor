@@ -2,9 +2,13 @@ Attribute VB_Name = "frmImport"
 '==============================================================================
 ' frmImport - Importassistent (Layout: schema/forms/frmImport.csv)
 ' Seiten: 0 Datei, 1 Spalten, 2 Pruefung und Vorschau, 3 Ergebnis
-' Geschrieben wird erst mit "Importieren" auf Seite 3 (docs Kap. 11, Vorschau vor Commit).
+' Importarten: FLM-Zuordnungen (modImportFLM), CATS (modImportCATS, mit Zeitraum auf Seite 2).
+' Geschrieben wird erst mit "Importieren" (docs Kap. 11, Vorschau vor Commit).
 '==============================================================================
 Option Explicit
+
+Private Const TYP_FLM As Long = 0
+Private Const TYP_CATS As Long = 1
 
 Private mPath As String
 Private mHash As String
@@ -15,6 +19,7 @@ Private mMapping As Collection
 Private mColMap As Object
 Private mPlan As clsImportPlan
 Private mState As Object
+Private mRecords As Collection
 Private mImported As Boolean
 Private mLoading As Boolean
 
@@ -22,17 +27,68 @@ Public Property Get Imported() As Boolean
     Imported = mImported
 End Property
 
-Public Sub OpenWizard()
+' typ: 0 = FLM-Zuordnungen, 1 = CATS
+Public Sub OpenWizard(Optional ByVal typ As Long = 0)
     mLoading = True
     cboTyp.Clear
     cboTyp.AddItem modText.T("IMP_TYP_FLM")
-    cboTyp.ListIndex = 0
+    cboTyp.AddItem modText.T("IMP_TYP_CATS")
+    cboTyp.ListIndex = typ
     lblDateiInfo.Caption = ""
     lblInfo.Caption = ""
     mpgImport.Value = 0
+    ApplyTyp
     UpdateButtons
     mLoading = False
     Me.Show
+End Sub
+
+Private Function CurrentTyp() As Long
+    CurrentTyp = cboTyp.ListIndex
+End Function
+
+Private Function ImportTyp() As String
+    If CurrentTyp() = TYP_CATS Then ImportTyp = modImportCATS.IMPORT_TYP Else ImportTyp = modImportFLM.IMPORT_TYP
+End Function
+
+Private Sub ApplyTyp()
+    Dim cats As Boolean
+    cats = (CurrentTyp() = TYP_CATS)
+    If cats Then lblAnleitung.Caption = modText.T("IMP_ANLEITUNG_CATS") Else lblAnleitung.Caption = modText.T("IMP_ANLEITUNG_FLM")
+    lblZeitraum.Visible = cats
+    txtVon.Visible = cats
+    lblBis.Visible = cats
+    txtBis.Visible = cats
+    cmdPruefen.Visible = cats
+End Sub
+
+Private Sub cboTyp_Change()
+    On Error GoTo EH
+    If mLoading Then Exit Sub
+    ApplyTyp
+    ResetSteps
+    UpdateButtons
+    Exit Sub
+EH:
+    modErr.Handle "frmImport", "cboTyp_Change"
+End Sub
+
+' Bisherige Schritte verwerfen (neue Datei oder andere Importart)
+Private Sub ResetSteps()
+    mImported = False
+    mData = Empty
+    mHeaderRow = 0
+    Set mColMap = Nothing
+    Set mPlan = Nothing
+    Set mState = Nothing
+    Set mRecords = Nothing
+    lstSpalten.Clear
+    lstVorschau.Clear
+    lblSpaltenInfo.Caption = ""
+    lblZusammenfassung.Caption = ""
+    lblErgebnis.Caption = ""
+    txtVon.Value = ""
+    txtBis.Value = ""
 End Sub
 
 '------------------------------------------------------------------------------
@@ -44,6 +100,7 @@ Private Sub cmdDatei_Click()
     On Error GoTo EH
     p = modFile.PickFile(modText.T("FRM_IMPORT"))
     If Len(p) = 0 Then Exit Sub
+    ResetSteps
     mPath = p
     txtDatei.Value = p
     mHash = modFile.FileCrc32(p)
@@ -56,18 +113,6 @@ Private Sub cmdDatei_Click()
         If UBound(parts) >= 1 Then impId = CStr(parts(1))
         lblDateiInfo.Caption = lblDateiInfo.Caption & vbLf & modText.T("IMP_DATEI_SCHON_IMPORTIERT", datum, impId)
     End If
-    ' neue Datei: bisherige Schritte verwerfen (auch nach einem Import, dann beginnt ein neuer Durchlauf)
-    mImported = False
-    lblErgebnis.Caption = ""
-    mData = Empty
-    mHeaderRow = 0
-    Set mColMap = Nothing
-    Set mPlan = Nothing
-    Set mState = Nothing
-    lstSpalten.Clear
-    lstVorschau.Clear
-    lblSpaltenInfo.Caption = ""
-    lblZusammenfassung.Caption = ""
     UpdateButtons
     Exit Sub
 EH:
@@ -84,7 +129,7 @@ Private Function LoadColumns() As Boolean
     modApp.BeginBulk
     mData = modFile.ReadTable(mPath, mFirstRow)
     modApp.EndBulk
-    Set mMapping = modImport.LoadMapping(modImportFLM.IMPORT_TYP)
+    Set mMapping = modImport.LoadMapping(ImportTyp())
     mHeaderRow = 0
     If mMapping.Count > 0 Then mHeaderRow = modImport.FindHeaderRow(mData, mMapping)
     lstSpalten.Clear
@@ -126,9 +171,20 @@ End Function
 ' Schritt 3: Pruefen und Vorschau
 '------------------------------------------------------------------------------
 
-Private Sub RunAnalysis()
-    Dim records As Collection, lines As Collection, it As Variant, m As Variant, a() As Variant, i As Long
-    Dim bereich As Variant
+Private Function RunAnalysis() As Boolean
+    Dim lines As Collection
+    Set lines = New Collection
+    If CurrentTyp() = TYP_CATS Then
+        If Not AnalyzeCats(lines) Then Exit Function
+    Else
+        AnalyzeFlm lines
+    End If
+    FillPreview lines
+    RunAnalysis = True
+End Function
+
+Private Sub AnalyzeFlm(ByVal lines As Collection)
+    Dim records As Collection, it As Variant, bereich As Variant
 
     modApp.BeginBulk
     Set mPlan = New clsImportPlan
@@ -139,12 +195,7 @@ Private Sub RunAnalysis()
     modApp.EndBulk
 
     lblZusammenfassung.Caption = modImportFLM.Summary(mPlan)
-
-    Set lines = New Collection
-    For Each m In mPlan.Meldungen
-        lines.Add Array(IIf(m(3) = "FEHLER", modText.T("IMP_BEREICH_FEHLER"), modText.T("IMP_BEREICH_HINWEIS")), _
-                        IIf(Len(CStr(m(0))) > 0, modText.T("IMP_ZEILE", CStr(m(0))), ""), CStr(m(1)), CStr(m(4)))
-    Next m
+    AddMessages lines
     For Each bereich In Array("LIEFERANT", "MITARBEITER", "VERTRAG", "KONDITION", "ZUORDNUNG")
         For Each it In mPlan.Area(CStr(bereich))
             If it(0) <> modImportFLM.AKT_GLEICH Then
@@ -152,18 +203,91 @@ Private Sub RunAnalysis()
             End If
         Next it
     Next bereich
+End Sub
 
-    lstVorschau.Clear
-    If lines.Count > 0 Then
-        ReDim a(0 To lines.Count - 1, 0 To 3)
-        For i = 1 To lines.Count
-            a(i - 1, 0) = lines(i)(0)
-            a(i - 1, 1) = lines(i)(1)
-            a(i - 1, 2) = lines(i)(2)
-            a(i - 1, 3) = lines(i)(3)
-        Next i
-        lstVorschau.List = a
+' CATS: Zeitraum aus den Feldern (beim ersten Mal aus der Datei vorgeschlagen)
+Private Function AnalyzeCats(ByVal lines As Collection) As Boolean
+    Dim von As Date, bis As Date, existing As Variant, n As Long, ci As Object, plan As clsImportPlan
+    Dim k As Variant, m As Variant, parts As Variant, offene As Object
+
+    Set plan = New clsImportPlan
+    If mRecords Is Nothing Then
+        Set mRecords = modImport.ExtractRecords(mData, mHeaderRow, mFirstRow, mColMap, mMapping, plan)
+        If modImportCATS.SuggestPeriod(mRecords, von, bis) Then
+            txtVon.Value = modUI.FormatUserDate(von)
+            txtBis.Value = modUI.FormatUserDate(bis)
+        End If
+    Else
+        ' Fehlermeldungen und Zaehler der Extraktion fuer den neuen Plan erneut erzeugen
+        Set mRecords = modImport.ExtractRecords(mData, mHeaderRow, mFirstRow, mColMap, mMapping, plan)
     End If
+    If Not modParse.TryParseDate(txtVon.Value, "", von) Or Not modParse.TryParseDate(txtBis.Value, "", bis) Then
+        MsgBox modText.T("IMP_ZEITRAUM_UNGUELTIG"), vbExclamation, modText.T("APP_TITEL")
+        Set mPlan = Nothing
+        Exit Function
+    End If
+    If von > bis Then
+        MsgBox modText.T("IMP_ZEITRAUM_UNGUELTIG"), vbExclamation, modText.T("APP_TITEL")
+        Set mPlan = Nothing
+        Exit Function
+    End If
+
+    modApp.BeginBulk
+    modImportCATS.LoadExisting existing, n, ci
+    Set mState = modCatsZuord.LoadState()
+    modImportCATS.Analyze mRecords, plan, von, bis, existing, n, ci, mState, _
+        modConfig.GetBool("ZUORD_R4_AKTIV", False), modConfig.GetBool("ZUORD_R5_AUTO", False), _
+        modConfig.GetText("CATS_STATUS_FILTER", ""), Date
+    modApp.EndBulk
+    Set mPlan = plan
+
+    lblZusammenfassung.Caption = modImportCATS.Summary(mPlan)
+    AddMessages lines
+    For Each k In mPlan.Monate.Keys
+        m = mPlan.Monate(k)
+        lines.Add Array(modText.T("IMP_BEREICH_MONAT"), modImportCATS.PeriodText(CLng(k)), "", _
+            modText.T("IMP_CATS_MONAT_ZEILE", modUI.FormatUserNumber(m(0)), modUI.FormatUserNumber(m(1)), _
+                      modUI.FormatUserNumber(m(2))))
+    Next k
+    Set offene = mPlan.Stats("OFFENE")
+    For Each k In offene.Keys
+        parts = Split(CStr(k), vbTab)
+        lines.Add Array(modText.T("IMP_BEREICH_OFFEN"), "", CStr(parts(0)), _
+            modText.T("IMP_CATS_OFFEN_ZEILE", CStr(parts(1)), modUI.FormatUserNumber(offene(k)), RegelText(CStr(parts(2)))))
+    Next k
+    AnalyzeCats = True
+End Function
+
+Private Function RegelText(ByVal regel As String) As String
+    Select Case regel
+        Case modCatsZuord.REGEL_OFFEN_PERNR: RegelText = modText.T("ZUORD_OFFEN_PERNR")
+        Case modCatsZuord.REGEL_MEHRDEUTIG: RegelText = modText.T("ZUORD_OFFEN_MEHRDEUTIG")
+        Case Else: RegelText = modText.T("ZUORD_OFFEN")
+    End Select
+End Function
+
+Private Sub AddMessages(ByVal lines As Collection)
+    Dim m As Variant
+    For Each m In mPlan.Meldungen
+        lines.Add Array(IIf(m(3) = "FEHLER", modText.T("IMP_BEREICH_FEHLER"), modText.T("IMP_BEREICH_HINWEIS")), _
+                        IIf(Len(CStr(m(0))) > 0, modText.T("IMP_ZEILE", CStr(m(0))), ""), CStr(m(1)), CStr(m(4)))
+    Next m
+End Sub
+
+Private Sub FillPreview(ByVal lines As Collection)
+    Dim a() As Variant, i As Long, ln As Variant
+    lstVorschau.Clear
+    If lines.Count = 0 Then Exit Sub
+    ReDim a(0 To lines.Count - 1, 0 To 3)
+    i = 0
+    For Each ln In lines
+        a(i, 0) = ln(0)
+        a(i, 1) = ln(1)
+        a(i, 2) = ln(2)
+        a(i, 3) = ln(3)
+        i = i + 1
+    Next ln
+    lstVorschau.List = a
 End Sub
 
 Private Function BereichText(ByVal bereich As String) As String
@@ -180,6 +304,16 @@ Private Function AktionText(ByVal aktion As String) As String
     If aktion = modImportFLM.AKT_NEU Then AktionText = modText.T("IMP_AKT_NEU") Else AktionText = modText.T("IMP_AKT_AENDERN")
 End Function
 
+Private Sub cmdPruefen_Click()
+    On Error GoTo EH
+    If IsEmpty(mData) Or mHeaderRow = 0 Or mImported Then Exit Sub
+    RunAnalysis
+    UpdateButtons
+    Exit Sub
+EH:
+    modErr.Handle "frmImport", "cmdPruefen_Click"
+End Sub
+
 '------------------------------------------------------------------------------
 ' Schritt 4: Importieren
 '------------------------------------------------------------------------------
@@ -188,9 +322,11 @@ Private Sub cmdImport_Click()
     Dim quote As Double, maxQuote As Double, importId As String, summaryText As String, status As String
     On Error GoTo EH
     If mPlan Is Nothing Then Exit Sub
-    If mPlan.CountAll(modImportFLM.AKT_NEU) + mPlan.CountAll(modImportFLM.AKT_AENDERN) = 0 Then
-        MsgBox modText.T("IMP_NICHTS_ZU_TUN"), vbInformation, modText.T("APP_TITEL")
-        Exit Sub
+    If CurrentTyp() = TYP_FLM Then
+        If mPlan.CountAll(modImportFLM.AKT_NEU) + mPlan.CountAll(modImportFLM.AKT_AENDERN) = 0 Then
+            MsgBox modText.T("IMP_NICHTS_ZU_TUN"), vbInformation, modText.T("APP_TITEL")
+            Exit Sub
+        End If
     End If
     If mPlan.RowsRead > 0 Then quote = mPlan.ErrorRows() / mPlan.RowsRead
     maxQuote = modConfig.GetNum("IMPORT_FEHLERQUOTE_MAX", 0.05)
@@ -198,14 +334,30 @@ Private Sub cmdImport_Click()
         If MsgBox(modText.T("IMP_FEHLERQUOTE_HOCH", Format$(quote, "0%"), Format$(maxQuote, "0%")), _
                   vbQuestion + vbYesNo + vbDefaultButton2, modText.T("APP_TITEL")) <> vbYes Then Exit Sub
     End If
+    If CurrentTyp() = TYP_CATS Then
+        If mPlan.Stats("ERSETZT") > 0 Then
+            If MsgBox(modText.T("IMP_CATS_ERSETZEN_FRAGE", CStr(mPlan.Stats("ERSETZT")), _
+                      modUI.FormatUserDate(mPlan.PeriodeVon), modUI.FormatUserDate(mPlan.PeriodeBis), _
+                      CStr(mPlan.Stats("IMPORT"))), vbQuestion + vbYesNo + vbDefaultButton2, _
+                      modText.T("APP_TITEL")) <> vbYes Then Exit Sub
+        End If
+    End If
 
     importId = modImport.NewImportId()
-    summaryText = modImportFLM.Commit(mPlan, importId, mState)
+    If CurrentTyp() = TYP_CATS Then
+        summaryText = modImportCATS.Commit(mPlan, importId)
+    Else
+        summaryText = modImportFLM.Commit(mPlan, importId, mState)
+    End If
     If mPlan.MessageCount("FEHLER") + mPlan.MessageCount("WARNUNG") > 0 Then status = "OK_MIT_WARNUNG" Else status = "OK"
-    modImport.WriteHistory importId, modImportFLM.IMPORT_TYP, mPath, mHash, mPlan, status
-    modListen.RefreshAll
+    modImport.WriteHistory importId, ImportTyp(), mPath, mHash, mPlan, status
+    If CurrentTyp() = TYP_CATS Then
+        lblErgebnis.Caption = modText.T("IMP_CATS_ERGEBNIS", importId, summaryText)
+    Else
+        modListen.RefreshAll
+        lblErgebnis.Caption = modText.T("IMP_ERGEBNIS", importId, summaryText)
+    End If
     mImported = True
-    lblErgebnis.Caption = modText.T("IMP_ERGEBNIS", importId, summaryText)
     mpgImport.Value = 3
     UpdateButtons
     Exit Sub
@@ -225,11 +377,12 @@ Private Sub cmdWeiter_Click()
                 MsgBox modText.T("IMP_DATEI_WAEHLEN"), vbExclamation, modText.T("APP_TITEL")
                 Exit Sub
             End If
+            Set mRecords = Nothing
+            Set mPlan = Nothing
             LoadColumns
             mpgImport.Value = 1
         Case 1
-            RunAnalysis
-            mpgImport.Value = 2
+            If RunAnalysis() Then mpgImport.Value = 2
     End Select
     UpdateButtons
     Exit Sub
@@ -255,6 +408,7 @@ Private Sub UpdateButtons()
         cmdWeiter.Enabled = (modImport.MissingRequired(mColMap, mMapping).Count = 0)
     End If
     cmdImport.Enabled = (page = 2 And Not mPlan Is Nothing And Not mImported)
+    cmdPruefen.Enabled = Not mImported
 End Sub
 
 ' Reiter direkt anklicken: nur bis zum bereits erreichten Schritt erlauben

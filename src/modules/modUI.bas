@@ -140,6 +140,31 @@ EH:
     modErr.Handle "modUI", "Btn_ImportFLM"
 End Sub
 
+'' Importassistent CATS-Arbeitszeiten (nur mit Schreibrecht)
+Public Sub Btn_ImportCATS()
+    Dim f As frmImport
+    On Error GoTo EH
+    If Not modSecurity.RequireEdit() Then Exit Sub
+    Set f = New frmImport
+    f.OpenWizard 1
+    Unload f
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ImportCATS"
+End Sub
+
+' Regelkaskade fuer alle CATS-Buchungen neu ausfuehren (nach Pflege von Zuordnungen/Kontierungen)
+Public Sub Btn_CatsNeuzuordnen()
+    Dim msg As String
+    On Error GoTo EH
+    If Not modSecurity.RequireEdit() Then Exit Sub
+    msg = modImportCATS.Neuzuordnen()
+    MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_CatsNeuzuordnen"
+End Sub
+
 Public Sub Btn_Tests()
     On Error GoTo EH
     Application.Run "'" & ThisWorkbook.Name & "'!modTestRunner.Test_RunAll"
@@ -307,6 +332,8 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
 
     SectionLabel ws, "A28", modText.T("START_BEREICH_IMPORT")
     AddButton ws, "btnImportFLM", modText.T("BTN_IMPORT_FLM"), "modUI.Btn_ImportFLM", x0, ws.Range("A29").Top
+    AddButton ws, "btnImportCATS", modText.T("BTN_IMPORT_CATS"), "modUI.Btn_ImportCATS", x1, ws.Range("A29").Top
+    AddButton ws, "btnCatsNeu", modText.T("BTN_CATS_NEU"), "modUI.Btn_CatsNeuzuordnen", x2, ws.Range("A29").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
         SectionLabel ws, "A32", modText.T("START_BEREICH_ENTWICKLUNG")

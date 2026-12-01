@@ -16,6 +16,8 @@ Attribute VB_Exposed = False
 '   Datensatz  Scripting.Dictionary mit den zu schreibenden Feldern
 '   Info       Text fuer die Vorschau (bei AENDERN: "FELD: alt -> neu; ...")
 ' Meldungen: Collection von Array(Zeile, Feld, Wert, Schwere, Meldung), Schwere FEHLER oder WARNUNG.
+' CATS (Periodenersatz): Data/DataRows = kuenftiger Gesamtinhalt von tbl_CATS (bereits zugeordnet),
+' PeriodeVon/Bis = ersetzter Zeitraum, Stats = Zaehler und Stundensummen, Monate = Periode -> Array(alt, neu, zugeordnet).
 '==============================================================================
 Option Explicit
 
@@ -27,6 +29,12 @@ Public Zuordnungen As Collection
 Public Meldungen As Collection
 Public RowsRead As Long
 Public RowsOk As Long
+Public Data As Variant
+Public DataRows As Long
+Public PeriodeVon As Variant
+Public PeriodeBis As Variant
+Public Stats As Object
+Public Monate As Object
 
 Private Sub Class_Initialize()
     Set Lieferanten = New Collection
@@ -35,6 +43,8 @@ Private Sub Class_Initialize()
     Set Konditionen = New Collection
     Set Zuordnungen = New Collection
     Set Meldungen = New Collection
+    Set Stats = CreateObject("Scripting.Dictionary")
+    Set Monate = CreateObject("Scripting.Dictionary")
 End Sub
 
 ' Bereich ueber seinen Namen (LIEFERANT, MITARBEITER, VERTRAG, KONDITION, ZUORDNUNG)

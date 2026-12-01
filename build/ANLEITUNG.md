@@ -138,6 +138,29 @@ Spalten-Mapping nicht übernommen. Danach `Build_Run` und `Test_RunAll`.
    Schritt 3 zeigt den Vertrag 4500000001/10 und die Zuordnung als „ändern“ mit alt → neu; nach dem Import
    steht die Budgetänderung mit Grund „Import …“ in `D_VertragAend`.
 
+## CATS-Import von Hand testen (ab Phase 5a)
+
+Voraussetzung: Der FLM-Handtest aus Phase 4 wurde in dieser Arbeitsmappe ausgeführt (Mitarbeiter
+90000001 usw. und die Verträge 4500000001/10 … existieren). `modBootstrap` muss **nicht** neu importiert werden.
+
+1. Startseite → **Import CATS** → Datei `tests\data\cats_handtest.xlsx`.
+2. **Schritt 2:** Kopfzeile in Zeile 2; die Spalten „Erfassungsuhrzeit“ und „Kurztext“ werden ignoriert.
+3. **Schritt 3:** Zeitraum ist mit `01.01.2026` bis `31.03.2026` vorbelegt. Erwartet:
+   - 9 Zeilen gelesen, 1 nicht übernommen (Statusfilter), 8 Buchungen, 0 ersetzt.
+   - Stunden 62, davon zugeordnet 38 (61,3 %), 3 offene Buchungen.
+   - 1 Hinweis: Personalnummer 77777777 unbekannt.
+   - Monatszeilen 01/2026, 02/2026, 03/2026 und drei Zeilen „Offen“ (unbekannte Personalnummer,
+     Buchung vor Zuordnungsbeginn, Kontierung KST1).
+4. **Importieren** → Schritt 4 zeigt die Import-ID. In `D_CATS` stehen 8 Buchungen mit `ZUORD_REGEL`
+   R1/R2/OFFEN…, in `D_CATS_Monat` die Monatssummen mit PT, EUR und Arbeitstagen.
+5. **Periodenersatz:** Dieselbe Datei erneut importieren → Rückfrage „ersetzt 8 vorhandene Buchungen“ → **Ja**.
+   `D_CATS` hat danach weiterhin 8 Zeilen.
+6. **Teilzeitraum:** Erneut importieren, in Schritt 3 den Zeitraum auf `01.02.2026` bis `28.02.2026` ändern und
+   **Neu prüfen** → 2 Buchungen ersetzen 2 vorhandene, 6 liegen außerhalb. Nicht importieren (Schließen).
+7. **Neu zuordnen:** In `S_Config` `ZUORD_R4_AKTIV` auf `WAHR` setzen, Startseite → **CATS neu zuordnen**.
+   Erwartet: Zuordnungsquote 74,2 %, 2 offene Buchungen (die Buchung auf KST1 hat jetzt R4).
+   Danach `ZUORD_R4_AKTIV` wieder auf `FALSCH` setzen.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

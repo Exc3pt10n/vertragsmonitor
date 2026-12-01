@@ -313,6 +313,44 @@ Jede Zeile speichert `ZUORD_REGEL` → nachvollziehbar, welche Regel gegriffen h
 - *Begründung:* Ein vollständiges Undo für beliebige Importe ist in Excel unverhältnismäßig teuer;
   „letzter Import“ deckt 95 % der realen Fälle ab.
 
+### 12.6a Umsetzung Phase 5a – präzisierte Regeln
+
+Spezifikation und Erwartungswerte: `tools/reference_cats.py` (Golden File `tests/golden/cats_zuordnung.csv`,
+Testdaten `tools/testdata_cats.py`).
+
+- **Zuordnung immer über den ganzen Bestand:** Beim Import wird der künftige Gesamtinhalt von `tbl_CATS`
+  (Bestand außerhalb des Zeitraums + Datei) im Speicher gebildet und vollständig neu zugeordnet. Die Vorschau
+  zeigt damit exakt, was geschrieben wird. *Begründung:* R5 hängt vom Verbrauch ab; eine Zuordnung nur der
+  neuen Zeilen wäre von der Importreihenfolge abhängig und nicht idempotent.
+- **Kandidaten** sind aktive Zuordnungen des Mitarbeiters am Buchungsdatum (leeres Ab/Bis = offen) auf
+  Verträge, die nicht `STORNIERT` und nicht gelöscht sind. Verträge im Status `ENTWURF` zählen mit, weil
+  importierte Verträge zunächst Entwürfe sind.
+- **R0:** Bei mehreren passenden manuellen Regeln gewinnt die mit Kontierung vor der ohne, dann die mit dem
+  späteren „Gültig ab“. Ziel `IGNORIEREN` nimmt die Buchung aus allen Auswertungen.
+- **R1:** Bestellung + Position; ist die Position in CATS leer, genügt die Bestellung, wenn es genau einen
+  Vertrag dazu gibt.
+- **R2 → R3 → R4:** R3 wird nur geprüft, wenn R2 keinen Kandidaten hat, R4 nur, wenn R2 und R3 keinen
+  haben. Mehrere Kandidaten auf einer Stufe → mehrdeutig (R5 oder offen).
+- **R5:** Nach allen anderen Regeln, Buchungen nach Datum. Der Verbrauch je Vertrag beginnt mit den PT aller
+  R0–R4-Buchungen (ganzer Bestand). Kandidaten nach Ende aufsteigend, dann Vertrags-ID; gewählt wird der
+  erste mit Budget > 0 und Verbrauch < Budget, sonst der erste.
+- **Offen** wird nach Grund unterschieden: `OFFEN_PERNR` (Personalnummer unbekannt), `OFFEN_MEHRDEUTIG`,
+  `OFFEN` (keine Regel). Das erleichtert die Klärung (Phase 5b).
+- **Bewertung:** PT = Stunden / `STD_JE_PT` des Vertrags (leer = Standard 8); EUR = PT × Tagessatz am
+  Buchungstag (bei Überschneidung der mit dem späteren „Gültig ab“). Offene und ignorierte Buchungen
+  bekommen PT mit Standard und keine EUR.
+- **Verdichtung** `tbl_CATS_Monat` je Vertrag, MA, Monat und Projekt; offene Buchungen als `OFFEN` mit dem
+  Projekt ihrer Kontierung, ignorierte entfallen. `ARBEITSTAGE` = Arbeitstage des Monats innerhalb der
+  Vertragslaufzeit. Die Tabelle wird bei jedem Import und bei „CATS neu zuordnen“ vollständig neu geschrieben.
+- **Statusfilter:** `CATS_STATUS_FILTER` (mehrere Werte mit Komma). Ist die Statusspalte vorhanden, werden
+  Zeilen mit anderem oder leerem Status nicht übernommen (gezählt, kein Fehler).
+- **Schutz:** Rückfrage, wenn vorhandene Buchungen ersetzt werden; Hinweis bei Monaten im Zeitraum, die in
+  der Datei keine, im Bestand aber Stunden haben.
+- **„CATS neu zuordnen“** (Startseite) führt die Regelkaskade nach Pflege von Zuordnungen, Kontierungen,
+  Mitarbeitern oder manuellen Regeln erneut für alle Buchungen aus.
+- **Noch nicht umgesetzt (5b):** Klärungsliste `L_Klaerung`, `frmKlaerung` zum Anlegen manueller Regeln,
+  „Mitarbeiter anlegen“ aus unbekannten Personalnummern. Sicherungskopie vor dem Import (12.6) folgt mit 5b.
+
 *Typischer Konfliktfall bei Externen (K1):* Ein Externer hat einen Alt- und einen Anschlussvertrag auf
 **demselben** PSP-Element mit überlappender Laufzeit. R2 findet dann zwei Kandidaten. Lösung:
 Zuordnungszeiträume im Tool überlappungsfrei pflegen (Formular warnt) oder R5 aktivieren.

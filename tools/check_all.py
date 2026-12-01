@@ -4,7 +4,7 @@ import sys
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-steps = [["gen_modschema.py", "--check"], ["check_schema.py"], ["lint_vba.py"], ["reference_calendar.py", "--check"], ["reference_import_flm.py", "--check"]]
+steps = [["gen_modschema.py", "--check"], ["check_schema.py"], ["lint_vba.py"], ["reference_calendar.py", "--check"], ["reference_import_flm.py", "--check"], ["reference_cats.py", "--check"]]
 rc = 0
 for st in steps:
     print("== %s" % " ".join(st))

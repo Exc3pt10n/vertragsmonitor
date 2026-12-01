@@ -205,6 +205,53 @@ Public Sub Clear()
     mDirty = True
 End Sub
 
+' Lebende Zeilen als Array (1..n, 1..Spalten + extraCols); n = LiveCount. Bei 0 Zeilen ein
+' Array mit einer leeren Zeile (VBA kennt keine leeren Arrays). Fuer Massenverarbeitung (CATS).
+Public Function ToArray(Optional ByVal extraCols As Long = 0) As Variant
+    Dim a() As Variant, i As Long, j As Long, k As Long, n As Long
+    EnsureLoaded
+    n = LiveCount
+    If n = 0 Then
+        ReDim a(1 To 1, 1 To mCols + extraCols)
+    Else
+        ReDim a(1 To n, 1 To mCols + extraCols)
+    End If
+    For i = 1 To mRows
+        If Not mDeleted(i) Then
+            k = k + 1
+            For j = 1 To mCols
+                a(k, j) = mData(i, j)
+            Next j
+        End If
+    Next i
+    ToArray = a
+End Function
+
+' Ersetzt den gesamten Speicherstand durch die ersten n Zeilen von data (Spalten 1..ColCount in
+' Tabellenreihenfolge, weitere Spalten werden ignoriert). Geschrieben wird erst mit Flush.
+Public Sub ReplaceData(ByVal data As Variant, ByVal n As Long)
+    Dim i As Long, j As Long
+    EnsureLoaded
+    mRows = n
+    mCap = n
+    If mCap < 16 Then mCap = 16
+    ReDim mData(1 To mCap, 1 To mCols)
+    ReDim mDeleted(1 To mCap)
+    For i = 1 To n
+        For j = 1 To mCols
+            mData(i, j) = data(i, j)
+        Next j
+    Next i
+    If Not mIndex Is Nothing Then
+        mIndex.RemoveAll
+        mKeyCount.RemoveAll
+        For i = 1 To mRows
+            IndexAdd i
+        Next i
+    End If
+    mDirty = True
+End Sub
+
 '------------------------------------------------------------------------------
 ' Index
 '------------------------------------------------------------------------------

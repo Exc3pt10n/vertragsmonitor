@@ -252,6 +252,16 @@ Public Sub WriteHistory(ByVal importId As String, ByVal importTyp As String, ByV
     tb.SetValue r, COL_ZEILEN_FEHLER, plan.ErrorRows()
     tb.SetValue r, COL_STATUS, status
     tb.SetValue r, COL_BEMERKUNG, plan.MessageCount("WARNUNG") & " Hinweise"
+    If plan.Stats.Exists("IMPORT") Then
+        ' Periodenersatz (CATS)
+        tb.SetValue r, COL_PERIODE_VON, plan.PeriodeVon
+        tb.SetValue r, COL_PERIODE_BIS, plan.PeriodeBis
+        tb.SetValue r, COL_ZEILEN_NEU, plan.Stats("IMPORT")
+        tb.SetValue r, COL_ZEILEN_ERSETZT, plan.Stats("ERSETZT")
+        tb.SetValue r, COL_ZEILEN_OFFEN, plan.Stats("OFFEN")
+        tb.SetValue r, COL_STD_GESAMT, plan.Stats("STD_NEU")
+        tb.SetValue r, COL_STD_ZUGEORDNET, plan.Stats("STD_ZUGEORDNET")
+    End If
     tb.Flush
 
     If plan.Meldungen.Count = 0 Then Exit Sub

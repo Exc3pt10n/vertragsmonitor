@@ -59,6 +59,53 @@ def write_flm(openpyxl):
     wb.save(os.path.join(DATA, "flm_sample.xlsx"))
 
 
+def write_cats(openpyxl):
+    """tests/data/cats_sample.xlsx und cats_<tabelle>.csv (Stammdaten) aus tools/testdata_cats.py"""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import testdata_cats as T
+    for name, recs in T.STAMM.items():
+        cols = []
+        for r in recs:
+            for k in r:
+                if k not in cols:
+                    cols.append(k)
+        lines = [";".join(cols)]
+        for r in recs:
+            vals = []
+            for c in cols:
+                v = r.get(c)
+                if v is None:
+                    vals.append("")
+                elif isinstance(v, bool):
+                    vals.append("TRUE" if v else "FALSE")
+                elif isinstance(v, dt.date):
+                    vals.append(v.isoformat())
+                else:
+                    vals.append(str(v))
+            lines.append(";".join(vals))
+        with open(os.path.join(DATA, "cats_%s.csv" % name), "w", encoding="utf-8", newline="") as f:
+            f.write("\n".join(lines) + "\n")
+    for name, rows in (("cats_sample.xlsx", T.ROWS), ("cats_handtest.xlsx", T.HANDTEST_ROWS)):
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Sheet1"
+        for r in T.TITLE_ROWS:
+            ws.append(r)
+        ws.append(T.HEADERS)
+        for r in rows:
+            ws.append([dt.datetime(v.year, v.month, v.day) if isinstance(v, dt.date) else v for v in r])
+        for row in ws.iter_rows(min_row=T.HEADER_EXCEL_ROW + 1):
+            for c in row:
+                if isinstance(c.value, dt.datetime):
+                    c.number_format = "DD.MM.YYYY"
+                elif isinstance(c.value, str) and c.value.isdigit():
+                    c.number_format = "@"
+        wb.properties.created = dt.datetime(2026, 1, 1)
+        wb.properties.modified = dt.datetime(2026, 1, 1)
+        wb.save(os.path.join(DATA, name))
+
+
 def main():
     os.makedirs(DATA, exist_ok=True)
     with open(os.path.join(DATA, "csv_utf8.csv"), "wb") as f:
@@ -86,6 +133,7 @@ def main():
     wb.properties.modified = dt.datetime(2026, 1, 1)
     wb.save(os.path.join(DATA, "sample.xlsx"))
     write_flm(openpyxl)
+    write_cats(openpyxl)
     print("Testdaten geschrieben nach tests/data")
 
 
