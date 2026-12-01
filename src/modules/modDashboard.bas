@@ -368,6 +368,7 @@ Private Sub Termine(ByVal ws As Worksheet)
     SetF ws, "H11", a & "(r_>=31)*(r_<=60)))", PFX & "K_A60", "0"
     SetF ws, "J11", a & "(r_>=61)*(r_<=90)))", PFX & "K_A90", "0"
     ws.Range("D10:J11").Font.Bold = True
+    ws.Range("D9:J11").HorizontalAlignment = xlCenter    ' Zahlen unter ihren Ueberschriften
     ws.Range("D10").Font.Color = RGB(192, 0, 0)
     ws.Range("L10").Value = modText.T("DB_LISTE_AUSLAUF")
     ws.Range("L10").Font.Italic = True
@@ -454,17 +455,30 @@ Private Sub Diagramme(ByVal ws As Worksheet)
     AddSerie ch, modListen.AmpelText("GRAU"), "C_GRAU", "C_ART", RGB(166, 166, 166)
     AddSerie ch, modListen.AmpelText("GRUEN"), "C_GRUEN", "C_ART", RGB(112, 173, 71)
     ch.ChartType = xlBarStacked
+    Achse ch, "0", 1
 
     Set ch = NewChart(ws, ws.Range("H13:M29"), "chtProjekte", modText.T("DB_C_PROJEKTE"))
     AddSerie ch, modText.T("SP_BUDGET_EUR"), "C_PROJ_BUDGET", "C_PROJ", RGB(191, 191, 191)
     AddSerie ch, modText.T("SP_FC_EUR"), "C_PROJ_FC", "C_PROJ", RGB(68, 114, 196)
     ch.ChartType = xlBarClustered
+    Achse ch, "#,##0"
 
     Set ch = NewChart(ws, ws.Range("B31:M46"), "chtVerlauf", modText.T("DB_C_VERLAUF"))
     AddSerie ch, modText.T("SP_FC_EUR"), "C_DAT_FC", "C_DAT", RGB(68, 114, 196)
     AddSerie ch, modText.T("SP_BUDGET_EUR"), "C_DAT_BUDGET", "C_DAT", RGB(127, 127, 127)
     ch.ChartType = xlLineMarkers
     ch.SeriesCollection(2).Format.Line.DashStyle = msoLineDash
+    Achse ch, "#,##0"
+End Sub
+
+' Wertachse: Zahlenformat, bei Anzahlen ganzzahlige Teilung; Minimum 0
+Private Sub Achse(ByVal ch As Chart, ByVal fmt As String, Optional ByVal teilung As Double = 0)
+    On Error Resume Next   ' reine Darstellung - darf den Aufbau nicht abbrechen
+    With ch.Axes(xlValue)
+        .TickLabels.NumberFormat = fmt
+        .MinimumScale = 0
+        If teilung > 0 Then .MajorUnit = teilung
+    End With
 End Sub
 
 Private Function NewChart(ByVal ws As Worksheet, ByVal area As Range, ByVal nm As String, ByVal title As String) As Chart
