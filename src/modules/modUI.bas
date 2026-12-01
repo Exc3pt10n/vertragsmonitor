@@ -196,7 +196,7 @@ Public Sub EnsureNavButtons()
             Case "L_", "DB_"
                 wasProt = modApp.UnprotectSheet(ws)
                 For i = ws.Shapes.Count To 1 Step -1
-                    If ws.Shapes(i).Name = NAV_BUTTON Then ws.Shapes(i).Delete
+                    If Left$(ws.Shapes(i).Name, Len(NAV_BUTTON)) = NAV_BUTTON Then ws.Shapes(i).Delete
                 Next i
                 If modApp.SheetPrefix(ws.Name) = "L_" Then
                     ws.Rows(3).RowHeight = 24
@@ -208,9 +208,83 @@ Public Sub EnsureNavButtons()
                 End If
                 AddButton ws, NAV_BUTTON, modText.T("BTN_STARTSEITE"), "modUI.Btn_Startseite", x, y, 120, 20, 9
                 NichtDrucken ws.Shapes(NAV_BUTTON)
+                ' Dashboards: PDF-Export (und im Vertrags-Dashboard "Vertrag bearbeiten") links daneben
+                Select Case ws.Name
+                    Case modDashboard.SHEET_DB_MANAGEMENT: NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_DashboardPdf", "J1"
+                    Case modDashboard.SHEET_DB_PROJEKT: NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfProjekt", "J1"
+                    Case modDashboard.SHEET_DB_VERTRAG
+                        NavExtra ws, "Pdf", "BTN_ALS_PDF", "modUI.Btn_PdfVertrag", "J1"
+                        NavExtra ws, "Bearbeiten", "BTN_VERTRAG_OEFFNEN", "modUI.Btn_VertragAusDashboard", "H1"
+                End Select
                 If wasProt Then modApp.ProtectSheet ws
         End Select
     Next ws
+End Sub
+
+Private Sub NavExtra(ByVal ws As Worksheet, ByVal suffix As String, ByVal textKey As String, ByVal macroName As String, _
+                     ByVal addr As String)
+    AddButton ws, NAV_BUTTON & suffix, modText.T(textKey), macroName, ws.Range(addr).Left, ws.Range(addr).Top, 120, 20, 9
+    NichtDrucken ws.Shapes(NAV_BUTTON & suffix)
+End Sub
+
+' Drilldown: Vertrags- bzw. Projekt-Dashboard mit Auswahl oeffnen
+Public Sub OpenVertragDashboard(ByVal vertragId As String)
+    modDashboard.SetAuswahl modDashboard.NAME_V_SEL, vertragId
+    GotoSheet modDashboard.SHEET_DB_VERTRAG
+End Sub
+
+Public Sub OpenProjektDashboard(ByVal projektId As String)
+    modDashboard.SetAuswahl modDashboard.NAME_P_SEL, projektId
+    GotoSheet modDashboard.SHEET_DB_PROJEKT
+End Sub
+
+Public Sub Btn_VertragDashboard()
+    On Error GoTo EH
+    GotoSheet modDashboard.SHEET_DB_VERTRAG
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_VertragDashboard"
+End Sub
+
+Public Sub Btn_ProjektDashboard()
+    On Error GoTo EH
+    GotoSheet modDashboard.SHEET_DB_PROJEKT
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ProjektDashboard"
+End Sub
+
+' Gewaehlten Vertrag des Dashboards in der Maske oeffnen
+Public Sub Btn_VertragAusDashboard()
+    Dim id As String
+    On Error GoTo EH
+    id = modDashboard.Auswahl(modDashboard.NAME_V_SEL)
+    If Len(id) = 0 Then
+        MsgBox modText.T("DB_KEINE_AUSWAHL"), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    OpenVertrag id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_VertragAusDashboard"
+End Sub
+
+Public Sub Btn_PdfVertrag()
+    PdfExport modDashboard.SHEET_DB_VERTRAG, modDashboard.Auswahl(modDashboard.NAME_V_SEL)
+End Sub
+
+Public Sub Btn_PdfProjekt()
+    PdfExport modDashboard.SHEET_DB_PROJEKT, modDashboard.Auswahl(modDashboard.NAME_P_SEL)
+End Sub
+
+Private Sub PdfExport(ByVal sheetName As String, ByVal zusatz As String)
+    Dim path As String
+    On Error GoTo EH
+    path = modDashboard.ExportPdf(sheetName, zusatz)
+    MsgBox modText.T("DB_PDF_FERTIG", path), vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "PdfExport"
 End Sub
 
 ' Schaltflaeche nicht drucken (PrintObject gibt es nur am DrawingObject, nicht am Shape)
@@ -505,7 +579,11 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnImportHistorie", modText.T("BTN_IMPORTHISTORIE"), "modUI.Btn_ImportHistorie", x2, ws.Range("A36").Top
 
     AddButton ws, "btnDashboard", modText.T("BTN_DASHBOARD"), "modUI.Btn_Dashboard", x0, ws.Range("A39").Top
-    AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x1, ws.Range("A39").Top
+    AddButton ws, "btnProjektDashboard", modText.T("BTN_PROJEKT_DASHBOARD"), "modUI.Btn_ProjektDashboard", x1, _
+              ws.Range("A39").Top
+    AddButton ws, "btnVertragDashboard", modText.T("BTN_VERTRAG_DASHBOARD"), "modUI.Btn_VertragDashboard", x2, _
+              ws.Range("A39").Top
+    AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x0, ws.Range("A41").Top
 
     SectionLabel ws, "A43", modText.T("START_BEREICH_VERWALTUNG")
     AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A44").Top

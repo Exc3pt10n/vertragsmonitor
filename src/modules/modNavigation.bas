@@ -9,6 +9,10 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
     Dim listName As String, tbl As ListObject, key As String
     On Error GoTo EH
     If TypeName(sh) <> "Worksheet" Then Exit Sub
+    If modApp.SheetPrefix(sh.Name) = "DB_" Then
+        DashboardDrilldown sh, target, cancel
+        Exit Sub
+    End If
 
     Select Case sh.Name
         Case modListen.SHEET_L_MA: listName = modListen.LIST_MA
@@ -41,12 +45,37 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
     Select Case sh.Name
         Case modListen.SHEET_L_MA: modUI.OpenMitarbeiter key
         Case modListen.SHEET_L_PROJEKT: modUI.OpenProjekt key
-        Case modListen.SHEET_L_VERTRAG, modListen.SHEET_L_RISIKEN, modListen.SHEET_L_AUSLAUF: modUI.OpenVertrag key
+        Case modListen.SHEET_L_VERTRAG: modUI.OpenVertrag key
+        Case modListen.SHEET_L_RISIKEN, modListen.SHEET_L_AUSLAUF: modUI.OpenVertragDashboard key   ' Auswertung
     End Select
     Exit Sub
 EH:
     modErr.Handle "modNavigation", "OnDoubleClick"
 End Sub
+
+' Doppelklick auf eine Vertrags- oder Projekt-ID in einem Dashboard oeffnet das passende Dashboard
+' (Auswahlzellen C3 ausgenommen, dort bleibt die normale Eingabe).
+Private Sub DashboardDrilldown(ByVal ws As Worksheet, ByVal target As Range, ByRef cancel As Boolean)
+    Dim v As String
+    If target.Cells(1, 1).Address(False, False) = "C3" Then Exit Sub
+    If IsError(target.Cells(1, 1).Value) Then Exit Sub
+    v = Trim$(CStr(target.Cells(1, 1).Value))
+    If Len(v) = 0 Then Exit Sub
+    If InColumn(T_KENNZAHL, COL_VERTRAG_ID, v) Then
+        cancel = True
+        modUI.OpenVertragDashboard v
+    ElseIf InColumn(T_PROJEKT_KENNZAHL, COL_PROJEKT_ID, v) Then
+        cancel = True
+        modUI.OpenProjektDashboard v
+    End If
+End Sub
+
+Private Function InColumn(ByVal tableName As String, ByVal colName As String, ByVal v As String) As Boolean
+    Dim rng As Range
+    Set rng = modData.Lo(tableName).ListColumns(colName).DataBodyRange
+    If rng Is Nothing Then Exit Function
+    InColumn = (Application.WorksheetFunction.CountIf(rng, v) > 0)
+End Function
 
 Private Function FindList(ByVal ws As Worksheet, ByVal listName As String) As ListObject
     Dim tbl As ListObject

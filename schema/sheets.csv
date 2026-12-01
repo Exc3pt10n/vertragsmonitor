@@ -2,6 +2,8 @@
 BLATT;TABELLE;BESCHREIBUNG
 UI_Start;;Startseite und Navigation
 DB_Management;;Management-Dashboard (Formeln auf R_-Tabellen, Filter per Dropdown)
+DB_Projekt;;Projekt-Dashboard (Auswahl per Dropdown oder Doppelklick auf eine Projekt-ID)
+DB_Vertrag;;Vertrags-Dashboard (Auswahl per Dropdown oder Doppelklick auf eine Vertrags-ID)
 L_Mitarbeiter;;Liste aller Mitarbeiter (nur Ansicht, Doppelklick öffnet die Maske)
 L_Projekte;;Liste aller Projekte (nur Ansicht, Doppelklick öffnet die Maske)
 L_Vertraege;;Liste aller Verträge (nur Ansicht, Doppelklick öffnet den Vertragsassistenten)

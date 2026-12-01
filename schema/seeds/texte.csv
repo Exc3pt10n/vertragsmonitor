@@ -469,3 +469,80 @@ DB_C_PROJEKTE;Budget und Forecast je Projekt (EUR)
 DB_C_VERLAUF;Prognoseverlauf gesamt (alle Verträge, EUR)
 BTN_STARTSEITE;« Startseite
 DB_PDF_NUR_LOKAL;Der PDF-Export braucht eine lokal gespeicherte Arbeitsmappe.
+BTN_ALS_PDF;Als PDF
+BTN_PROJEKT_DASHBOARD;Projekt-Dashboard
+BTN_VERTRAG_DASHBOARD;Vertrags-Dashboard
+BTN_VERTRAG_OEFFNEN;Vertrag bearbeiten
+DB_KEINE_AUSWAHL;Bitte zuerst oben einen Vertrag auswählen.
+DB_V_TITEL;Vertrags-Dashboard
+DB_V_AUSWAHL;Vertrag
+DB_V_VERTRAGSNR;Vertragsnummer
+DB_V_VERL_OPTION;Verlängerungsoption
+DB_V_KUEND_FRIST;Kündigungsfrist (Tage)
+DB_V_PROJEKTLEITER;Projektleiter
+DB_V_VERANTWORTLICH;Verantwortlich
+DB_V_MAX_PT;Max PT
+DB_V_MAX_EUR;Max EUR
+DB_V_K_PT;Verbrauch PT
+DB_V_K_EUR;Verbrauch EUR
+DB_V_K_ZEIT;Zeitfortschritt
+DB_V_K_REST;Rest PT
+DB_V_K_FC;Forecast PT zum Ende
+DB_V_IST_EUR;Ist EUR
+DB_V_SOLL_PT;Soll PT
+DB_V_REST_EUR;Rest EUR
+DB_V_REICHWEITE_HINWEIS;leer = Budget reicht bis Vertragsende
+DB_V_C_BURNUP;Burn-up: Ist, Forecast mit Korridor, Budget, Soll (PT kumuliert)
+DB_V_C_MONAT;Verbrauch je Monat (PT)
+DB_V_C_PROGNOSE;Prognoseverlauf: Forecast PT zum Ende je Datenstand
+DB_V_S_IST;Ist kumuliert
+DB_V_S_FC;Forecast kumuliert
+DB_V_S_MIN;Korridor min
+DB_V_S_MAX;Korridor max
+DB_V_S_SOLL;Soll (linear)
+DB_V_S_IST_PT;Ist PT
+DB_V_S_FC_PT;Forecast PT
+DB_V_S_FC_ENDE;Forecast PT zum Ende
+DB_V_FC_DETAILS;Forecast-Details
+DB_V_METHODE;Methode
+DB_V_RATE_3M;Rate 3 Monate (PT/AT)
+DB_V_RATE_6M;Rate 6 Monate (PT/AT)
+DB_V_RATE_GES;Rate gesamt (PT/AT)
+DB_V_FC_MIN;Korridor PT min
+DB_V_FC_MAX;Korridor PT max
+DB_V_OVERRIDE;Anpassung aktiv
+DB_V_ANPASSUNGEN;Forecast-Anpassungen
+DB_V_SP_ART;Art
+DB_V_SP_WERT;Wert
+DB_V_SP_GUELTIG_BIS;gültig bis
+DB_V_SP_BEGRUENDUNG;Begründung
+DB_V_AMPEL_DETAIL;Ampel je Indikator
+DB_V_SP_INDIKATOR;Indikator
+DB_V_SP_MESSWERT;Messwert
+DB_V_SP_GELB;Gelb ab
+DB_V_SP_ROT;Rot ab
+DB_V_SP_TEXT;Erläuterung
+DB_V_KONDITIONEN;Tagessätze
+DB_V_SP_AB;gültig ab
+DB_V_SP_BIS;gültig bis
+DB_V_SP_TAGESSATZ;Tagessatz EUR
+DB_V_MASSNAHMEN;Maßnahmen
+DB_V_SP_TITEL;Titel
+DB_V_SP_FAELLIG;fällig
+DB_V_HISTORIE;Letzte Änderungen
+DB_V_SP_FELD;Feld
+DB_V_SP_ALT;alt
+DB_V_SP_NEU;neu
+DB_P_TITEL;Projekt-Dashboard
+DB_P_AUSWAHL;Projekt
+DB_P_K_BUDGET;Projektbudget EUR
+DB_P_ABDECKUNG;Abdeckung durch Verträge
+DB_P_K_VERTRAGSBUDGET;Summe Vertragsbudgets EUR
+DB_P_VERTRAEGE;Verträge
+DB_P_C_BUDGET;Budgetübersicht (EUR)
+DB_P_C_VERLAUF;Verlauf Ist und Forecast kumuliert (EUR)
+DB_P_S_FCREST;Forecast-Rest
+DB_P_S_REST;Rest bis Budget
+DB_P_S_UEBER;Überschreitung
+DB_P_VERTRAGSLISTE;Verträge des Projekts (nach Risiko)
+DB_P_SP_VERBRAUCH;Verbrauch EUR %

@@ -8,6 +8,12 @@ Erzeugt tests/golden/dashboard.csv, Format ART;VARIANTE;SCHLUESSEL;FELD;WERT:
   CHART_ART;<Var>;<Vertragsart>;ROT|GELB|GRAU|GRUEN;<Anzahl>
   CHART_PROJ;<Var>;<Projekt>;BUDGET|FC;<EUR>
   VERLAUF;ALLE;<Datenstand>;FC|BUDGET;<EUR>
+Phase 8b (Auswahl je Dashboard, Kennzahlen und Diagrammdaten):
+  DBV_KPI;<VERTRAG_ID>;<Feld>;;<Wert>       DB_Vertrag (Kacheln aus tbl_Kennzahl)
+  DBV_BURN;<VERTRAG_ID>;<Monatsende>;ISTKUM|FCKUM|MIN|MAX|SOLL;<PT> (leer = #NV, nicht gezeichnet)
+  DBV_SNAP;<VERTRAG_ID>;<Datenstand>;FC|BUDGET;<PT>;  DBV_COUNT;<VERTRAG_ID>;BURN|AMPEL|KOND|SNAP;;<n>
+  DBP_KPI;<PROJEKT_ID>;<Name>;;<Wert>        DB_Projekt (Kopf, Budgetuebersicht)
+  DBP_VERTRAG;<PROJEKT_ID>;<Rang>;VERTRAG_ID;<id>   DBP_VERLAUF;<PROJEKT_ID>;<Monatsende>;ISTKUM|FCKUM;<EUR>
 
 Filter (leer = alle): Vertragsart, Lieferant, Projekt-Verantwortlicher (ueber tbl_Projekt_Kennzahl). Maske M.
 Regeln (leere Zahl = 0):
@@ -24,7 +30,17 @@ Regeln (leere Zahl = 0):
   Chart Ampel je Vertragsart (M, Art vorhanden, Arten sortiert); Chart Projekte: Summe Budget und
   Summe FC (FC_EUR_ENDE, sonst IST_EUR) je Projekt (M, Projekt vorhanden).
   Prognoseverlauf (ohne Filter): je Datenstand der Snapshots Summe FC_EUR_ENDE und Summe BUDGET_EUR.
+DB_Vertrag: Burn-up aus tbl_Forecast_Monat (IST- und FC-Zeilen des Vertrags nach Periode, x = Monatsende):
+  ISTKUM = KUM_PT der IST-Zeilen; FCKUM = KUM_PT der FC-Zeilen und der letzten IST-Zeile (Anschluss);
+  MIN/MAX (Korridor) nur dort: i + (KUM_PT - i) x (FC_PT_MIN bzw. FC_PT_MAX - i) / (FC_PT_ENDE - i), i = IST_PT,
+  bei FC_PT_ENDE = i der KUM_PT; SOLL = BUDGET_PT x Anteil Kalendertage Start..min(Monatsende, Ende) an der
+  Laufzeit (0..1), leer ohne Budget. Prognoseverlauf: Snapshots des Vertrags nach Datenstand (FC_PT_ENDE, BUDGET_PT).
+DB_Projekt: Budgetbasis B = Projektbudget, sonst Summe Vertragsbudgets; FCREST = FC - IST, REST = max(0, B - FC),
+  UEBER = max(0, FC - B), ABDECKUNG = Summe Vertragsbudgets / Projektbudget. Vertragsliste nach RISIKO_SCORE
+  absteigend, dann VERTRAG_ID. Verlauf: je Periode der Projektvertraege Summe EUR (leer = 0), kumuliert;
+  ISTKUM nur IST-Zeilen bis zur Periode von D, FCKUM (IST + FC) ab der Periode von D.
 """
+import datetime as dt
 import os
 import sys
 
@@ -155,7 +171,104 @@ def build():
     for d in v:
         for f in ("FC", "BUDGET"):
             out.append("VERLAUF;ALLE;%s;%s;%s" % (d.isoformat(), f, C.fmt(v[d][f])))
+    out += build_8b()
     return "\n".join(out) + "\n"
+
+
+def monatsende(p):
+    y, m = divmod(p, 100)
+    return (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1))
+
+
+def dbv(vid, res, ist, fc, vout, detail):
+    k = res[vid]
+    out = []
+    for f in ("IST_PT", "BUDGET_PT", "VERBRAUCH_PT_PCT", "IST_EUR", "BUDGET_EUR", "VERBRAUCH_EUR_PCT", "ZEIT_PCT",
+              "BURN_INDEX", "REST_PT", "REST_EUR", "FC_PT_ENDE", "FC_EUR_ENDE", "FC_METHODE", "RATE_FC",
+              "REICHWEITE_DATUM", "ENTSCHEIDUNG_BIS"):
+        out.append("DBV_KPI;%s;%s;;%s" % (vid, f, C.fmt(k.get(f))))
+    out.append("DBV_KPI;%s;AMPEL;;%s" % (vid, vout[vid]["AMPEL"]))
+    rows = sorted([(int(key.split("|")[1]), "IST", r) for key, r in ist.items() if key.split("|")[0] == vid] +
+                  [(int(key.split("|")[1]), "FC", r) for key, r in fc.items() if key.split("|")[0] == vid])
+    last_ist = max([p for p, t, _ in rows if t == "IST"], default=None)
+    i, fe = k.get("IST_PT"), k.get("FC_PT_ENDE")
+    out.append("DBV_COUNT;%s;BURN;;%d" % (vid, len(rows)))
+    for p, t, r in rows:
+        me = monatsende(p)
+        kum = r["KUM_PT"]
+        vals = {"ISTKUM": kum if t == "IST" else None}
+        anschluss = t == "FC" or p == last_ist
+        vals["FCKUM"] = kum if anschluss else None
+        for name, grenze in (("MIN", k.get("FC_PT_MIN")), ("MAX", k.get("FC_PT_MAX"))):
+            if not anschluss or fe is None or grenze is None:
+                vals[name] = None
+            elif fe == i:
+                vals[name] = kum
+            else:
+                vals[name] = i + (kum - i) * (grenze - i) / (fe - i)
+        S, E, b = k.get("START"), k.get("ENDE"), k.get("BUDGET_PT")
+        if b is None or S is None or E is None:
+            vals["SOLL"] = None
+        else:
+            anteil = ((min(me, E) - S).days + 1) / ((E - S).days + 1)
+            vals["SOLL"] = b * min(1.0, max(0.0, anteil))
+        for f in ("ISTKUM", "FCKUM", "MIN", "MAX", "SOLL"):
+            out.append("DBV_BURN;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
+    out.append("DBV_COUNT;%s;AMPEL;;%d" % (vid, sum(1 for x in detail if x.startswith(vid + "|"))))
+    out.append("DBV_COUNT;%s;KOND;;%d" % (vid, sum(1 for x in T.STAMM["kondition"] if x["VERTRAG_ID"] == vid)))
+    D = T.DATENSTAND
+    snaps = [s for s in T.STAMM["snapshot"] if s["DATENSTAND"] != D and s["VERTRAG_ID"] == vid]
+    snaps.append({"DATENSTAND": D, "FC_PT_ENDE": k.get("FC_PT_ENDE"), "BUDGET_PT": k.get("BUDGET_PT")})
+    snaps.sort(key=lambda s: s["DATENSTAND"])
+    out.append("DBV_COUNT;%s;SNAP;;%d" % (vid, len(snaps)))
+    for s_ in snaps:
+        out.append("DBV_SNAP;%s;%s;FC;%s" % (vid, s_["DATENSTAND"].isoformat(), C.fmt(n(s_.get("FC_PT_ENDE")))))
+        out.append("DBV_SNAP;%s;%s;BUDGET;%s" % (vid, s_["DATENSTAND"].isoformat(), C.fmt(n(s_.get("BUDGET_PT")))))
+    return out
+
+
+def dbp(pid, res, ist, fc, vout, prs):
+    p = prs[pid]
+    out = []
+    b = p["BUDGET_EUR"] if p.get("BUDGET_EUR") is not None else p["SUMME_VERTRAGSBUDGET_EUR"]
+    kpi = {"IST_EUR": p["IST_EUR"], "FC_EUR": p["FC_EUR"], "SUMME_VERTRAGSBUDGET_EUR": p["SUMME_VERTRAGSBUDGET_EUR"],
+           "MEHRKOSTEN_EUR": p["MEHRKOSTEN_EUR"], "ANZ_VERTRAEGE": p["ANZ_VERTRAEGE"],
+           "ABDECKUNG": p["SUMME_VERTRAGSBUDGET_EUR"] / p["BUDGET_EUR"] if p.get("BUDGET_EUR") else None,
+           "FCREST": p["FC_EUR"] - p["IST_EUR"], "REST": max(0.0, b - p["FC_EUR"]), "UEBER": max(0.0, p["FC_EUR"] - b)}
+    for f in kpi:
+        out.append("DBP_KPI;%s;%s;;%s" % (pid, f, C.fmt(kpi[f])))
+    mine = [vid for vid in res if res[vid].get("PROJEKT_ID") == pid]
+    for i, vid in enumerate(sorted(mine, key=lambda v: (-vout[v]["RISIKO_SCORE"], v)), 1):
+        out.append("DBP_VERTRAG;%s;%d;VERTRAG_ID;%s" % (pid, i, vid))
+    out.append("DBP_COUNT;%s;VERTRAG;;%d" % (pid, len(mine)))
+    rows = [(int(key.split("|")[1]), "IST", r) for key, r in ist.items() if key.split("|")[0] in mine] + \
+           [(int(key.split("|")[1]), "FC", r) for key, r in fc.items() if key.split("|")[0] in mine]
+    pd = C.per(T.DATENSTAND)
+    pers = sorted({x[0] for x in rows})
+    ci = ca = 0.0
+    out.append("DBP_COUNT;%s;VERLAUF;;%d" % (pid, len(pers)))
+    for q in pers:
+        ci += sum(n(r["EUR"]) for p_, t, r in rows if p_ == q and t == "IST")
+        ca += sum(n(r["EUR"]) for p_, t, r in rows if p_ == q)
+        me = monatsende(q).isoformat()
+        out.append("DBP_VERLAUF;%s;%s;ISTKUM;%s" % (pid, me, C.fmt(ci if q <= pd else None)))
+        out.append("DBP_VERLAUF;%s;%s;FCKUM;%s" % (pid, me, C.fmt(ca if q >= pd else None)))
+    return out
+
+
+def build_8b():
+    res, ist, fc, mas, prs = C.calc_all(T.STAMM, T.DATENSTAND, {})
+    detail, vout, _, _ = A.calc(T.STAMM, T.DATENSTAND, True)
+    out = []
+    for vid in DBV_VERTRAEGE:
+        out += dbv(vid, res, ist, fc, vout, detail)
+    for pid in DBP_PROJEKTE:
+        out += dbp(pid, res, ist, fc, vout, prs)
+    return out
+
+
+DBV_VERTRAEGE = ("C01", "C06", "C07", "C22")
+DBP_PROJEKTE = ("PRJ1", "PRJ2")
 
 
 def main():

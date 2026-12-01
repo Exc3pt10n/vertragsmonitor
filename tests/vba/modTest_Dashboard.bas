@@ -29,6 +29,18 @@ Public Sub RunTests()
     Pruefe g, "VERANTW_ZWEI", "", "", "Herr Zwei"
     Pruefe g, "DL_EINS", "EXTERN_DL", "", "Frau Eins"
     Formeln
+    ' Phase 8b: Vertrags- und Projekt-Dashboard
+    modDashboard.BuildVertrag
+    modDashboard.BuildProjekt
+    Dim x As Variant
+    For Each x In Array("C01", "C06", "C07", "C22")
+        PruefeVertrag g, CStr(x)
+    Next x
+    For Each x In Array("PRJ1", "PRJ2")
+        PruefeProjekt g, CStr(x)
+    Next x
+    FormelnBlatt modDashboard.SHEET_DB_VERTRAG, modDashboard.NAME_V_SEL, "C01", 3
+    FormelnBlatt modDashboard.SHEET_DB_PROJEKT, modDashboard.NAME_P_SEL, "PRJ1", 2
     modCalendar.Reset
 End Sub
 
@@ -145,7 +157,10 @@ End Function
 Private Function Kategorien(ByVal anchor As String) As Long
     Dim r As Range
     Set r = Spill(anchor)
-    If r.Rows.Count = 1 And CStr(r.Cells(1, 1).Value) = "-" Then Exit Function
+    If r.Rows.Count = 1 Then
+        If IsError(r.Cells(1, 1).Value) Then Exit Function
+        If CStr(r.Cells(1, 1).Value) = "-" Then Exit Function
+    End If
     Kategorien = r.Rows.Count
 End Function
 
@@ -155,15 +170,18 @@ Private Function Diagrammwert(ByVal anchor As String, ByVal key As String, ByVal
     Set r = Spill(anchor)
     For i = 1 To r.Rows.Count
         v = r.Cells(i, 1).Value
-        If VarType(v) = vbDate Then
+        If IsError(v) Then
+            k = ""
+        ElseIf VarType(v) = vbDate Then
             k = Format$(v, "yyyy-mm-dd")
-        ElseIf anchor = "Z5" And IsNumeric(v) And Not IsEmpty(v) Then
+        ElseIf Len(key) = 10 And Mid$(key, 5, 1) = "-" And IsNumeric(v) And Not IsEmpty(v) Then
             k = Format$(CDate(v), "yyyy-mm-dd")    ' Datum ohne Datumsformat
         Else
             k = CStr(v)
         End If
         If k = key Then
             Diagrammwert = r.Cells(i, 1).Offset(0, abstand).Value
+            If IsError(Diagrammwert) Then Diagrammwert = Empty   ' #NV = Punkt wird nicht gezeichnet
             Exit Function
         End If
     Next i
@@ -186,4 +204,128 @@ Private Sub Formeln()
     Next c
     AssertEqual 0, nErr, "Fehlerwerte in Zellen:" & fehler
     AssertEqual 3, mWs.ChartObjects.Count, "drei Diagramme"
+End Sub
+
+'------------------------------------------------------------------------------
+' Phase 8b
+'------------------------------------------------------------------------------
+
+' Zeilen einer Tabelle im Dashboard (Ueberlauf ab Ankerzelle); "keine" = 0
+Private Function TabAnzahl(ByVal nm As String) As Long
+    Dim r As Range
+    Set r = NameRange(nm)
+    If IsError(r.Value) Then Exit Function
+    If CStr(r.Value) = modText.T("DB_KEINE") Or Len(CStr(r.Value)) = 0 Then Exit Function
+    If r.HasSpill Then TabAnzahl = r.SpillingToRange.Rows.Count Else TabAnzahl = 1
+End Function
+
+Private Function Feldwert(ByVal nm As String) As Variant
+    Feldwert = NameRange(nm).Value
+    If IsError(Feldwert) Then Feldwert = "(Fehler)"
+End Function
+
+Private Sub PruefeVertrag(ByVal g As Variant, ByVal vid As String)
+    Dim i As Long, typ As String, key As String, feld As String, wert As String, n As Long, actual As Variant
+    CaseName "Vertrags-Dashboard " & vid
+    Set mWs = ThisWorkbook.Worksheets(modDashboard.SHEET_DB_VERTRAG)
+    modDashboard.SetAuswahl modDashboard.NAME_V_SEL, vid
+    Application.Calculate
+    For i = 2 To UBound(g, 1)
+        If CStr(g(i, 2)) = vid And Left$(CStr(g(i, 1)), 4) = "DBV_" Then
+            typ = CStr(g(i, 1))
+            key = CStr(g(i, 3))
+            feld = CStr(g(i, 4))
+            wert = CStr(g(i, 5))
+            Select Case typ
+                Case "DBV_KPI"
+                    modTest_Calc.CompareValue wert, Feldwert("DB_V_K_" & key), vid & " " & key
+                Case "DBV_COUNT"
+                    Select Case key
+                        Case "BURN": actual = Kategorien("P5")
+                        Case "AMPEL": actual = TabAnzahl("DB_V_TAB_AMPEL")
+                        Case "KOND": actual = TabAnzahl("DB_V_TAB_KOND")
+                        Case Else: actual = Kategorien("Z5")
+                    End Select
+                    AssertEqual CLng(wert), actual, vid & " Anzahl " & key
+                Case "DBV_BURN"
+                    actual = Diagrammwert("P5", key, BurnSpalte(feld))
+                    modTest_Calc.CompareValue wert, actual, vid & " Burn-up " & key & " " & feld
+                Case "DBV_SNAP"
+                    actual = Diagrammwert("Z5", key, IIf(feld = "FC", 1, 2))
+                    modTest_Calc.CompareValue wert, actual, vid & " Prognoseverlauf " & key & " " & feld
+            End Select
+            n = n + 1
+        End If
+    Next i
+    Note "Vertrag " & vid & ": " & n & " Referenzwerte geprueft"
+End Sub
+
+Private Function BurnSpalte(ByVal feld As String) As Long
+    Select Case feld
+        Case "ISTKUM": BurnSpalte = 1
+        Case "FCKUM": BurnSpalte = 2
+        Case "MIN": BurnSpalte = 3
+        Case "MAX": BurnSpalte = 4
+        Case Else: BurnSpalte = 5
+    End Select
+End Function
+
+Private Sub PruefeProjekt(ByVal g As Variant, ByVal pid As String)
+    Dim i As Long, typ As String, key As String, feld As String, wert As String, n As Long, actual As Variant
+    CaseName "Projekt-Dashboard " & pid
+    Set mWs = ThisWorkbook.Worksheets(modDashboard.SHEET_DB_PROJEKT)
+    modDashboard.SetAuswahl modDashboard.NAME_P_SEL, pid
+    Application.Calculate
+    For i = 2 To UBound(g, 1)
+        If CStr(g(i, 2)) = pid And Left$(CStr(g(i, 1)), 4) = "DBP_" Then
+            typ = CStr(g(i, 1))
+            key = CStr(g(i, 3))
+            feld = CStr(g(i, 4))
+            wert = CStr(g(i, 5))
+            Select Case typ
+                Case "DBP_KPI"
+                    modTest_Calc.CompareValue wert, Feldwert("DB_P_K_" & key), pid & " " & key
+                Case "DBP_COUNT"
+                    If key = "VERTRAG" Then actual = TabAnzahl("DB_P_TAB_VERTRAG") Else actual = Kategorien("V5")
+                    AssertEqual CLng(wert), actual, pid & " Anzahl " & key
+                Case "DBP_VERTRAG"
+                    AssertEqual wert, CStr(NameRange("DB_P_TAB_VERTRAG").Offset(CLng(key) - 1, 1).Value), _
+                                pid & " Vertrag Rang " & key
+                Case "DBP_VERLAUF"
+                    actual = Diagrammwert("V5", key, IIf(feld = "ISTKUM", 1, 2))
+                    modTest_Calc.CompareValue wert, actual, pid & " Verlauf " & key & " " & feld
+            End Select
+            n = n + 1
+        End If
+    Next i
+    Note "Projekt " & pid & ": " & n & " Referenzwerte geprueft"
+End Sub
+
+' Sichtbarer Bereich (Spalten A..M) ohne Fehlerwerte; Diagrammanzahl
+Private Sub FormelnBlatt(ByVal sheetName As String, ByVal selName As String, ByVal sel As String, ByVal nCharts As Long)
+    Dim ws As Worksheet, c As Range, nErr As Long, fehler As String
+    CaseName "Formeln " & sheetName
+    Set ws = ThisWorkbook.Worksheets(sheetName)
+    modDashboard.SetAuswahl selName, sel
+    Application.Calculate
+    For Each c In Intersect(ws.UsedRange, ws.Range("A:M"))
+        If IsError(c.Value) Then
+            nErr = nErr + 1
+            If nErr <= 5 Then fehler = fehler & " " & c.Address(False, False)
+        End If
+    Next c
+    AssertEqual 0, nErr, sheetName & ": Fehlerwerte in Zellen:" & fehler
+    AssertEqual nCharts, ws.ChartObjects.Count, sheetName & ": Diagramme"
+    ' leere Auswahl: keine Fehler in den sichtbaren Spalten
+    modDashboard.SetAuswahl selName, ""
+    Application.Calculate
+    nErr = 0
+    fehler = ""
+    For Each c In Intersect(ws.UsedRange, ws.Range("A:M"))
+        If IsError(c.Value) Then
+            nErr = nErr + 1
+            If nErr <= 5 Then fehler = fehler & " " & c.Address(False, False)
+        End If
+    Next c
+    AssertEqual 0, nErr, sheetName & " ohne Auswahl: Fehlerwerte in Zellen:" & fehler
 End Sub

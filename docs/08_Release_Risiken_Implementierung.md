@@ -281,10 +281,12 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 - **Abnahme:** Ampel-Szenarien gegen Golden Files; Schwellwertänderung wirkt nach Neuberechnung.
 
 #### Phase 8 – Dashboards (4–5 PT) – in Arbeit
-- **8a – umgesetzt, Abnahme unter Windows steht aus:** `modDashboard` (Builder), `DB_Management` mit Filtern,
+- **8a ✅ abgenommen** (Tests, Dashboard-Test, Handtest und PDF 01.12.2026): `modDashboard` (Builder), `DB_Management` mit Filtern,
   Kacheln, Terminen, Toplisten, drei Diagrammen und PDF-Export (Kap. 16.9); `tools/reference_dashboard.py`,
   Test `modTest_Dashboard` im Handtest-Lauf.
-- **8b:** `DB_Projekt`, `DB_Mitarbeiter`, `DB_Vertrag` (Kap. 16.4–16.6), Drilldown aus den Listen.
+- **8b – umgesetzt, Abnahme unter Windows steht aus:** `DB_Vertrag` und `DB_Projekt` (Kap. 16.10), Drilldown per
+  Doppelklick, PDF je Dashboard; Referenz und Test erweitert.
+- **8c:** `DB_Mitarbeiter` (Kap. 16.5) mit Monatstabelle Ist-/Soll-Stunden je Mitarbeiter.
 - **Claude Code:** Dashboard-Aufbau per VBA-Builder (Layout, Formeln, benannte Bereiche, Charts,
   bedingte Formatierung) – reproduzierbar statt Handarbeit; PDF-Export.
 - **Mensch:** Layout-Review, Test in Excel im Browser.

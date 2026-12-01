@@ -320,6 +320,22 @@ Benutzer mit Rolle Administrator.
 7. Optional: Mappe speichern, in Excel im Browser öffnen (OneDrive/SharePoint) und Filter umschalten.
    Einen Screenshot des Dashboards schicken – Layout-Feedback ist hier ausdrücklich erwünscht.
 
+## Vertrags- und Projekt-Dashboard testen (ab Phase 8b)
+
+1. `Test_RunAll` und `Test_Handtest` ausführen (der Dashboard-Test prüft jetzt zusätzlich 4 Verträge und
+   2 Projekte gegen Referenzwerte und dass ohne Auswahl keine Fehlerwerte erscheinen).
+2. Startseite → **Vertrags-Dashboard**, oben in C3 einen Vertrag wählen. Erwartet: Stammdaten, Kacheln, Burn-up
+   (Ist durchgezogen, Forecast gestrichelt bis Vertragsende mit Korridor, Budget- und Soll-Linie),
+   Monatsverbrauch, Prognoseverlauf, Ampel je Indikator, Tagessätze, letzte Änderungen.
+3. **Vertrag bearbeiten** (oben) öffnet die Maske dieses Vertrags.
+4. Im **Management-Dashboard** in den Top-Listen auf eine Vertrags-ID doppelklicken → Vertrags-Dashboard mit diesem
+   Vertrag. In `L_Risiken` bzw. `L_Auslauf` Doppelklick auf eine Zeile → ebenso (früher: Maske).
+5. **Projekt-Dashboard** (Startseite oder Doppelklick auf eine Projekt-ID im Vertrags-Dashboard): Projekt
+   `PRJ-TEST` → Kacheln, Budgetübersicht, Verlauf, Vertragsliste; Doppelklick auf eine Vertrags-ID in der Liste
+   → Vertrags-Dashboard.
+6. **Als PDF** auf beiden Dashboards → Datei `Export\DB_Vertrag_<ID>_<Datenstand>.pdf` bzw. `DB_Projekt_…`.
+7. Screenshots beider Dashboards schicken (Layout-Feedback).
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

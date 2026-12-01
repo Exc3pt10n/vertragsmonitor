@@ -14,6 +14,12 @@ Attribute VB_Name = "modDashboard"
 Option Explicit
 
 Public Const SHEET_DB_MANAGEMENT As String = "DB_Management"
+Public Const SHEET_DB_VERTRAG As String = "DB_Vertrag"
+Public Const SHEET_DB_PROJEKT As String = "DB_Projekt"
+Public Const NAME_V_SEL As String = "DB_V_SEL"      ' Auswahlzelle Vertrags-Dashboard
+Public Const NAME_P_SEL As String = "DB_P_SEL"      ' Auswahlzelle Projekt-Dashboard
+Private Const PFX_V As String = "DB_V_"
+Private Const PFX_P As String = "DB_P_"
 Private Const PFX As String = "DB_M_"
 
 ' Zellen (Layout A4 quer, Spalten B..M; Hilfsspalten ab P ausgeblendet)
@@ -34,12 +40,19 @@ Private mSchritt As String    ' aktueller Aufbauschritt (fuer Fehlermeldungen im
 
 ' Baut alle Dashboards neu auf; Rueckgabe fuer das Build-Protokoll ("OK: ..." / "FEHLER: ...")
 Public Function BuildAll() As String
+    Dim blatt As String
     On Error GoTo EH
+    blatt = SHEET_DB_MANAGEMENT
     BuildManagement
-    BuildAll = "OK: Dashboard " & SHEET_DB_MANAGEMENT & " aufgebaut" & vbLf
+    blatt = SHEET_DB_VERTRAG
+    BuildVertrag
+    blatt = SHEET_DB_PROJEKT
+    BuildProjekt
+    BuildAll = "OK: Dashboards " & SHEET_DB_MANAGEMENT & ", " & SHEET_DB_VERTRAG & ", " & SHEET_DB_PROJEKT & _
+               " aufgebaut" & vbLf
     Exit Function
 EH:
-    BuildAll = "FEHLER: Dashboard " & SHEET_DB_MANAGEMENT & " (Schritt " & mSchritt & "): " & Err.Number & " - " & _
+    BuildAll = "FEHLER: Dashboard " & blatt & " (Schritt " & mSchritt & "): " & Err.Number & " - " & _
                Err.Description & vbLf
 End Function
 
@@ -60,7 +73,7 @@ Public Sub BuildManagement()
     Dim ws As Worksheet
     Set ws = ThisWorkbook.Worksheets(SHEET_DB_MANAGEMENT)
     mSchritt = "Blattschutz": modApp.UnprotectSheet ws
-    mSchritt = "Leeren": ClearSheet ws
+    mSchritt = "Leeren": ClearSheet ws, PFX
     mSchritt = "Layout": LayoutBasics ws
     mSchritt = "Hilfsbereiche": Helpers ws
     mSchritt = "Kopf": Header ws
@@ -68,7 +81,7 @@ Public Sub BuildManagement()
     mSchritt = "Termine": Termine ws
     mSchritt = "Toplisten": Toplisten ws
     mSchritt = "Diagramme": Diagramme ws
-    mSchritt = "Druck": Druck ws
+    mSchritt = "Druck": Druck ws, ROW_TOP_KLEIN + 5, modText.T("DB_M_TITEL"), ROW_TOP_RISIKO - 2
     mSchritt = "Schutz"
     ws.Cells.Locked = True
     ws.Range(C_F_ART & "," & C_F_VERANTW & "," & C_F_LIEF).Locked = False
@@ -77,7 +90,7 @@ Public Sub BuildManagement()
     mSchritt = ""
 End Sub
 
-Private Sub ClearSheet(ByVal ws As Worksheet)
+Private Sub ClearSheet(ByVal ws As Worksheet, ByVal pfxName As String)
     Dim i As Long, nm As Name
     For i = ws.ChartObjects.Count To 1 Step -1
         ws.ChartObjects(i).Delete
@@ -88,7 +101,7 @@ Private Sub ClearSheet(ByVal ws As Worksheet)
     ws.Columns.Hidden = False
     For i = ThisWorkbook.Names.Count To 1 Step -1
         Set nm = ThisWorkbook.Names(i)
-        If Left$(nm.Name, Len(PFX)) = PFX Then nm.Delete
+        If Left$(nm.Name, Len(pfxName)) = pfxName Then nm.Delete
     Next i
 End Sub
 
@@ -142,7 +155,8 @@ Private Function AmpelF(ByVal expr As String) As String
     AmpelF = "LET(a_," & expr & ",IF(a_=""ROT"",UNICHAR(9679)&" & Q(" " & modText.T("LST_AMPEL_ROT")) & _
              ",IF(a_=""GELB"",UNICHAR(9650)&" & Q(" " & modText.T("LST_AMPEL_GELB")) & _
              ",IF(a_=""GRAU"",UNICHAR(9632)&" & Q(" " & modText.T("LST_AMPEL_GRAU")) & _
-             ",IF(a_=""GRUEN"",UNICHAR(9675)&" & Q(" " & modText.T("LST_AMPEL_GRUEN")) & ","""")))))"
+             ",IF(a_=""GRUEN"",UNICHAR(9675)&" & Q(" " & modText.T("LST_AMPEL_GRUEN")) & _
+             ",IF(a_=""NA""," & Q(modText.T("LST_AMPEL_NA")) & ",""""))))))"
 End Function
 
 ' leere Zellen als "" statt 0
@@ -418,9 +432,13 @@ Private Sub Toplisten(ByVal ws As Worksheet)
 End Sub
 
 ' Top-n: Zeilen x mit Bedingung bed (zusaetzlich zur Filtermaske), absteigend nach schluessel, dann VERTRAG_ID
-Private Function TopFormel(ByVal bed As String, ByVal x As String, ByVal schluessel As String, ByVal n As Long) As String
-    TopFormel = "LET(m_," & MaskeN() & "*(" & bed & "),IF(SUM(m_)=0," & Q(modText.T("DB_KEINE")) & ",TAKE(SORTBY(FILTER(" & _
-                x & ",m_),FILTER(" & schluessel & ",m_),-1,FILTER(" & K(COL_VERTRAG_ID) & ",m_),1)," & n & ")))"
+Private Function TopFormel(ByVal bed As String, ByVal x As String, ByVal schluessel As String, ByVal n As Long, _
+                           Optional ByVal maske As String = "") As String
+    Dim sortiert As String
+    If Len(maske) = 0 Then maske = MaskeN()
+    sortiert = "SORTBY(FILTER(" & x & ",m_),FILTER(" & schluessel & ",m_),-1,FILTER(" & K(COL_VERTRAG_ID) & ",m_),1)"
+    If n > 0 Then sortiert = "TAKE(" & sortiert & "," & n & ")"
+    TopFormel = "LET(m_," & maske & "*(" & bed & "),IF(SUM(m_)=0," & Q(modText.T("DB_KEINE")) & "," & sortiert & "))"
 End Function
 
 Private Sub Ueberschrift(ByVal ws As Worksheet, ByVal addr As String, ByVal caption As String)
@@ -450,22 +468,22 @@ End Sub
 Private Sub Diagramme(ByVal ws As Worksheet)
     Dim ch As Chart
     Set ch = NewChart(ws, ws.Range("B13:G29"), "chtAmpelArt", modText.T("DB_C_AMPEL_ART"))
-    AddSerie ch, modListen.AmpelText("ROT"), "C_ROT", "C_ART", RGB(192, 0, 0)
-    AddSerie ch, modListen.AmpelText("GELB"), "C_GELB", "C_ART", RGB(255, 192, 0)
-    AddSerie ch, modListen.AmpelText("GRAU"), "C_GRAU", "C_ART", RGB(166, 166, 166)
-    AddSerie ch, modListen.AmpelText("GRUEN"), "C_GRUEN", "C_ART", RGB(112, 173, 71)
+    AddSerie ch, modListen.AmpelText("ROT"), PFX & "C_ROT", PFX & "C_ART", RGB(192, 0, 0)
+    AddSerie ch, modListen.AmpelText("GELB"), PFX & "C_GELB", PFX & "C_ART", RGB(255, 192, 0)
+    AddSerie ch, modListen.AmpelText("GRAU"), PFX & "C_GRAU", PFX & "C_ART", RGB(166, 166, 166)
+    AddSerie ch, modListen.AmpelText("GRUEN"), PFX & "C_GRUEN", PFX & "C_ART", RGB(112, 173, 71)
     ch.ChartType = xlBarStacked
     Achse ch, "0", 1
 
     Set ch = NewChart(ws, ws.Range("H13:M29"), "chtProjekte", modText.T("DB_C_PROJEKTE"))
-    AddSerie ch, modText.T("SP_BUDGET_EUR"), "C_PROJ_BUDGET", "C_PROJ", RGB(191, 191, 191)
-    AddSerie ch, modText.T("SP_FC_EUR"), "C_PROJ_FC", "C_PROJ", RGB(68, 114, 196)
+    AddSerie ch, modText.T("SP_BUDGET_EUR"), PFX & "C_PROJ_BUDGET", PFX & "C_PROJ", RGB(191, 191, 191)
+    AddSerie ch, modText.T("SP_FC_EUR"), PFX & "C_PROJ_FC", PFX & "C_PROJ", RGB(68, 114, 196)
     ch.ChartType = xlBarClustered
     Achse ch, "#,##0"
 
     Set ch = NewChart(ws, ws.Range("B31:M46"), "chtVerlauf", modText.T("DB_C_VERLAUF"))
-    AddSerie ch, modText.T("SP_FC_EUR"), "C_DAT_FC", "C_DAT", RGB(68, 114, 196)
-    AddSerie ch, modText.T("SP_BUDGET_EUR"), "C_DAT_BUDGET", "C_DAT", RGB(127, 127, 127)
+    AddSerie ch, modText.T("SP_FC_EUR"), PFX & "C_DAT_FC", PFX & "C_DAT", RGB(68, 114, 196)
+    AddSerie ch, modText.T("SP_BUDGET_EUR"), PFX & "C_DAT_BUDGET", PFX & "C_DAT", RGB(127, 127, 127)
     ch.ChartType = xlLineMarkers
     ch.SeriesCollection(2).Format.Line.DashStyle = msoLineDash
     Achse ch, "#,##0"
@@ -503,7 +521,7 @@ End Function
 Private Sub AddSerie(ByVal ch As Chart, ByVal caption As String, ByVal valName As String, ByVal catName As String, _
                      ByVal farbe As Long)
     Dim s As Series, pre As String
-    pre = "='" & ThisWorkbook.Name & "'!" & PFX
+    pre = "='" & ThisWorkbook.Name & "'!"
     Set s = ch.SeriesCollection.NewSeries
     s.Name = caption
     s.Values = pre & valName
@@ -516,9 +534,9 @@ End Sub
 ' Druck und PDF
 '------------------------------------------------------------------------------
 
-Private Sub Druck(ByVal ws As Worksheet)
+Private Sub Druck(ByVal ws As Worksheet, ByVal lastRow As Long, ByVal title As String, ByVal breakRow As Long)
     On Error Resume Next   ' ohne installierten Drucker kann PageSetup scheitern - Dashboard bleibt nutzbar
-    ws.PageSetup.PrintArea = "$B$1:$M$" & (ROW_TOP_KLEIN + 5)
+    ws.PageSetup.PrintArea = "$B$1:$M$" & lastRow
     With ws.PageSetup
         .Orientation = xlLandscape
         .PaperSize = xlPaperA4
@@ -530,15 +548,15 @@ Private Sub Druck(ByVal ws As Worksheet)
         .RightMargin = Application.CentimetersToPoints(1)
         .TopMargin = Application.CentimetersToPoints(1)
         .BottomMargin = Application.CentimetersToPoints(1)
-        .CenterFooter = "&8" & modText.T("DB_M_TITEL") & " - &P/&N"
+        .CenterFooter = "&8" & title & " - &P/&N"
     End With
     ' Seite 1: Kopf, Kacheln, Termine, Diagramme; Seite 2: Toplisten (Ueberschrift nicht von der Tabelle trennen)
     ws.ResetAllPageBreaks
-    ws.HPageBreaks.Add Before:=ws.Range("A" & (ROW_TOP_RISIKO - 2))
+    If breakRow > 0 Then ws.HPageBreaks.Add Before:=ws.Range("A" & breakRow)
 End Sub
 
 ' PDF eines Dashboards im Unterordner Export neben der Arbeitsmappe; Rueckgabe: Pfad
-Public Function ExportPdf(ByVal sheetName As String) As String
+Public Function ExportPdf(ByVal sheetName As String, Optional ByVal zusatz As String = "") As String
     Dim folder As String, path As String, ws As Worksheet, stand As Variant
     Set ws = ThisWorkbook.Worksheets(sheetName)
     If Len(ThisWorkbook.Path) = 0 Or InStr(ThisWorkbook.Path, "://") > 0 Then
@@ -550,12 +568,503 @@ Public Function ExportPdf(ByVal sheetName As String) As String
     On Error Resume Next
     stand = ThisWorkbook.Names(PFX & "D").RefersToRange.Value
     On Error GoTo 0
+    If Len(zusatz) > 0 Then zusatz = "_" & SafeFileName(zusatz)
     If VarType(stand) = vbDate Then
-        path = folder & "\" & sheetName & "_" & Format$(stand, "yyyy-mm-dd") & ".pdf"
+        path = folder & "\" & sheetName & zusatz & "_" & Format$(stand, "yyyy-mm-dd") & ".pdf"
     Else
-        path = folder & "\" & sheetName & "_" & Format$(Now, "yyyy-mm-dd") & ".pdf"
+        path = folder & "\" & sheetName & zusatz & "_" & Format$(Now, "yyyy-mm-dd") & ".pdf"
     End If
     ws.ExportAsFixedFormat Type:=xlTypePDF, Filename:=path, Quality:=xlQualityStandard, _
                            IncludeDocProperties:=False, IgnorePrintAreas:=False, OpenAfterPublish:=False
     ExportPdf = path
 End Function
+
+Private Function SafeFileName(ByVal s As String) As String
+    Dim c As Variant
+    For Each c In Array("\", "/", ":", "*", "?", Chr$(34), "<", ">", "|")
+        s = Replace(s, CStr(c), "-")
+    Next c
+    SafeFileName = s
+End Function
+
+' Auswahl eines Dashboards setzen (Drilldown)
+Public Sub SetAuswahl(ByVal nm As String, ByVal wert As String)
+    ThisWorkbook.Names(nm).RefersToRange.Value = wert
+End Sub
+
+Public Function Auswahl(ByVal nm As String) As String
+    On Error Resume Next
+    Auswahl = CStr(ThisWorkbook.Names(nm).RefersToRange.Value)
+End Function
+
+'==============================================================================
+' Phase 8b: Vertrags-Dashboard (Kap. 16.6) und Projekt-Dashboard (Kap. 16.4)
+' Auswahl per Dropdown (DB_V_SEL / DB_P_SEL) oder Drilldown (Doppelklick, modNavigation).
+'==============================================================================
+
+' Wert der Auswahl aus einer Tabelle; leere Zelle bleibt leer (nicht 0)
+Private Function WertF(ByVal tableName As String, ByVal keyCol As String, ByVal col As String, ByVal sel As String) As String
+    WertF = "LET(x_,XLOOKUP(" & sel & "," & TC(tableName, keyCol) & "," & TC(tableName, col) & ",""""),IF(x_="""","""",x_))"
+End Function
+
+' Zahl der Auswahl (leer = 0), fuer Rechnungen in Diagrammdaten
+Private Function ZahlV(ByVal col As String) As String
+    ZahlV = "XLOOKUP(" & NAME_V_SEL & "," & K(COL_VERTRAG_ID) & "," & K(col) & ",0)"
+End Function
+
+Private Function JaNein(ByVal f As String) As String
+    JaNein = "LET(o_," & f & ",IF(o_=TRUE," & Q(modText.T("LST_JA")) & ",IF(o_=FALSE," & Q(modText.T("LST_NEIN")) & _
+             ",o_&"""")))"
+End Function
+
+Private Function FM(ByVal col As String) As String
+    FM = TC(T_FORECAST_MONAT, col)
+End Function
+
+' Zeilen des gewaehlten Vertrags aus tbl_Forecast_Monat, nach Periode sortiert; ohne Zeilen #NV
+Private Function FMS(ByVal expr As String) As String
+    FMS = "LET(f_," & FM(COL_VERTRAG_ID) & "=" & NAME_V_SEL & ",IFERROR(SORTBY(FILTER(" & expr & ",f_),FILTER(" & _
+          FM(COL_PERIODE) & ",f_),1),NA()))"
+End Function
+
+Private Function MonatsendeFM() As String
+    MonatsendeFM = "DATE(INT(" & FM(COL_PERIODE) & "/100),MOD(" & FM(COL_PERIODE) & ",100)+1,0)"
+End Function
+
+Private Sub Titel(ByVal ws As Worksheet, ByVal caption As String)
+    With ws.Range("B1")
+        .Value = caption
+        .Font.Size = 18
+        .Font.Bold = True
+    End With
+End Sub
+
+' Beschriftung und Formel (Label links, Wert rechts daneben)
+Private Sub Feld(ByVal ws As Worksheet, ByVal addr As String, ByVal label As String, ByVal f As String, _
+                 Optional ByVal fmt As String = "", Optional ByVal nm As String = "")
+    With ws.Range(addr)
+        .Value = label
+        .Font.Color = RGB(89, 89, 89)
+    End With
+    SetF ws, ws.Range(addr).Offset(0, 1).Address(False, False), f, nm, fmt
+    ws.Range(addr).Offset(0, 1).HorizontalAlignment = xlLeft
+    ws.Range(addr).Offset(0, 1).Font.Bold = True
+End Sub
+
+' Kachel mit Hauptwert (Zeile 2) und zwei Nebenwerten (Zeile 3, Beschriftung Zeile 4)
+Private Sub Kachel2(ByVal ws As Worksheet, ByVal addr As String, ByVal caption As String, _
+                    ByVal f1 As String, ByVal fmt1 As String, ByVal nm1 As String, _
+                    Optional ByVal f2 As String = "", Optional ByVal fmt2 As String = "", Optional ByVal nm2 As String = "", _
+                    Optional ByVal lbl2 As String = "", Optional ByVal f3 As String = "", Optional ByVal fmt3 As String = "", _
+                    Optional ByVal nm3 As String = "", Optional ByVal lbl3 As String = "")
+    Dim r As Range
+    Kachel ws, addr, caption
+    Set r = ws.Range(addr)
+    SetF ws, r.Cells(2, 1).Address(False, False), f1, nm1, fmt1
+    If Len(f2) > 0 Then
+        SetF ws, r.Cells(3, 1).Address(False, False), f2, nm2, fmt2
+        r.Cells(4, 1).Value = lbl2
+    End If
+    If Len(f3) > 0 Then
+        SetF ws, r.Cells(3, 2).Address(False, False), f3, nm3, fmt3
+        r.Cells(4, 2).Value = lbl3
+    End If
+    r.Rows(3).HorizontalAlignment = xlLeft
+End Sub
+
+' Auswahlzelle C3 mit Dropdown aus einem Ueberlaufbereich; alter Wert bleibt erhalten
+Private Sub AuswahlZelle(ByVal ws As Worksheet, ByVal label As String, ByVal selName As String, ByVal listFormula As String, _
+                         ByVal pfxName As String, ByVal alt As String)
+    ws.Range("B3").Value = label
+    ws.Range("B3").HorizontalAlignment = xlRight
+    AddName selName, "=" & ws.Name & "!$C$3"
+    SetF ws, "AD5", listFormula
+    AddSpillName ws, pfxName & "L_SEL", "AD5"
+    FilterZelle ws, "C3", pfxName & "L_SEL"
+    ws.Range("C3").Font.Bold = True
+    If Len(alt) > 0 Then ws.Range("C3").Value = alt
+End Sub
+
+Private Sub Schutz(ByVal ws As Worksheet)
+    ws.Cells.Locked = True
+    ws.Range("C3").Locked = False
+    If Not modConfig.GetBool("DEV_MODUS", False) Then modApp.ProtectSheet ws
+End Sub
+
+'------------------------------------------------------------------------------
+' Vertrags-Dashboard
+'------------------------------------------------------------------------------
+
+Public Sub BuildVertrag()
+    Dim ws As Worksheet, alt As String
+    Set ws = ThisWorkbook.Worksheets(SHEET_DB_VERTRAG)
+    alt = Auswahl(NAME_V_SEL)
+    mSchritt = "Blattschutz": modApp.UnprotectSheet ws
+    mSchritt = "Leeren": ClearSheet ws, PFX_V
+    mSchritt = "Layout": LayoutBasics ws
+    mSchritt = "Kopf": VertragKopf ws, alt
+    mSchritt = "Kacheln": VertragKacheln ws
+    mSchritt = "Hilfsbereiche": VertragHelpers ws
+    mSchritt = "Diagramme": VertragDiagramme ws
+    mSchritt = "Tabellen": VertragTabellen ws
+    mSchritt = "Druck": Druck ws, 90, modText.T("DB_V_TITEL"), 52
+    mSchritt = "Schutz": Schutz ws
+    mSchritt = ""
+End Sub
+
+Private Function VW(ByVal col As String) As String
+    VW = WertF(T_KENNZAHL, COL_VERTRAG_ID, col, NAME_V_SEL)
+End Function
+
+Private Function VWV(ByVal col As String) As String
+    VWV = WertF(T_VERTRAG, COL_VERTRAG_ID, col, NAME_V_SEL)
+End Function
+
+Private Sub VertragKopf(ByVal ws As Worksheet, ByVal alt As String)
+    Titel ws, modText.T("DB_V_TITEL")
+    AuswahlZelle ws, modText.T("DB_V_AUSWAHL"), NAME_V_SEL, "IFERROR(SORT(FILTER(" & K(COL_VERTRAG_ID) & "," & _
+                 K(COL_VERTRAG_ID) & "<>"""")),"""")", PFX_V, alt
+    SetF ws, "D3", VW(COL_BEZEICHNUNG)
+    ws.Range("D3").Font.Bold = True
+    ws.Range("D3").Font.Size = 12
+    ws.Range("H3").Value = modText.T("DB_DATENSTAND")
+    ws.Range("H3").HorizontalAlignment = xlRight
+    SetF ws, "I3", VW(COL_DATENSTAND), , "dd.mm.yyyy"
+    SetF ws, "K3", AmpelF(VW(COL_AMPEL))
+    ws.Range("K3").Font.Bold = True
+    modListen.AmpelFormat ws.Range("K3")
+    SetF ws, "AE5", VW(COL_AMPEL), PFX_V & "K_AMPEL"
+
+    Feld ws, "B5", modText.T("DB_V_VERTRAGSNR"), VWV(COL_VERTRAGSNR)
+    Feld ws, "B6", modText.T("SP_SAP_BESTELLUNG"), "LET(a_,XLOOKUP(" & NAME_V_SEL & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & _
+         TC(T_VERTRAG, COL_SAP_EBELN) & ","""")&"""",b_,XLOOKUP(" & NAME_V_SEL & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & _
+         TC(T_VERTRAG, COL_SAP_EBELP) & ","""")&"""",IF(b_="""",a_,a_&""/""&b_))"
+    Feld ws, "B7", modText.T("SP_PROJEKT"), VW(COL_PROJEKT_ID)
+    Feld ws, "B8", modText.T("SP_LIEFERANT"), VW(COL_LIEFERANT_ID)
+    Feld ws, "E5", modText.T("SP_ART"), VW(COL_VERTRAGSART)
+    Feld ws, "E6", modText.T("SP_STATUS"), VW(COL_STATUS)
+    Feld ws, "E7", modText.T("SP_START"), VW(COL_START), "dd.mm.yyyy"
+    Feld ws, "E8", modText.T("SP_ENDE"), VW(COL_ENDE), "dd.mm.yyyy"
+    Feld ws, "H5", modText.T("DB_V_VERL_OPTION"), JaNein(VWV(COL_VERL_OPTION))
+    Feld ws, "H6", modText.T("SP_VERL_BEDARF"), VWV(COL_VERL_BEDARF)
+    Feld ws, "H7", modText.T("DB_V_KUEND_FRIST"), VWV(COL_KUEND_FRIST_TAGE), "0"
+    Feld ws, "H8", modText.T("SP_ENTSCHEIDUNG_BIS"), VW(COL_ENTSCHEIDUNG_BIS), "dd.mm.yyyy", PFX_V & "K_" & COL_ENTSCHEIDUNG_BIS
+    Feld ws, "K5", modText.T("DB_V_PROJEKTLEITER"), VWV(COL_PROJEKTLEITER)
+    Feld ws, "K6", modText.T("DB_V_VERANTWORTLICH"), VWV(COL_VERTRAGSVERANTW)
+    Feld ws, "K7", modText.T("DB_V_MAX_PT"), VWV(COL_MAX_PT), "#,##0.0"
+    Feld ws, "K8", modText.T("DB_V_MAX_EUR"), VWV(COL_MAX_EUR), "#,##0"
+    Feld ws, "B10", modText.T("SP_MITARBEITER"), VW(COL_MA_NAMEN)
+    Feld ws, "B11", modText.T("SP_AMPEL_GRUND"), VW(COL_AMPEL_GRUND)
+    ws.Range("C10:C11").Font.Bold = False
+End Sub
+
+Private Sub VertragKacheln(ByVal ws As Worksheet)
+    Dim n As String
+    n = PFX_V & "K_"
+    Kachel2 ws, "B13:C16", modText.T("DB_V_K_PT"), VW(COL_VERBRAUCH_PT_PCT), "0.0%", n & COL_VERBRAUCH_PT_PCT, _
+            VW(COL_IST_PT), "#,##0.0", n & COL_IST_PT, modText.T("SP_IST_PT"), _
+            VW(COL_BUDGET_PT), "#,##0.0", n & COL_BUDGET_PT, modText.T("SP_BUDGET_PT")
+    Kachel2 ws, "D13:E16", modText.T("DB_V_K_EUR"), VW(COL_VERBRAUCH_EUR_PCT), "0.0%", n & COL_VERBRAUCH_EUR_PCT, _
+            VW(COL_IST_EUR), "#,##0", n & COL_IST_EUR, modText.T("DB_V_IST_EUR"), _
+            VW(COL_BUDGET_EUR), "#,##0", n & COL_BUDGET_EUR, modText.T("SP_BUDGET_EUR")
+    Kachel2 ws, "F13:G16", modText.T("DB_V_K_ZEIT"), VW(COL_ZEIT_PCT), "0.0%", n & COL_ZEIT_PCT, _
+            VW(COL_BURN_INDEX), "0.00", n & COL_BURN_INDEX, modText.T("SP_BURN_INDEX"), _
+            VW(COL_SOLL_PT), "#,##0.0", "", modText.T("DB_V_SOLL_PT")
+    Kachel2 ws, "H13:I16", modText.T("DB_V_K_REST"), VW(COL_REST_PT), "#,##0.0", n & COL_REST_PT, _
+            VW(COL_REST_EUR), "#,##0", n & COL_REST_EUR, modText.T("DB_V_REST_EUR"), _
+            VW(COL_REST_KT), "0", "", modText.T("SP_TAGE_ENDE")
+    Kachel2 ws, "J13:K16", modText.T("DB_V_K_FC"), VW(COL_FC_PT_ENDE), "#,##0.0", n & COL_FC_PT_ENDE, _
+            VW(COL_FC_EUR_ENDE), "#,##0", n & COL_FC_EUR_ENDE, modText.T("SP_FC_EUR"), _
+            VW(COL_FC_ABW_PCT), "+0.0%;-0.0%;0.0%", "", modText.T("SP_FC_ABW_PCT")
+    Kachel2 ws, "L13:M16", modText.T("SP_REICHWEITE"), VW(COL_REICHWEITE_DATUM), "dd.mm.yyyy", n & COL_REICHWEITE_DATUM, _
+            VW(COL_RESTREICHWEITE_MONATE), "[>60]""> 60"";0.0", "", modText.T("SP_RESTREICHWEITE"), _
+            VW(COL_RATE_FC), "0.0000", n & COL_RATE_FC, modText.T("SP_RATE_FC")
+    ws.Range("L17").Value = modText.T("DB_V_REICHWEITE_HINWEIS")
+    ws.Range("L17").Font.Size = 8
+    ws.Range("L17").Font.Color = RGB(118, 118, 118)
+End Sub
+
+Private Sub VertragHelpers(ByVal ws As Worksheet)
+    Dim anschluss As String, me_ As String, sn As String
+    ws.Range("P4").Resize(1, 10).Value = Array("Monat", "Ist kum", "FC kum", "FC min", "FC max", "Soll", "Budget", "Max", _
+                                               "Ist PT", "FC PT")
+    ws.Range("P5").Resize(400, 1).NumberFormat = "dd.mm.yyyy"
+    me_ = MonatsendeFM()
+    SetF ws, "P5", FMS(me_)
+    AddSpillName ws, PFX_V & "C_MONAT", "P5"
+    SetF ws, "Q5", FMS("IF(" & FM(COL_TYP) & "=""IST""," & FM(COL_KUM_PT) & ",NA())")
+    AddSpillName ws, PFX_V & "C_IST", "Q5"
+    ' Forecast schliesst an die letzte Ist-Zeile an
+    anschluss = "((" & FM(COL_TYP) & "=""FC"")+(" & FM(COL_TYP) & "=""IST"")*(" & FM(COL_PERIODE) & "=MAXIFS(" & _
+                FM(COL_PERIODE) & "," & FM(COL_VERTRAG_ID) & "," & NAME_V_SEL & "," & FM(COL_TYP) & ",""IST"")))"
+    SetF ws, "R5", FMS("IF(" & anschluss & "," & FM(COL_KUM_PT) & ",NA())")
+    AddSpillName ws, PFX_V & "C_FC", "R5"
+    SetF ws, "S5", FMS(Korridor(anschluss, COL_FC_PT_MIN))
+    AddSpillName ws, PFX_V & "C_MIN", "S5"
+    SetF ws, "T5", FMS(Korridor(anschluss, COL_FC_PT_MAX))
+    AddSpillName ws, PFX_V & "C_MAX", "T5"
+    SetF ws, "U5", FMS("LET(b_,XLOOKUP(" & NAME_V_SEL & "," & K(COL_VERTRAG_ID) & "," & K(COL_BUDGET_PT) & ",""""),s_," & _
+                       ZahlV(COL_START) & ",e_," & ZahlV(COL_ENDE) & ",m_," & me_ & ",x_,(IF(m_<e_,m_,e_)-s_+1)/(e_-s_+1)," & _
+                       "IF(b_="""",NA(),b_*IF(x_>1,1,IF(x_<0,0,x_))))")
+    AddSpillName ws, PFX_V & "C_SOLL", "U5"
+    SetF ws, "V5", FMS("LET(b_,XLOOKUP(" & NAME_V_SEL & "," & K(COL_VERTRAG_ID) & "," & K(COL_BUDGET_PT) & ",""""),IF(b_="""",NA()," & _
+                       FM(COL_PERIODE) & "*0+b_))")
+    AddSpillName ws, PFX_V & "C_BUDGET", "V5"
+    SetF ws, "W5", FMS("LET(b_,XLOOKUP(" & NAME_V_SEL & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_MAX_PT) & _
+                       ",""""),IF(b_="""",NA()," & FM(COL_PERIODE) & "*0+b_))")
+    AddSpillName ws, PFX_V & "C_MAXPT", "W5"
+    SetF ws, "X5", FMS("IF(" & FM(COL_TYP) & "=""IST""," & FM(COL_PT) & ",NA())")
+    AddSpillName ws, PFX_V & "C_IST_PT", "X5"
+    SetF ws, "Y5", FMS("IF(" & FM(COL_TYP) & "=""FC""," & FM(COL_PT) & ",NA())")
+    AddSpillName ws, PFX_V & "C_FC_PT", "Y5"
+
+    ' Prognoseverlauf aus den Snapshots des Vertrags
+    ws.Range("Z4").Resize(1, 3).Value = Array("Datenstand", "FC PT", "Budget PT")
+    ws.Range("Z5").Resize(400, 1).NumberFormat = "dd.mm.yyyy"
+    sn = "LET(f_," & TC(T_SNAPSHOT, COL_VERTRAG_ID) & "=" & NAME_V_SEL & ",IFERROR(SORTBY(FILTER("
+    SetF ws, "Z5", sn & TC(T_SNAPSHOT, COL_DATENSTAND) & ",f_),FILTER(" & TC(T_SNAPSHOT, COL_DATENSTAND) & ",f_),1),NA()))"
+    AddSpillName ws, PFX_V & "C_SNAP", "Z5"
+    SetF ws, "AA5", sn & TC(T_SNAPSHOT, COL_FC_PT_ENDE) & ",f_),FILTER(" & TC(T_SNAPSHOT, COL_DATENSTAND) & ",f_),1),NA()))"
+    AddSpillName ws, PFX_V & "C_SNAP_FC", "AA5"
+    SetF ws, "AB5", sn & TC(T_SNAPSHOT, COL_BUDGET_PT) & ",f_),FILTER(" & TC(T_SNAPSHOT, COL_DATENSTAND) & ",f_),1),NA()))"
+    AddSpillName ws, PFX_V & "C_SNAP_BUDGET", "AB5"
+    ws.Range("P:AE").EntireColumn.Hidden = True
+End Sub
+
+' Korridor: i + (KUM_PT - i) x (Grenze - i) / (FC_PT_ENDE - i), nur an Forecast-Punkten
+Private Function Korridor(ByVal anschluss As String, ByVal grenzeCol As String) As String
+    Korridor = "LET(i_," & ZahlV(COL_IST_PT) & ",e_," & ZahlV(COL_FC_PT_ENDE) & ",g_," & ZahlV(grenzeCol) & _
+               ",IF(" & anschluss & ",IF(e_=i_," & FM(COL_KUM_PT) & ",i_+(" & FM(COL_KUM_PT) & "-i_)*(g_-i_)/(e_-i_)),NA()))"
+End Function
+
+Private Sub VertragDiagramme(ByVal ws As Worksheet)
+    Dim ch As Chart, p As String
+    p = PFX_V
+    Set ch = NewChart(ws, ws.Range("B19:H35"), "chtBurnup", modText.T("DB_V_C_BURNUP"))
+    AddSerie ch, modText.T("DB_V_S_IST"), p & "C_IST", p & "C_MONAT", RGB(31, 78, 121)
+    AddSerie ch, modText.T("DB_V_S_FC"), p & "C_FC", p & "C_MONAT", RGB(68, 114, 196)
+    AddSerie ch, modText.T("DB_V_S_MIN"), p & "C_MIN", p & "C_MONAT", RGB(180, 199, 231)
+    AddSerie ch, modText.T("DB_V_S_MAX"), p & "C_MAX", p & "C_MONAT", RGB(180, 199, 231)
+    AddSerie ch, modText.T("SP_BUDGET_PT"), p & "C_BUDGET", p & "C_MONAT", RGB(127, 127, 127)
+    AddSerie ch, modText.T("DB_V_MAX_PT"), p & "C_MAXPT", p & "C_MONAT", RGB(192, 0, 0)
+    AddSerie ch, modText.T("DB_V_S_SOLL"), p & "C_SOLL", p & "C_MONAT", RGB(112, 173, 71)
+    ch.ChartType = xlLine
+    LinienStil ch, 2, msoLineDash
+    LinienStil ch, 3, msoLineRoundDot
+    LinienStil ch, 4, msoLineRoundDot
+    LinienStil ch, 6, msoLineDash
+    Achse ch, "#,##0"
+
+    Set ch = NewChart(ws, ws.Range("I19:M35"), "chtMonat", modText.T("DB_V_C_MONAT"))
+    AddSerie ch, modText.T("DB_V_S_IST_PT"), p & "C_IST_PT", p & "C_MONAT", RGB(31, 78, 121)
+    AddSerie ch, modText.T("DB_V_S_FC_PT"), p & "C_FC_PT", p & "C_MONAT", RGB(180, 199, 231)
+    ch.ChartType = xlColumnClustered
+    On Error Resume Next
+    ch.ChartGroups(1).Overlap = 100
+    On Error GoTo 0
+    Achse ch, "#,##0.0"
+
+    Set ch = NewChart(ws, ws.Range("B37:G50"), "chtPrognose", modText.T("DB_V_C_PROGNOSE"))
+    AddSerie ch, modText.T("DB_V_S_FC_ENDE"), p & "C_SNAP_FC", p & "C_SNAP", RGB(68, 114, 196)
+    AddSerie ch, modText.T("SP_BUDGET_PT"), p & "C_SNAP_BUDGET", p & "C_SNAP", RGB(127, 127, 127)
+    ch.ChartType = xlLineMarkers
+    LinienStil ch, 2, msoLineDash
+    Achse ch, "#,##0"
+End Sub
+
+Private Sub LinienStil(ByVal ch As Chart, ByVal idx As Long, ByVal stil As Long)
+    On Error Resume Next
+    ch.SeriesCollection(idx).Format.Line.DashStyle = stil
+End Sub
+
+Private Sub VertragTabellen(ByVal ws As Worksheet)
+    Dim sel As String, keine As String, m As String
+    sel = NAME_V_SEL
+    keine = Q(modText.T("DB_KEINE"))
+
+    ' Forecast-Details
+    Ueberschrift ws, "H37", modText.T("DB_V_FC_DETAILS")
+    Feld ws, "H38", modText.T("DB_V_METHODE"), VW(COL_FC_METHODE), , PFX_V & "K_" & COL_FC_METHODE
+    Feld ws, "H39", modText.T("DB_V_RATE_3M"), VW(COL_RATE_3M), "0.0000"
+    Feld ws, "H40", modText.T("DB_V_RATE_6M"), VW(COL_RATE_6M), "0.0000"
+    Feld ws, "H41", modText.T("DB_V_RATE_GES"), VW(COL_RATE_GES), "0.0000"
+    Feld ws, "H42", modText.T("DB_V_FC_MIN"), VW(COL_FC_PT_MIN), "#,##0.0"
+    Feld ws, "H43", modText.T("DB_V_FC_MAX"), VW(COL_FC_PT_MAX), "#,##0.0"
+    Feld ws, "H44", modText.T("DB_V_OVERRIDE"), JaNein(VW(COL_OVERRIDE_AKTIV))
+    ws.Range("H46").Value = modText.T("DB_V_ANPASSUNGEN")
+    ws.Range("H46").Font.Bold = True
+    Kopfzeile ws, ws.Range("H47"), Array("DB_V_SP_ART", "DB_V_SP_WERT", "DB_V_SP_GUELTIG_BIS", "DB_V_SP_BEGRUENDUNG")
+    m = TC(T_FORECASTOVERRIDE, COL_VERTRAG_ID) & "=" & sel
+    SetF ws, "H48", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",FILTER(HSTACK(" & _
+         TC(T_FORECASTOVERRIDE, COL_ART) & "&""""," & Blank(TC(T_FORECASTOVERRIDE, COL_WERT)) & "," & _
+         Blank(TC(T_FORECASTOVERRIDE, COL_GUELTIG_BIS)) & "," & TC(T_FORECASTOVERRIDE, COL_BEGRUENDUNG) & "&""""),m_)))"
+    ws.Range("J48").Resize(5, 1).NumberFormat = "dd.mm.yyyy"
+
+    ' Ampel-Detail
+    Ueberschrift ws, "B52", modText.T("DB_V_AMPEL_DETAIL")
+    Kopfzeile ws, ws.Range("B53"), Array("DB_V_SP_INDIKATOR", "SP_AMPEL", "DB_V_SP_MESSWERT", "DB_V_SP_GELB", "DB_V_SP_ROT", _
+                                         "DB_V_SP_TEXT")
+    m = TC(T_AMPEL_DETAIL, COL_VERTRAG_ID) & "=" & sel
+    SetF ws, "B54", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",FILTER(HSTACK(" & TC(T_AMPEL_DETAIL, COL_INDIKATOR) & _
+         "&""""," & AmpelF(TC(T_AMPEL_DETAIL, COL_ERGEBNIS)) & "," & Blank(TC(T_AMPEL_DETAIL, COL_MESSWERT)) & "," & _
+         Blank(TC(T_AMPEL_DETAIL, COL_GELB_AB)) & "," & Blank(TC(T_AMPEL_DETAIL, COL_ROT_AB)) & "," & _
+         TC(T_AMPEL_DETAIL, COL_TEXT) & "&""""),m_)))", PFX_V & "TAB_AMPEL"
+    ws.Range("D54").Resize(16, 3).NumberFormat = "#,##0.00"
+    modListen.AmpelFormat ws.Range("C54").Resize(16, 1)
+
+    ' Konditionen und Massnahmen
+    Ueberschrift ws, "B69", modText.T("DB_V_KONDITIONEN")
+    Kopfzeile ws, ws.Range("B70"), Array("DB_V_SP_AB", "DB_V_SP_BIS", "DB_V_SP_TAGESSATZ")
+    m = TC(T_KONDITION, COL_VERTRAG_ID) & "=" & sel
+    SetF ws, "B71", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",SORTBY(FILTER(HSTACK(" & _
+         TC(T_KONDITION, COL_GUELTIG_AB) & "," & Blank(TC(T_KONDITION, COL_GUELTIG_BIS)) & "," & _
+         TC(T_KONDITION, COL_TAGESSATZ) & "),m_),FILTER(" & TC(T_KONDITION, COL_GUELTIG_AB) & ",m_),1)))", PFX_V & "TAB_KOND"
+    ws.Range("B71").Resize(6, 2).NumberFormat = "dd.mm.yyyy"
+    ws.Range("D71").Resize(6, 1).NumberFormat = "#,##0.00"
+    Ueberschrift ws, "F69", modText.T("DB_V_MASSNAHMEN")
+    Kopfzeile ws, ws.Range("F70"), Array("DB_V_SP_TITEL", "DB_V_VERANTWORTLICH", "DB_V_SP_FAELLIG", "SP_STATUS")
+    m = TC(T_MASSNAHME, COL_VERTRAG_ID) & "=" & sel
+    SetF ws, "F71", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",FILTER(HSTACK(" & TC(T_MASSNAHME, COL_TITEL) & _
+         "&""""," & TC(T_MASSNAHME, COL_VERANTWORTLICH) & "&""""," & Blank(TC(T_MASSNAHME, COL_FAELLIG)) & "," & _
+         TC(T_MASSNAHME, COL_STATUS) & "&""""),m_)))"
+    ws.Range("H71").Resize(6, 1).NumberFormat = "dd.mm.yyyy"
+
+    ' Aenderungshistorie (letzte 10)
+    Ueberschrift ws, "B78", modText.T("DB_V_HISTORIE")
+    Kopfzeile ws, ws.Range("B79"), Array("SP_ZEITPUNKT", "SP_BENUTZER", "DB_V_SP_FELD", "DB_V_SP_ALT", "DB_V_SP_NEU")
+    m = "(" & TC(T_AENDERUNG, COL_TABELLE) & "=" & Q(T_VERTRAG) & ")*(" & TC(T_AENDERUNG, COL_SCHLUESSEL) & "=" & sel & ")"
+    SetF ws, "B80", "LET(m_," & m & ",IF(SUM(m_)=0," & keine & ",TAKE(SORTBY(FILTER(HSTACK(" & _
+         TC(T_AENDERUNG, COL_ZEITPUNKT) & "," & TC(T_AENDERUNG, COL_BENUTZER) & "&""""," & TC(T_AENDERUNG, COL_FELD) & _
+         "&""""," & TC(T_AENDERUNG, COL_WERT_ALT) & "&""""," & TC(T_AENDERUNG, COL_WERT_NEU) & "&""""),m_),FILTER(" & _
+         TC(T_AENDERUNG, COL_ZEITPUNKT) & ",m_),-1),10)))"
+    ws.Range("B80").Resize(10, 1).NumberFormat = "dd.mm.yyyy hh:mm"
+End Sub
+
+'------------------------------------------------------------------------------
+' Projekt-Dashboard
+'------------------------------------------------------------------------------
+
+Public Sub BuildProjekt()
+    Dim ws As Worksheet, alt As String
+    Set ws = ThisWorkbook.Worksheets(SHEET_DB_PROJEKT)
+    alt = Auswahl(NAME_P_SEL)
+    mSchritt = "Blattschutz": modApp.UnprotectSheet ws
+    mSchritt = "Leeren": ClearSheet ws, PFX_P
+    mSchritt = "Layout": LayoutBasics ws
+    mSchritt = "Kopf": ProjektKopf ws, alt
+    mSchritt = "Hilfsbereiche": ProjektHelpers ws
+    mSchritt = "Diagramme": ProjektDiagramme ws
+    mSchritt = "Vertragsliste": ProjektVertraege ws
+    mSchritt = "Druck": Druck ws, 80, modText.T("DB_P_TITEL"), 30
+    mSchritt = "Schutz": Schutz ws
+    mSchritt = ""
+End Sub
+
+Private Function PW(ByVal col As String) As String
+    PW = WertF(T_PROJEKT_KENNZAHL, COL_PROJEKT_ID, col, NAME_P_SEL)
+End Function
+
+Private Sub ProjektKopf(ByVal ws As Worksheet, ByVal alt As String)
+    Dim n As String
+    n = PFX_P & "K_"
+    Titel ws, modText.T("DB_P_TITEL")
+    AuswahlZelle ws, modText.T("DB_P_AUSWAHL"), NAME_P_SEL, "IFERROR(SORT(FILTER(" & TC(T_PROJEKT_KENNZAHL, COL_PROJEKT_ID) & _
+                 "," & TC(T_PROJEKT_KENNZAHL, COL_PROJEKT_ID) & "<>"""")),"""")", PFX_P, alt
+    SetF ws, "D3", PW(COL_PROJEKTNAME)
+    ws.Range("D3").Font.Bold = True
+    ws.Range("D3").Font.Size = 12
+    ws.Range("H3").Value = modText.T("DB_DATENSTAND")
+    ws.Range("H3").HorizontalAlignment = xlRight
+    SetF ws, "I3", PW(COL_DATENSTAND), , "dd.mm.yyyy"
+    SetF ws, "K3", AmpelF(PW(COL_AMPEL))
+    ws.Range("K3").Font.Bold = True
+    modListen.AmpelFormat ws.Range("K3")
+    SetF ws, "AE5", PW(COL_AMPEL), PFX_P & "K_AMPEL"
+    Feld ws, "B5", modText.T("SP_VERANTWORTLICH"), PW(COL_VERANTWORTLICHER)
+    Feld ws, "B6", modText.T("SP_AMPEL_GRUND"), PW(COL_AMPEL_GRUND)
+    ws.Range("C6").Font.Bold = False
+
+    Kachel2 ws, "B8:C11", modText.T("DB_P_K_BUDGET"), PW(COL_BUDGET_EUR), "#,##0", n & COL_BUDGET_EUR, _
+            "LET(pb_," & PW(COL_BUDGET_EUR) & ",IF(OR(pb_="""",pb_=0),""""," & PW(COL_SUMME_VERTRAGSBUDGET_EUR) & "/pb_))", _
+            "0.0%", n & "ABDECKUNG", modText.T("DB_P_ABDECKUNG")
+    Kachel2 ws, "D8:E11", modText.T("DB_P_K_VERTRAGSBUDGET"), PW(COL_SUMME_VERTRAGSBUDGET_EUR), "#,##0", _
+            n & COL_SUMME_VERTRAGSBUDGET_EUR, PW(COL_ANZ_VERTRAEGE), "0", n & COL_ANZ_VERTRAEGE, modText.T("DB_P_VERTRAEGE")
+    Kachel2 ws, "F8:G11", modText.T("DB_V_IST_EUR"), PW(COL_IST_EUR), "#,##0", n & COL_IST_EUR
+    Kachel2 ws, "H8:I11", modText.T("SP_FC_EUR"), PW(COL_FC_EUR), "#,##0", n & COL_FC_EUR, _
+            PW(COL_MEHRKOSTEN_EUR), "#,##0", n & COL_MEHRKOSTEN_EUR, modText.T("SP_MEHRKOSTEN")
+    Kachel2 ws, "J8:K11", modText.T("DB_K_KRITISCH"), PW(COL_ANZ_ROT), "0", "", _
+            PW(COL_ANZ_GELB), "0", "", modListen.AmpelText("GELB"), PW(COL_ANZ_GRAU), "0", "", modListen.AmpelText("GRAU")
+    ws.Range("J9").Font.Color = RGB(192, 0, 0)
+    ws.Range("K9").Value = modListen.AmpelText("ROT")
+    ws.Range("K9").Font.Size = 9
+    Kachel2 ws, "L8:M11", modText.T("SP_EXPOSURE"), PW(COL_EXPOSURE_EUR), "#,##0", ""
+End Sub
+
+Private Sub ProjektHelpers(ByVal ws As Worksheet)
+    Dim b As String, fc As String, ist As String, mask As String, per As String, pd As String
+    ws.Range("P4").Resize(1, 5).Value = Array("Projekt", "Ist", "FC-Rest", "Rest", "Ueberschreitung")
+    SetF ws, "P5", "IF(" & NAME_P_SEL & "=""""," & Q("-") & "," & NAME_P_SEL & ")"
+    AddName PFX_P & "C_LABEL", "=" & ws.Name & "!$P$5"
+    ist = "N(" & PW(COL_IST_EUR) & ")"
+    fc = "N(" & PW(COL_FC_EUR) & ")"
+    b = "LET(pb_," & PW(COL_BUDGET_EUR) & ",IF(pb_=""""," & PW(COL_SUMME_VERTRAGSBUDGET_EUR) & ",pb_))"
+    SetF ws, "Q5", "IFERROR(" & ist & ",0)", PFX_P & "C_IST"
+    SetF ws, "R5", "IFERROR(" & fc & "-" & ist & ",0)", PFX_P & "K_FCREST"
+    SetF ws, "S5", "IFERROR(MAX(0,N(" & b & ")-" & fc & "),0)", PFX_P & "K_REST"
+    SetF ws, "T5", "IFERROR(MAX(0," & fc & "-N(" & b & ")),0)", PFX_P & "K_UEBER"
+
+    ' Verlauf: Monate der Projektvertraege, kumuliert
+    ws.Range("V4").Resize(1, 4).Value = Array("Monat", "Ist kum", "FC kum", "Vertragsbudget")
+    ws.Range("V5").Resize(400, 1).NumberFormat = "dd.mm.yyyy"
+    mask = "XLOOKUP(" & FM(COL_VERTRAG_ID) & "," & K(COL_VERTRAG_ID) & "," & K(COL_PROJEKT_ID) & ","""")=" & NAME_P_SEL
+    per = "LET(m_," & mask & ",p_,SORT(UNIQUE(FILTER(" & FM(COL_PERIODE) & ",m_))),"
+    pd = "d_,MAX(" & K(COL_DATENSTAND) & "),pd_,YEAR(d_)*100+MONTH(d_),"
+    SetF ws, "V5", per & "IFERROR(DATE(INT(p_/100),MOD(p_,100)+1,0),NA()))"
+    AddSpillName ws, PFX_P & "C_MONAT", "V5"
+    SetF ws, "W5", per & pd & "s_,MAP(p_,LAMBDA(q_,SUM(m_*(" & FM(COL_PERIODE) & "=q_)*(" & FM(COL_TYP) & "=""IST"")*" & _
+                   FM(COL_EUR) & "))),c_,SCAN(0,s_,LAMBDA(a_,b_,a_+b_)),IFERROR(IF(p_<=pd_,c_,NA()),NA()))"
+    AddSpillName ws, PFX_P & "C_IST_KUM", "W5"
+    SetF ws, "X5", per & pd & "s_,MAP(p_,LAMBDA(q_,SUM(m_*(" & FM(COL_PERIODE) & "=q_)*" & FM(COL_EUR) & "))),c_," & _
+                   "SCAN(0,s_,LAMBDA(a_,b_,a_+b_)),IFERROR(IF(p_>=pd_,c_,NA()),NA()))"
+    AddSpillName ws, PFX_P & "C_FC_KUM", "X5"
+    SetF ws, "Y5", per & "IFERROR(p_*0+N(" & PW(COL_SUMME_VERTRAGSBUDGET_EUR) & "),NA()))"
+    AddSpillName ws, PFX_P & "C_BUDGET", "Y5"
+    ws.Range("P:AE").EntireColumn.Hidden = True
+End Sub
+
+Private Sub ProjektDiagramme(ByVal ws As Worksheet)
+    Dim ch As Chart, p As String
+    p = PFX_P
+    Set ch = NewChart(ws, ws.Range("B13:F28"), "chtBudget", modText.T("DB_P_C_BUDGET"))
+    AddSerie ch, modText.T("DB_V_IST_EUR"), p & "C_IST", p & "C_LABEL", RGB(31, 78, 121)
+    AddSerie ch, modText.T("DB_P_S_FCREST"), p & "K_FCREST", p & "C_LABEL", RGB(155, 194, 230)
+    AddSerie ch, modText.T("DB_P_S_REST"), p & "K_REST", p & "C_LABEL", RGB(217, 217, 217)
+    AddSerie ch, modText.T("DB_P_S_UEBER"), p & "K_UEBER", p & "C_LABEL", RGB(192, 0, 0)
+    ch.ChartType = xlBarStacked
+    Achse ch, "#,##0"
+
+    Set ch = NewChart(ws, ws.Range("G13:M28"), "chtVerlauf", modText.T("DB_P_C_VERLAUF"))
+    AddSerie ch, modText.T("DB_V_S_IST"), p & "C_IST_KUM", p & "C_MONAT", RGB(31, 78, 121)
+    AddSerie ch, modText.T("DB_V_S_FC"), p & "C_FC_KUM", p & "C_MONAT", RGB(68, 114, 196)
+    AddSerie ch, modText.T("DB_P_K_VERTRAGSBUDGET"), p & "C_BUDGET", p & "C_MONAT", RGB(127, 127, 127)
+    ch.ChartType = xlLine
+    LinienStil ch, 2, msoLineDash
+    Achse ch, "#,##0"
+End Sub
+
+Private Sub ProjektVertraege(ByVal ws As Worksheet)
+    Dim x As String
+    Ueberschrift ws, "B30", modText.T("DB_P_VERTRAGSLISTE")
+    Kopfzeile ws, ws.Range("B31"), Array("SP_AMPEL", "SP_ID", "SP_BEZEICHNUNG", "SP_MITARBEITER", "SP_ENDE", _
+                                         "SP_ENTSCHEIDUNG_BIS", "DB_P_SP_VERBRAUCH", "DB_SP_FC_BUDGET", "SP_EXPOSURE", "SP_AMPEL_GRUND")
+    x = "HSTACK(" & AmpelF(K(COL_AMPEL)) & "," & K(COL_VERTRAG_ID) & "," & K(COL_BEZEICHNUNG) & "&""""," & _
+        K(COL_MA_NAMEN) & "&""""," & Blank(K(COL_ENDE)) & "," & Blank(K(COL_ENTSCHEIDUNG_BIS)) & "," & _
+        Blank(K(COL_VERBRAUCH_EUR_PCT)) & ",IF(" & K(COL_FC_EUR_ENDE) & "="""",""""," & "IFERROR(" & K(COL_FC_EUR_ENDE) & _
+        "/" & K(COL_BUDGET_EUR) & ",""""))," & Blank(K(COL_EXPOSURE_EUR)) & "," & K(COL_AMPEL_GRUND) & "&"""")"
+    SetF ws, "B32", TopFormel("1", x, K(COL_RISIKO_SCORE), 0, "(" & K(COL_PROJEKT_ID) & "=" & NAME_P_SEL & ")"), _
+         PFX_P & "TAB_VERTRAG"
+    ws.Range("F32").Resize(300, 2).NumberFormat = "dd.mm.yyyy"
+    ws.Range("H32").Resize(300, 2).NumberFormat = "0.0%"
+    ws.Range("J32").Resize(300, 1).NumberFormat = "#,##0"
+    modListen.AmpelFormat ws.Range("B32").Resize(300, 1)
+End Sub

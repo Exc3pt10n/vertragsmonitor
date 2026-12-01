@@ -161,3 +161,34 @@ Navigation: Listen (`L_`, Zeile 3) und Dashboards (oben rechts) haben eine Schal
 (`modUI.EnsureNavButtons`, beim Build und beim Neuaufbau der Dashboards).
 *Abweichung zum Konzept:* Die Filter wirken nicht auf die Kachel „MA mit krit. Verträgen“ und den Prognoseverlauf.
 Phase 8b: Projekt-, Mitarbeiter- und Vertrags-Dashboard.
+
+## 16.10 Umsetzung Phase 8b – Vertrags- und Projekt-Dashboard
+
+Beide Dashboards baut `modDashboard` beim Build auf; Auswahl per Dropdown in C3 (Namen `DB_V_SEL`, `DB_P_SEL`,
+bleibt beim Neuaufbau erhalten) oder per **Drilldown**: Doppelklick auf eine Vertrags- oder Projekt-ID in einem
+Dashboard sowie auf eine Zeile in `L_Risiken`/`L_Auslauf` öffnet das passende Dashboard mit dieser Auswahl
+(`L_Vertraege` öffnet weiterhin die Maske; im Vertrags-Dashboard führt „Vertrag bearbeiten“ dorthin).
+Schaltflächen oben rechts: „Als PDF“ (Dateiname mit der Auswahl) und „« Startseite“.
+Spezifikation: `tools/reference_dashboard.py` (Abschnitt Phase 8b), Test in `modTest_Dashboard`.
+
+**`DB_Vertrag`:** Kopf (Bezeichnung, Datenstand, Ampel), Stammdaten (Nummern, Projekt, Lieferant, Art, Status,
+Laufzeit, Verlängerungsoption/-bedarf, Kündigungsfrist, Entscheidungstermin, Projektleiter, Verantwortlicher,
+Max PT/EUR, Mitarbeiter, Ampelbegründung), Kacheln (Verbrauch PT/EUR, Zeitfortschritt mit Burn-Index und Soll,
+Rest, Forecast, Reichweite mit Restreichweite und Rate), Diagramme, Forecast-Details mit aktiven Anpassungen,
+Ampel je Indikator (`tbl_Ampel_Detail`), Tagessätze, Maßnahmen, letzte 10 Änderungen (`tbl_Aenderung`).
+- *Burn-up* (PT kumuliert je Monatsende aus `tbl_Forecast_Monat`): Ist; Forecast ab dem letzten Ist-Monat;
+  Korridor min/max als Linien, linear zwischen Ist und `FC_PT_MIN`/`FC_PT_MAX` im Verhältnis des kumulierten
+  Forecasts; Budget; Max PT; Soll linear über Kalendertage der Laufzeit.
+- *Monatsverbrauch:* Ist- und Forecast-PT je Monat. *Prognoseverlauf:* `FC_PT_ENDE` und Budget PT je Snapshot.
+- *Abweichungen zum Konzept:* Korridor als Linien statt Fläche; keine senkrechten Markierungen für Datenstand und
+  Entscheidungstermin (die Werte stehen im Kopf); im Monatsverbrauch keine Rate-je-Arbeitstag-Linie (Arbeitstage je
+  Monat liegen nicht als Tabelle vor). Soll im Burn-up linear über Kalendertage (die Kennzahl `SOLL_PT` rechnet mit
+  Arbeitstagen und Auslastung).
+
+**`DB_Projekt`:** Kopf (Name, Datenstand, Projektampel, Verantwortlicher, Begründung), Kacheln (Projektbudget mit
+Abdeckung durch Verträge, Summe Vertragsbudgets, Ist, Forecast mit Mehrkosten, rot/gelb/grau, Exposure),
+*Budgetübersicht* (gestapelt: Ist | Forecast-Rest | Rest bis Budget bzw. Überschreitung; Budget = Projektbudget,
+sonst Summe Vertragsbudgets), *Verlauf* (Ist und Forecast kumuliert in EUR je Monat über alle Projektverträge,
+Summe Vertragsbudgets als Linie) und die Verträge des Projekts nach Risiko-Score (mit Exposure).
+*Abweichung:* Risiko- und Vertragsliste sind zusammengelegt; Maßnahmen erscheinen im Vertrags-Dashboard.
+Phase 8c: Mitarbeiter-Dashboard.
