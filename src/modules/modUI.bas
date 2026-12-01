@@ -144,6 +144,25 @@ EH:
     modErr.Handle "modUI", "Btn_ImportHistorie"
 End Sub
 
+Public Sub Btn_Dashboard()
+    On Error GoTo EH
+    GotoSheet modDashboard.SHEET_DB_MANAGEMENT
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Dashboard"
+End Sub
+
+' Management-Dashboard als PDF (Ordner Export neben der Arbeitsmappe)
+Public Sub Btn_DashboardPdf()
+    Dim path As String
+    On Error GoTo EH
+    path = modDashboard.ExportPdf(modDashboard.SHEET_DB_MANAGEMENT)
+    MsgBox modText.T("DB_PDF_FERTIG", path), vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_DashboardPdf"
+End Sub
+
 ' Parameter und Schwellwerte; nur ADMIN darf aendern, alle anderen sehen die Werte
 Public Sub Btn_Konfiguration()
     Dim f As frmKonfiguration, msg As String
@@ -443,12 +462,15 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnListeAuslauf", modText.T("BTN_LISTE_AUSLAUF"), "modUI.Btn_ListeAuslauf", x1, ws.Range("A36").Top
     AddButton ws, "btnImportHistorie", modText.T("BTN_IMPORTHISTORIE"), "modUI.Btn_ImportHistorie", x2, ws.Range("A36").Top
 
-    SectionLabel ws, "A40", modText.T("START_BEREICH_VERWALTUNG")
-    AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A41").Top
+    AddButton ws, "btnDashboard", modText.T("BTN_DASHBOARD"), "modUI.Btn_Dashboard", x0, ws.Range("A39").Top
+    AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x1, ws.Range("A39").Top
+
+    SectionLabel ws, "A43", modText.T("START_BEREICH_VERWALTUNG")
+    AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A44").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A45", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A46").Top
+        SectionLabel ws, "A48", modText.T("START_BEREICH_ENTWICKLUNG")
+        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A49").Top
     End If
 End Sub
 

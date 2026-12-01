@@ -303,6 +303,21 @@ Benutzer mit Rolle Administrator.
 8. `Test_RunAll` (neu: Suite `modTest_Listen`) und `Test_Performance` ausführen. Durch den Wegfall der
    Dictionaries je Datensatz sollten Kennzahlen, Ampeln und Neuberechnung schneller sein als bisher (22,5 s).
 
+## Management-Dashboard testen (ab Phase 8a)
+
+1. `Test_Handtest` ausführen: läuft jetzt zusätzlich `modTest_Dashboard` (Testdaten in die Kopie laden,
+   Dashboard-Formeln für fünf Filter gegen Referenzwerte prüfen). Protokoll `handtest_….txt` zurückschicken.
+2. In deiner Mappe: Startseite → **Management-Dashboard**. Erwartet: Titel, Datenstand 31.03.2026, Zuordnungsquote
+   und Datum des letzten CATS-Imports; Kacheln, Termine, drei Diagramme, Top-Listen. Keine Zelle zeigt `#NAME?`,
+   `#WERT!` oder `#ÜBERLAUF!`.
+3. Filter **Vertragsart** im Dropdown wählen → Kacheln, Listen und die beiden oberen Diagramme ändern sich; Filter
+   leeren (Entf) → wieder alle. Dasselbe für Verantwortlich und Lieferant.
+4. Wie im Ampel-Handtest Vertrag 4500000001/10 aktiv/rot setzen und neu berechnen → das Dashboard zeigt ohne
+   weiteres Zutun den roten Vertrag in Kachel und Top-Risiken. Danach aufräumen.
+5. **Dashboard als PDF** → Meldung mit Pfad; PDF ansehen (A4 quer, gut lesbar?).
+6. Optional: Mappe speichern, in Excel im Browser öffnen (OneDrive/SharePoint) und Filter umschalten.
+   Einen Screenshot des Dashboards schicken – Layout-Feedback ist hier ausdrücklich erwünscht.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

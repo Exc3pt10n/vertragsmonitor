@@ -1,0 +1,183 @@
+Attribute VB_Name = "modTest_Dashboard"
+'==============================================================================
+' Test Management-Dashboard (Phase 8a): Formelergebnisse gegen tests/golden/dashboard.csv
+' (tools/reference_dashboard.py).
+'
+' Laeuft NUR in der Kopie der Arbeitsmappe (Test_Handtest), weil er die Ergebnistabellen, tbl_Vertrag und
+' tbl_Snapshot mit den Testdaten (tests/data/calc_*.csv) ueberschreibt. Danach rechnet Excel die Dashboard-
+' Formeln; geprueft werden Kennzahlen, Toplisten und Diagrammdaten fuer mehrere Filtereinstellungen.
+'==============================================================================
+Option Explicit
+
+Private Const D_STAND As Date = #9/30/2026#
+Private mWs As Worksheet
+
+Public Sub RunTests()
+    Dim g As Variant
+    If Not modTestRunner.IsHandtestCopy() Then
+        Err.Raise vbObjectError + 961, "modTest_Dashboard", "Dashboard-Test nur in der Kopie (Test_Handtest starten)"
+    End If
+    modCalendar.InitGenerated "NW", 0.5, 0.5
+    CaseName "Dashboard Testdaten laden"
+    LadeTestdaten
+    modDashboard.BuildManagement
+    Set mWs = ThisWorkbook.Worksheets(modDashboard.SHEET_DB_MANAGEMENT)
+    g = modFile.ReadCsvFile(RepoPath() & "\tests\golden\dashboard.csv", ";", "utf-8")
+    Pruefe g, "ALLE", "", "", ""
+    Pruefe g, "ART_ANUE", "EXTERN_ANUE", "", ""
+    Pruefe g, "LIEF_L2", "", "L2", ""
+    Pruefe g, "VERANTW_ZWEI", "", "", "Herr Zwei"
+    Pruefe g, "DL_EINS", "EXTERN_DL", "", "Frau Eins"
+    Formeln
+    modCalendar.Reset
+End Sub
+
+' Testdaten wie modTest_Ampel rechnen und mit modCalc.WriteAll in die Tabellen schreiben
+Private Sub LadeTestdaten()
+    Dim inp As Object, res As Object, det As Object
+    Set inp = modTest_Calc.CalcInputs(CreateObject("Scripting.Dictionary"))
+    Set res = modCalc.CalcAll(inp, D_STAND)
+    Set det = modAmpel.Apply(inp, res, D_STAND, modTest_Ampel.Schwellen(), True)
+    ErsetzeTabelle T_VERTRAG, modTest_Calc.Records("vertrag")
+    ErsetzeTabelle T_SNAPSHOT, modTest_Calc.Records("snapshot")
+    modCalc.WriteAll res, det, D_STAND
+    AssertEqual res("VERTRAG").Count, RowCountOf(T_KENNZAHL), "Kennzahlen geschrieben"
+End Sub
+
+Private Sub ErsetzeTabelle(ByVal tableName As String, ByVal recs As Collection)
+    Dim tb As clsTable, rec As Object, r As Long, f As Variant
+    Set tb = New clsTable
+    tb.Init tableName
+    tb.Load
+    tb.Clear
+    For Each rec In recs
+        r = tb.AddRow
+        For Each f In rec.Keys
+            If tb.HasColumn(CStr(f)) Then tb.SetValue r, CStr(f), rec(f)
+        Next f
+    Next rec
+    tb.Flush
+End Sub
+
+Private Function RowCountOf(ByVal tableName As String) As Long
+    Dim tb As clsTable
+    Set tb = New clsTable
+    tb.Init tableName
+    tb.Load
+    RowCountOf = tb.RowCount
+End Function
+
+Private Function NameRange(ByVal nm As String) As Range
+    Set NameRange = ThisWorkbook.Names(nm).RefersToRange
+End Function
+
+' Ueberlaufbereich einer Ankerzelle (eine Zelle, wenn kein Ueberlauf)
+Private Function Spill(ByVal addr As String) As Range
+    If mWs.Range(addr).HasSpill Then Set Spill = mWs.Range(addr).SpillingToRange Else Set Spill = mWs.Range(addr)
+End Function
+
+Private Sub Pruefe(ByVal g As Variant, ByVal variante As String, ByVal art As String, ByVal lief As String, _
+                   ByVal verantw As String)
+    Dim i As Long, typ As String, key As String, feld As String, wert As String, actual As Variant, n As Long
+    CaseName "Dashboard " & variante
+    NameRange("DB_M_F_ART").Value = art
+    NameRange("DB_M_F_LIEF").Value = lief
+    NameRange("DB_M_F_VERANTW").Value = verantw
+    Application.Calculate
+    For i = 2 To UBound(g, 1)
+        If CStr(g(i, 2)) = variante Then
+            typ = CStr(g(i, 1))
+            key = CStr(g(i, 3))
+            feld = CStr(g(i, 4))
+            wert = CStr(g(i, 5))
+            Select Case typ
+                Case "KPI"
+                    actual = NameRange("DB_M_K_" & key).Value
+                    modTest_Calc.CompareValue wert, actual, variante & " " & key
+                Case "COUNT_TOP_RISIKO": AssertEqual CLng(wert), TopAnzahl("DB_M_TOP_RISIKO", 1, 10), variante & " Anzahl Top-Risiken"
+                Case "COUNT_TOP_DELTA": AssertEqual CLng(wert), TopAnzahl("DB_M_TOP_DELTA", 0, 5), variante & " Anzahl Top-Veraenderung"
+                Case "COUNT_TOP_KOSTEN": AssertEqual CLng(wert), TopAnzahl("DB_M_TOP_KOSTEN", 0, 5), variante & " Anzahl Top-Kosten"
+                Case "TOP_RISIKO": AssertEqual wert, CStr(NameRange("DB_M_TOP_RISIKO").Offset(CLng(key) - 1, 1).Value), _
+                                               variante & " Top-Risiko " & key
+                Case "TOP_DELTA": AssertEqual wert, CStr(NameRange("DB_M_TOP_DELTA").Offset(CLng(key) - 1, 0).Value), _
+                                              variante & " Top-Veraenderung " & key
+                Case "TOP_KOSTEN": AssertEqual wert, CStr(NameRange("DB_M_TOP_KOSTEN").Offset(CLng(key) - 1, 0).Value), _
+                                               variante & " Top-Kosten " & key
+                Case "COUNT_CHART_ART": AssertEqual CLng(wert), Kategorien("P5"), variante & " Anzahl Vertragsarten"
+                Case "CHART_ART"
+                    actual = Diagrammwert("P5", key, Spalte(feld))
+                    modTest_Calc.CompareValue wert, actual, variante & " Ampel " & key & " " & feld
+                Case "COUNT_CHART_PROJ": AssertEqual CLng(wert), Kategorien("V5"), variante & " Anzahl Projekte"
+                Case "CHART_PROJ"
+                    actual = Diagrammwert("V5", key, IIf(feld = "BUDGET", 1, 2))
+                    modTest_Calc.CompareValue wert, actual, variante & " Projekt " & key & " " & feld
+                Case "COUNT_VERLAUF": AssertEqual CLng(wert), Kategorien("Z5"), "Anzahl Datenstaende im Verlauf"
+                Case "VERLAUF"
+                    actual = Diagrammwert("Z5", key, IIf(feld = "FC", 1, 2))
+                    modTest_Calc.CompareValue wert, actual, "Verlauf " & key & " " & feld
+            End Select
+            n = n + 1
+        End If
+    Next i
+    Note variante & ": " & n & " Referenzwerte geprueft"
+End Sub
+
+Private Function Spalte(ByVal feld As String) As Long
+    Select Case feld
+        Case "ROT": Spalte = 1
+        Case "GELB": Spalte = 2
+        Case "GRAU": Spalte = 3
+        Case Else: Spalte = 4
+    End Select
+End Function
+
+' Zeilen einer Topliste (Spalte idOffset relativ zur Ankerzelle); "keine" = 0
+Private Function TopAnzahl(ByVal nm As String, ByVal idOffset As Long, ByVal maxN As Long) As Long
+    Dim r As Range, i As Long
+    Set r = NameRange(nm)
+    If CStr(r.Value) = modText.T("DB_KEINE") Then Exit Function
+    For i = 0 To maxN - 1
+        If Len(CStr(r.Offset(i, idOffset).Value)) > 0 Then TopAnzahl = TopAnzahl + 1
+    Next i
+End Function
+
+' Anzahl Kategorien eines Diagramms ("-" = keine)
+Private Function Kategorien(ByVal anchor As String) As Long
+    Dim r As Range
+    Set r = Spill(anchor)
+    If r.Rows.Count = 1 And CStr(r.Cells(1, 1).Value) = "-" Then Exit Function
+    Kategorien = r.Rows.Count
+End Function
+
+' Wert der Kategorie key (Text oder ISO-Datum) in der Spalte abstand rechts der Kategorien
+Private Function Diagrammwert(ByVal anchor As String, ByVal key As String, ByVal abstand As Long) As Variant
+    Dim r As Range, i As Long, v As Variant, k As String
+    Set r = Spill(anchor)
+    For i = 1 To r.Rows.Count
+        v = r.Cells(i, 1).Value
+        If VarType(v) = vbDate Then k = Format$(v, "yyyy-mm-dd") Else k = CStr(v)
+        If k = key Then
+            Diagrammwert = r.Cells(i, 1).Offset(0, abstand).Value
+            Exit Function
+        End If
+    Next i
+    Diagrammwert = "(Kategorie fehlt)"
+End Function
+
+' Keine Formel des Dashboards darf einen Fehlerwert liefern
+Private Sub Formeln()
+    Dim c As Range, nErr As Long, fehler As String
+    CaseName "Dashboard Formeln"
+    NameRange("DB_M_F_ART").Value = ""
+    NameRange("DB_M_F_LIEF").Value = ""
+    NameRange("DB_M_F_VERANTW").Value = ""
+    Application.Calculate
+    For Each c In mWs.UsedRange
+        If IsError(c.Value) Then
+            nErr = nErr + 1
+            If nErr <= 5 Then fehler = fehler & " " & c.Address(False, False)
+        End If
+    Next c
+    AssertEqual 0, nErr, "Fehlerwerte in Zellen:" & fehler
+    AssertEqual 3, mWs.ChartObjects.Count, "drei Diagramme"
+End Sub

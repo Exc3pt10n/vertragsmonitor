@@ -8,7 +8,7 @@ Attribute VB_Name = "modApp"
 '==============================================================================
 Option Explicit
 
-Public Const APP_VERSION As String = "0.11.0"
+Public Const APP_VERSION As String = "0.12.0"
 
 ' Blattschutz verhindert versehentliche Eingaben. Er ist KEINE Sicherheitsgrenze
 ' (siehe docs Kap. 19, R3). Muss identisch mit SHEET_PWD in modBootstrap sein.
@@ -184,6 +184,7 @@ Public Function App_AfterBuild() As String
     res = res & "OK: Feiertage ergaenzt: " & nNeu & ", Dubletten entfernt: " & nDup & vbLf
     modSecurity.Reset
     modListen.RefreshAll
+    res = res & modDashboard.BuildAll()
     res = res & SelfCheck()
     ApplySheetSettings
     GotoStart

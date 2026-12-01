@@ -131,3 +131,31 @@ Formatierung eingefärbt – das bleibt beim Sortieren und Filtern erhalten. Rat
 Restreichweite über 60 Monate als „> 60“ (Zahlenformat, der Wert bleibt sortierbar). Doppelklick in
 `L_Risiken` und `L_Auslauf` öffnet den Vertrag.
 *Abweichung zum Konzept:* Kein `clsListService`; die Listen schreibt das Modul `modListen`.
+
+## 16.9 Umsetzung Phase 8a – Management-Dashboard
+
+`modDashboard` baut `DB_Management` beim Build auf (Layout, Formeln, Namen, Diagramme, Druckbereich);
+erneut per `Alt+F8` → `Admin_DashboardsNeuAufbauen`. Alle Werte sind **Formeln** (`FILTER`, `SORTBY`, `TAKE`,
+`HSTACK`, `XLOOKUP`, `MAP`/`LAMBDA`) auf `tbl_Kennzahl`, `tbl_MA_Kennzahl`, `tbl_Projekt_Kennzahl`, `tbl_Snapshot`,
+`tbl_Import` und `tbl_Vertrag` – nach jeder Neuberechnung automatisch aktuell, ohne Makros lesbar (Excel im Browser).
+Spezifikation: `tools/reference_dashboard.py` → `tests/golden/dashboard.csv`; Test `modTest_Dashboard` läuft mit
+`Test_Handtest` in einer Kopie der Mappe (lädt die Testdaten in die Tabellen und vergleicht die Formelergebnisse
+für fünf Filtereinstellungen).
+
+- **Filter** (Dropdowns, leer = alle): Vertragsart, Projekt-Verantwortlicher (über `tbl_Projekt_Kennzahl`),
+  Lieferant. Eine Hilfsspalte berechnet die Filtermaske je Kennzahlzeile (Name `DB_M_MASKE`).
+- **Kopf:** Datenstand, CATS-Zuordnungsquote und Datum des letzten CATS-Imports.
+- **Kacheln:** aktive Verträge; rot/gelb/grau; Mitarbeiter mit kritischen Verträgen (ohne Filter);
+  Budgetverbrauch EUR und budgetgewichteter Zeitfortschritt; Forecast gesamt in % des Budgets; erwartete
+  Mehrkosten. Budgetkennzahlen über **aktive Verträge mit Budget**; Forecast = `FC_EUR_ENDE`, sonst Ist.
+- **Termine:** Entscheidungen überfällig / bis 30 / 31–60 / 61–90 Tage und Auslauf bis 30 / 31–60 / 61–90 Tage,
+  Regeln wie `L_Auslauf` (16.8).
+- **Toplisten:** Top 10 Risiken (Score, dann ID), Top 5 Forecast-Veränderung ggü. Vormonat (|Δ| `FC_DELTA_EUR_1M`),
+  Top 5 Kosten (`FC_EUR_ENDE`).
+- **Diagramme:** Ampelverteilung je Vertragsart (gestapelte Balken), Budget und Forecast je Projekt, Prognoseverlauf
+  gesamt (Summe `FC_EUR_ENDE` und Budget je Snapshot; ohne Filter, da Snapshots keine Vertragsattribute tragen).
+  Die Diagrammdaten stehen in ausgeblendeten Hilfsspalten (P–AI) als Überlaufbereiche mit Namen `DB_M_C_*`.
+- **PDF:** Startseite „Dashboard als PDF“ → `Export\DB_Management_<Datenstand>.pdf` neben der Arbeitsmappe
+  (A4 quer, eine Seite breit).
+*Abweichung zum Konzept:* Die Filter wirken nicht auf die Kachel „MA mit krit. Verträgen“ und den Prognoseverlauf.
+Phase 8b: Projekt-, Mitarbeiter- und Vertrags-Dashboard.

@@ -280,7 +280,11 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   `tbl_Ampel_Detail`, `clsListService` (`L_*`), `frmKonfiguration` (Schwellwerte).
 - **Abnahme:** Ampel-Szenarien gegen Golden Files; Schwellwertänderung wirkt nach Neuberechnung.
 
-#### Phase 8 – Dashboards (4–5 PT)
+#### Phase 8 – Dashboards (4–5 PT) – in Arbeit
+- **8a – umgesetzt, Abnahme unter Windows steht aus:** `modDashboard` (Builder), `DB_Management` mit Filtern,
+  Kacheln, Terminen, Toplisten, drei Diagrammen und PDF-Export (Kap. 16.9); `tools/reference_dashboard.py`,
+  Test `modTest_Dashboard` im Handtest-Lauf.
+- **8b:** `DB_Projekt`, `DB_Mitarbeiter`, `DB_Vertrag` (Kap. 16.4–16.6), Drilldown aus den Listen.
 - **Claude Code:** Dashboard-Aufbau per VBA-Builder (Layout, Formeln, benannte Bereiche, Charts,
   bedingte Formatierung) – reproduzierbar statt Handarbeit; PDF-Export.
 - **Mensch:** Layout-Review, Test in Excel im Browser.

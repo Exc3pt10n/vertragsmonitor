@@ -657,7 +657,7 @@ Private Sub WriteList(ByVal sheetName As String, ByVal listName As String, ByVal
 End Sub
 
 ' Bedingte Formatierung der Ampelspalte (wirkt auch nach Sortieren und Filtern)
-Private Sub AmpelFormat(ByVal rng As Range)
+Public Sub AmpelFormat(ByVal rng As Range)
     rng.FormatConditions.Delete
     AmpelRegel rng, modAmpel.ROT, RGB(255, 199, 206), RGB(156, 0, 6)
     AmpelRegel rng, modAmpel.GELB, RGB(255, 235, 156), RGB(156, 87, 0)

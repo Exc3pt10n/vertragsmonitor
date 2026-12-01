@@ -433,3 +433,37 @@ KF_ERR_SCHWELLE_ZAHL;{0}: Bitte eine Zahl eingeben oder das Feld leer lassen.
 KF_ERR_SCHWELLE_LEER;Ein aktiver Indikator braucht mindestens eine Schwelle (Gelb oder Rot).
 KF_ERR_SCHWELLE_FOLGE;Bei Vergleich {0} muss die Gelb-Schwelle {1} der Rot-Schwelle sein.
 KF_ERR_SCHWELLE_FEHLT;Schwellwertzeile {0} nicht gefunden.
+BTN_DASHBOARD;Management-Dashboard
+BTN_DASHBOARD_PDF;Dashboard als PDF
+DB_PDF_FERTIG;PDF gespeichert:{n}{0}
+DB_M_TITEL;Vertragsmonitor – Management
+DB_DATENSTAND;Datenstand
+DB_ZUORDNUNG;CATS-Zuordnung
+DB_IMPORT_VOM;CATS-Import vom
+DB_F_ART;Vertragsart
+DB_F_VERANTW;Verantwortlich
+DB_F_LIEF;Lieferant
+DB_F_HINWEIS;Filter leer = alle
+DB_K_AKTIV;Aktive Verträge
+DB_K_KRITISCH;Kritisch
+DB_K_MA_KRIT;MA mit krit. Verträgen
+DB_K_MA_HINWEIS;ohne Filter
+DB_K_VERBRAUCH;Budgetverbrauch EUR
+DB_K_ZEIT;Zeit
+DB_K_FORECAST;Forecast gesamt
+DB_K_FORECAST_HINWEIS;in % des Budgets (aktive Verträge)
+DB_K_MEHRKOSTEN;Erwartete Mehrkosten
+DB_ENTSCHEIDUNGEN;Entscheidungen fällig
+DB_AUSLAUF;Auslauf (Vertragsende)
+DB_TAGE_SPANNE;{0}–{1} Tage
+DB_LISTE_AUSLAUF;Details: Liste L_Auslauf
+DB_TOP_RISIKEN;Top 10 Risiken
+DB_TOP_DELTA;Top 5 Forecast-Veränderung ggü. Vormonat
+DB_TOP_KOSTEN;Top 5 Kosten (Forecast EUR)
+DB_SP_FC_BUDGET;FC % Budget
+DB_SP_DELTA_EUR;Veränderung EUR
+DB_SP_DELTA_PCT;Veränderung %
+DB_KEINE;– keine –
+DB_C_AMPEL_ART;Ampelverteilung nach Vertragsart
+DB_C_PROJEKTE;Budget und Forecast je Projekt (EUR)
+DB_C_VERLAUF;Prognoseverlauf gesamt (alle Verträge, EUR)

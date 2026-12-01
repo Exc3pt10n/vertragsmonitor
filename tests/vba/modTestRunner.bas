@@ -30,7 +30,7 @@ Public Sub Test_Performance()
     RunList Array("modTest_Perf")
 End Sub
 
-' Automatisierter Handtest (Phase 7b): laeuft auf einer KOPIE dieser Arbeitsmappe, die danach ohne Speichern
+' Automatisierter Handtest (Phase 7b) und Dashboard-Test (Phase 8a): laeuft auf einer KOPIE dieser Arbeitsmappe, die danach ohne Speichern
 ' geschlossen und geloescht wird - die Daten dieser Mappe bleiben unveraendert. Protokoll: tests\results\handtest_*.txt
 Public Sub Test_Handtest()
     Dim path As String, wb As Workbook, ev As Boolean
@@ -64,7 +64,7 @@ Public Sub Handtest_InCopy()
                "Vertragsmonitor Handtest"
         Exit Sub
     End If
-    RunList Array("modTest_Hand"), "handtest_"
+    RunList Array("modTest_Hand", "modTest_Dashboard"), "handtest_"
 End Sub
 
 Public Function IsHandtestCopy() As Boolean
@@ -126,6 +126,7 @@ Private Sub RunSuite(ByVal nm As String)
         Case "modTest_Listen": modTest_Listen.RunTests
         Case "modTest_Perf": modTest_Perf.RunTests
         Case "modTest_Hand": modTest_Hand.RunTests
+        Case "modTest_Dashboard": modTest_Dashboard.RunTests
     End Select
     EndSuite
     Exit Sub

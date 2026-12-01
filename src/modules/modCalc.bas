@@ -1227,14 +1227,7 @@ Public Function Recalculate() As String
     Set res = CalcAll(inp, D)
     ' Ampeln (Kap. 14) ergaenzen die Ergebnisse, bevor geschrieben wird
     Set det = modAmpel.Apply(inp, res, D, modAmpel.LoadSchwellen(), modConfig.GetBool("INTERN_PERSONENBEZUG", True))
-    WriteResult T_KENNZAHL, res("VERTRAG"), COL_VERTRAG_ID
-    WriteRows T_AMPEL_DETAIL, det, modAmpel.DetailFelder()
-    WriteRows T_FORECAST_MONAT, MergeDicts(res("IST"), res("FC")), MonatFelder()
-    WriteSnapshot D, res("VERTRAG")
-    WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
-    WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
-    ' Auswertungslisten (L_Vertraege, L_Risiken, L_Auslauf) zeigen den neuen Stand
-    modListen.RefreshAuswertungen
+    WriteAll res, det, D
     modApp.EndBulk
     modLog.LogInfo "modCalc", "Recalculate", "Datenstand " & Format$(D, "yyyy-mm-dd") & ", " & res("VERTRAG").Count & _
                    " Vertraege, " & Format$(Timer - t0, "0.0") & " s"
@@ -1247,6 +1240,18 @@ EH:
     modApp.EndBulk True
     Err.Raise nr, "modCalc.Recalculate", ds
 End Function
+
+' Schreibt alle Ergebnistabellen und aktualisiert die Auswertungslisten (auch fuer Tests mit eigenen Eingaben)
+Public Sub WriteAll(ByVal res As Object, ByVal det As Object, ByVal D As Date)
+    WriteResult T_KENNZAHL, res("VERTRAG"), COL_VERTRAG_ID
+    WriteRows T_AMPEL_DETAIL, det, modAmpel.DetailFelder()
+    WriteRows T_FORECAST_MONAT, MergeDicts(res("IST"), res("FC")), MonatFelder()
+    WriteSnapshot D, res("VERTRAG")
+    WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
+    WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
+    ' Auswertungslisten (L_Vertraege, L_Risiken, L_Auslauf) zeigen den neuen Stand; Dashboards rechnen per Formel
+    modListen.RefreshAuswertungen
+End Sub
 
 ' Feldreihenfolge der Monatszeilen (Arrays) fuer tbl_Forecast_Monat
 Public Function MonatFelder() As Variant
