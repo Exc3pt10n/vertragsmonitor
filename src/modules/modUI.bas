@@ -757,76 +757,81 @@ End Function
 '------------------------------------------------------------------------------
 
 ' Legt die Schaltflaechen auf der Startseite neu an (Blatt muss ungeschuetzt sein).
+' Gliederung nach Aufgaben: zuerst der Monatsablauf in Reihenfolge, dann Auswertungen, Pflege, Listen, Verwaltung.
+' Je Bereich drei Schaltflaechen pro Zeile; Eintrag = Array(Name, Textschluessel, Makro).
 Public Sub BuildStartButtons(ByVal ws As Worksheet)
-    Dim i As Long, x0 As Double, x1 As Double, x2 As Double
+    Dim i As Long, r As Long
     For i = ws.Shapes.Count To 1 Step -1
         If Left$(ws.Shapes(i).Name, Len(BTN_PREFIX)) = BTN_PREFIX Then ws.Shapes(i).Delete
     Next i
-    x0 = 2
-    x1 = 192
-    x2 = 382
-
     UpdateUserInfo ws
-    SectionLabel ws, "A10", modText.T("START_BEREICH_STAMMDATEN")
-    AddButton ws, "btnProjektNeu", modText.T("BTN_PROJEKT_NEU"), "modUI.Btn_ProjektNeu", x0, ws.Range("A11").Top
-    AddButton ws, "btnProjektBearbeiten", modText.T("BTN_PROJEKT_BEARBEITEN"), "modUI.Btn_ProjektBearbeiten", _
-              x1, ws.Range("A11").Top
-    AddButton ws, "btnJahresziele", modText.T("BTN_JAHRESZIELE_PFLEGEN"), "modUI.Btn_Jahresziele", x2, ws.Range("A11").Top
-    AddButton ws, "btnMitarbeiterNeu", modText.T("BTN_MITARBEITER_NEU"), "modUI.Btn_MitarbeiterNeu", _
-              x0, ws.Range("A14").Top
-    AddButton ws, "btnMitarbeiterBearbeiten", modText.T("BTN_MITARBEITER_BEARBEITEN"), _
-              "modUI.Btn_MitarbeiterBearbeiten", x1, ws.Range("A14").Top
 
-    AddButton ws, "btnVertragNeu", modText.T("BTN_VERTRAG_NEU"), "modUI.Btn_VertragNeu", x0, ws.Range("A17").Top
-    AddButton ws, "btnVertragBearbeiten", modText.T("BTN_VERTRAG_BEARBEITEN"), "modUI.Btn_VertragBearbeiten", _
-              x1, ws.Range("A17").Top
-    AddButton ws, "btnFreigabe", modText.T("BTN_FREIGABE"), "modUI.Btn_Freigabe", x2, ws.Range("A17").Top
-    AddButton ws, "btnVerlaengerung", modText.T("BTN_VERLAENGERUNG"), "modUI.Btn_Verlaengerung", x2, ws.Range("A14").Top
-
-    SectionLabel ws, "A21", modText.T("START_BEREICH_SUCHE")
-    AddButton ws, "btnSuche", modText.T("BTN_SUCHE"), "modUI.Btn_Suche", x0, ws.Range("A22").Top
-    AddButton ws, "btnListeVertraege", modText.T("BTN_LISTE_VERTRAEGE"), "modUI.Btn_ListeVertraege", _
-              x1, ws.Range("A22").Top
-    AddButton ws, "btnListeMitarbeiter", modText.T("BTN_LISTE_MITARBEITER"), "modUI.Btn_ListeMitarbeiter", _
-              x2, ws.Range("A22").Top
-    AddButton ws, "btnListeProjekte", modText.T("BTN_LISTE_PROJEKTE"), "modUI.Btn_ListeProjekte", _
-              x2, ws.Range("A25").Top
-    AddButton ws, "btnListeJahresziele", modText.T("BTN_LISTE_JAHRESZIELE"), "modUI.Btn_ListeJahresziele", _
-              x0, ws.Range("A25").Top
-
-    SectionLabel ws, "A28", modText.T("START_BEREICH_IMPORT")
-    AddButton ws, "btnImportFLM", modText.T("BTN_IMPORT_FLM"), "modUI.Btn_ImportFLM", x0, ws.Range("A29").Top
-    AddButton ws, "btnImportCATS", modText.T("BTN_IMPORT_CATS"), "modUI.Btn_ImportCATS", x1, ws.Range("A29").Top
-    AddButton ws, "btnCatsNeu", modText.T("BTN_CATS_NEU"), "modUI.Btn_CatsNeuzuordnen", x2, ws.Range("A29").Top
-    AddButton ws, "btnKlaerung", modText.T("BTN_KLAERUNG"), "modUI.Btn_Klaerung", x0, ws.Range("A32").Top
-    AddButton ws, "btnNeuberechnen", modText.T("BTN_NEUBERECHNEN"), "modUI.Btn_Neuberechnen", x1, ws.Range("A32").Top
-    AddButton ws, "btnFcOverride", modText.T("BTN_FC_OVERRIDE"), "modUI.Btn_FcOverride", x2, ws.Range("A32").Top
-
-    SectionLabel ws, "A35", modText.T("START_BEREICH_AUSWERTUNG")
-    AddButton ws, "btnListeRisiken", modText.T("BTN_LISTE_RISIKEN"), "modUI.Btn_ListeRisiken", x0, ws.Range("A36").Top
-    AddButton ws, "btnListeAuslauf", modText.T("BTN_LISTE_AUSLAUF"), "modUI.Btn_ListeAuslauf", x1, ws.Range("A36").Top
-    AddButton ws, "btnImportHistorie", modText.T("BTN_IMPORTHISTORIE"), "modUI.Btn_ImportHistorie", x2, ws.Range("A36").Top
-
-    AddButton ws, "btnDashboard", modText.T("BTN_DASHBOARD"), "modUI.Btn_Dashboard", x0, ws.Range("A39").Top
-    AddButton ws, "btnProjektDashboard", modText.T("BTN_PROJEKT_DASHBOARD"), "modUI.Btn_ProjektDashboard", x1, _
-              ws.Range("A39").Top
-    AddButton ws, "btnVertragDashboard", modText.T("BTN_VERTRAG_DASHBOARD"), "modUI.Btn_VertragDashboard", x2, _
-              ws.Range("A39").Top
-    AddButton ws, "btnDashboardPdf", modText.T("BTN_DASHBOARD_PDF"), "modUI.Btn_DashboardPdf", x0, ws.Range("A42").Top
-    AddButton ws, "btnMaDashboard", modText.T("BTN_MA_DASHBOARD"), "modUI.Btn_MaDashboard", x1, ws.Range("A42").Top
-    AddButton ws, "btnMassnahmen", modText.T("BTN_LISTE_MASSNAHMEN"), "modUI.Btn_ListeMassnahmen", x2, ws.Range("A42").Top
-
-    SectionLabel ws, "A45", modText.T("START_BEREICH_VERWALTUNG")
-    AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A46").Top
-    AddButton ws, "btnBenutzer", modText.T("BTN_BENUTZER"), "modUI.Btn_Benutzer", x1, ws.Range("A46").Top
-    AddButton ws, "btnUebernahme", modText.T("BTN_UEBERNAHME"), "modUebernahme.Admin_DatenUebernehmen", x2, _
-              ws.Range("A46").Top
-
+    r = 10
+    r = StartBereich(ws, r, "START_BEREICH_MONAT", Array( _
+        Array("btnImportFLM", "BTN_IMPORT_FLM", "modUI.Btn_ImportFLM"), _
+        Array("btnImportCATS", "BTN_IMPORT_CATS", "modUI.Btn_ImportCATS"), _
+        Array("btnFreigabe", "BTN_FREIGABE", "modUI.Btn_Freigabe"), _
+        Array("btnKlaerung", "BTN_KLAERUNG", "modUI.Btn_Klaerung"), _
+        Array("btnCatsNeu", "BTN_CATS_NEU", "modUI.Btn_CatsNeuzuordnen"), _
+        Array("btnNeuberechnen", "BTN_NEUBERECHNEN", "modUI.Btn_Neuberechnen")), "START_HINWEIS_MONAT")
+    r = StartBereich(ws, r, "START_BEREICH_AUSWERTUNG", Array( _
+        Array("btnDashboard", "BTN_DASHBOARD", "modUI.Btn_Dashboard"), _
+        Array("btnVertragDashboard", "BTN_VERTRAG_DASHBOARD", "modUI.Btn_VertragDashboard"), _
+        Array("btnProjektDashboard", "BTN_PROJEKT_DASHBOARD", "modUI.Btn_ProjektDashboard"), _
+        Array("btnListeRisiken", "BTN_LISTE_RISIKEN", "modUI.Btn_ListeRisiken"), _
+        Array("btnListeAuslauf", "BTN_LISTE_AUSLAUF", "modUI.Btn_ListeAuslauf"), _
+        Array("btnListeJahresziele", "BTN_LISTE_JAHRESZIELE", "modUI.Btn_ListeJahresziele"), _
+        Array("btnMaDashboard", "BTN_MA_DASHBOARD", "modUI.Btn_MaDashboard"), _
+        Array("btnMassnahmen", "BTN_LISTE_MASSNAHMEN", "modUI.Btn_ListeMassnahmen"), _
+        Array("btnDashboardPdf", "BTN_DASHBOARD_PDF", "modUI.Btn_DashboardPdf")))
+    r = StartBereich(ws, r, "START_BEREICH_PFLEGE", Array( _
+        Array("btnVertragNeu", "BTN_VERTRAG_NEU", "modUI.Btn_VertragNeu"), _
+        Array("btnVertragBearbeiten", "BTN_VERTRAG_BEARBEITEN", "modUI.Btn_VertragBearbeiten"), _
+        Array("btnVerlaengerung", "BTN_VERLAENGERUNG", "modUI.Btn_Verlaengerung"), _
+        Array("btnJahresziele", "BTN_JAHRESZIELE_PFLEGEN", "modUI.Btn_Jahresziele"), _
+        Array("btnFcOverride", "BTN_FC_OVERRIDE", "modUI.Btn_FcOverride"), _
+        Array("btnSuche", "BTN_SUCHE", "modUI.Btn_Suche"), _
+        Array("btnProjektNeu", "BTN_PROJEKT_NEU", "modUI.Btn_ProjektNeu"), _
+        Array("btnProjektBearbeiten", "BTN_PROJEKT_BEARBEITEN", "modUI.Btn_ProjektBearbeiten"), _
+        Array("btnMitarbeiterNeu", "BTN_MITARBEITER_NEU", "modUI.Btn_MitarbeiterNeu"), _
+        Array("btnMitarbeiterBearbeiten", "BTN_MITARBEITER_BEARBEITEN", "modUI.Btn_MitarbeiterBearbeiten")))
+    r = StartBereich(ws, r, "START_BEREICH_LISTEN", Array( _
+        Array("btnListeVertraege", "BTN_LISTE_VERTRAEGE", "modUI.Btn_ListeVertraege"), _
+        Array("btnListeMitarbeiter", "BTN_LISTE_MITARBEITER", "modUI.Btn_ListeMitarbeiter"), _
+        Array("btnListeProjekte", "BTN_LISTE_PROJEKTE", "modUI.Btn_ListeProjekte"), _
+        Array("btnImportHistorie", "BTN_IMPORTHISTORIE", "modUI.Btn_ImportHistorie")))
+    r = StartBereich(ws, r, "START_BEREICH_VERWALTUNG", Array( _
+        Array("btnKonfiguration", "BTN_KONFIGURATION", "modUI.Btn_Konfiguration"), _
+        Array("btnBenutzer", "BTN_BENUTZER", "modUI.Btn_Benutzer"), _
+        Array("btnUebernahme", "BTN_UEBERNAHME", "modUebernahme.Admin_DatenUebernehmen"), _
+        Array("btnVerdichten", "BTN_CATS_VERDICHTEN", "modCatsArchiv.Admin_Verdichten")), "START_HINWEIS_ADMIN")
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A50", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A51").Top
+        r = StartBereich(ws, r, "START_BEREICH_ENTWICKLUNG", Array( _
+            Array("btnTests", "BTN_TESTS", "modUI.Btn_Tests")))
     End If
 End Sub
+
+' Ein Bereich der Startseite ab Zeile r: Ueberschrift (optional mit Hinweis), Schaltflaechen in Zeilen zu drei.
+' Rueckgabe: erste Zeile des naechsten Bereichs.
+Private Function StartBereich(ByVal ws As Worksheet, ByVal r As Long, ByVal titelKey As String, ByVal items As Variant, _
+                              Optional ByVal hinweisKey As String = "") As Long
+    Dim i As Long, it As Variant, spalte As Long, zeile As Long
+    SectionLabel ws, "A" & r, modText.T(titelKey)
+    If Len(hinweisKey) > 0 Then
+        With ws.Range("D" & r)
+            .Value = modText.T(hinweisKey)
+            .Font.Italic = True
+            .Font.Color = RGB(89, 89, 89)
+        End With
+    End If
+    For i = LBound(items) To UBound(items)
+        it = items(i)
+        spalte = (i - LBound(items)) Mod 3
+        zeile = r + 1 + ((i - LBound(items)) \ 3) * 3
+        AddButton ws, CStr(it(0)), modText.T(CStr(it(1))), CStr(it(2)), 2 + spalte * 190, ws.Range("A" & zeile).Top
+    Next i
+    StartBereich = r + 1 + ((UBound(items) - LBound(items)) \ 3 + 1) * 3 + 1
+End Function
 
 ' Zeile "Angemeldet als ... (Rolle ...)" - wird bei jedem Oeffnen fuer den aktuellen Benutzer geschrieben.
 Public Sub UpdateUserInfo(ByVal ws As Worksheet)

@@ -452,3 +452,23 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
    Hinweise lesen (Doppelte, 31.12.9999, Währung). CATS-Import – Zeitraum prüfen, Hinweis „deckt nicht ab“ ernst nehmen.
 5. Handtest **Datenübernahme** (Abschnitt oben) inkl. Bericht; zusätzlich die alte Datei dabei geöffnet lassen
    (muss funktionieren).
+
+## CATS-Verdichtung und neue Startseite
+
+`modBootstrap` muss **nicht** neu importiert werden. Neue Parameter `CATS_ARCHIV_BIS` (Build ergänzt ihn).
+
+1. `Build_Run`, kompilieren, `Test_RunAll` (neu: `modTest_CatsArchiv`).
+2. **Startseite:** Bereiche Monatsablauf (Import FLM, Import CATS, Offene Freigaben, Klärungsliste, CATS neu zuordnen,
+   Kennzahlen berechnen), Auswertungen, Pflegen, Listen, Verwaltung – je drei Schaltflächen nebeneinander, keine
+   Überlappung, jede Schaltfläche öffnet die passende Funktion. Screenshot bitte mitschicken.
+3. **Verdichtung** nur in einer **Testmappe** mit den Handtest-Daten (CATS Januar–März 2026), `DATENSTAND_MANUELL`
+   leer, Datenstand 31.03.2026:
+   - Konfiguration → `AUFBEWAHRUNG_MONATE_EINZEL` = `1` → Verwaltung → **CATS-Buchungen verdichten**.
+     Rückfrage nennt die Buchungen bis 02/2026 und die offenen Stunden → **Ja**.
+   - Meldung „… Einzelbuchungen bis 02/2026 verdichtet“; `D_CATS` enthält nur noch Märzbuchungen,
+     `D_CATS_Monat` weiterhin Januar bis März, `S_Config` `CATS_ARCHIV_BIS` = 202602.
+   - Kennzahlen berechnen: Ist-Werte der Verträge unverändert (Liste Verträge vorher/nachher vergleichen).
+   - **CATS neu zuordnen:** Januar/Februar in `D_CATS_Monat` bleiben unverändert.
+   - `cats_handtest.xlsx` erneut importieren (Zeitraum 01.01.–31.03.): Hinweis „… Buchungen liegen in bereits
+     verdichteten Monaten (bis 02/2026)“; nur die Märzbuchungen werden ersetzt.
+   - Erneut verdichten → „nichts zu verdichten“.

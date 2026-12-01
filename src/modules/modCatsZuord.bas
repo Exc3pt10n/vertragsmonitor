@@ -563,15 +563,20 @@ Public Function Aggregate(ByRef data As Variant, ByVal n As Long, ByVal ci As Ob
     Set Aggregate = res
 End Function
 
-' Schreibt die Verdichtung nach tbl_CATS_Monat (Tabelle wird ersetzt).
+' Schreibt die Verdichtung nach tbl_CATS_Monat (Tabelle wird ersetzt). Monate bis CATS_ARCHIV_BIS (verdichtet,
+' ohne Einzelbuchungen, modCatsArchiv) bleiben unveraendert.
 Public Sub WriteMonat(ByVal agg As Object)
-    Dim tb As clsTable, k As Variant, a As Variant, r As Long
+    Dim tb As clsTable, k As Variant, a As Variant, r As Long, archivBis As Long
+    archivBis = modCatsArchiv.VerdichtetBis()
     Set tb = New clsTable
     tb.Init T_CATS_MONAT
     tb.Load
-    tb.Clear
+    For r = tb.RowCount To 1 Step -1
+        If Not modCatsArchiv.IstArchiviert(tb.Value(r, COL_PERIODE), archivBis) Then tb.DeleteRow r
+    Next r
     For Each k In agg.Keys
         a = agg(k)
+        If modCatsArchiv.IstArchiviert(a(2), archivBis) Then GoTo Naechster
         r = tb.AddRow
         tb.SetValue r, COL_VERTRAG_ID, a(0)
         tb.SetValue r, COL_MA_ID, a(1)
@@ -581,6 +586,7 @@ Public Sub WriteMonat(ByVal agg As Object)
         tb.SetValue r, COL_PT, a(5)
         tb.SetValue r, COL_EUR, a(6)
         tb.SetValue r, COL_ARBEITSTAGE, a(7)
+Naechster:
     Next k
     tb.Flush
 End Sub

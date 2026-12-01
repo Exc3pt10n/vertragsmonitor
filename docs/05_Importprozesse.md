@@ -350,6 +350,12 @@ Jede Zeile speichert `ZUORD_REGEL` → nachvollziehbar, welche Regel gegriffen h
 - Verdichtung nach `(VERTRAG_ID, MA_ID, PERIODE)` → `tbl_CATS_Monat`, inkl. EUR (Tagessatz am
   Buchungsdatum – bei Satzwechsel im Monat wird tagesgenau bewertet, deshalb erfolgt die Bewertung
   **vor** der Verdichtung auf Zeilenebene).
+- **Aufbewahrung (umgesetzt, `modCatsArchiv`):** Einzelbuchungen älter als `AUFBEWAHRUNG_MONATE_EINZEL` Monate vor dem
+  Datenstand werden auf Anforderung des Administrators entfernt (vorher Sicherung und „CATS neu zuordnen“). Der letzte
+  verdichtete Monat steht in `CATS_ARCHIV_BIS`; seine und alle früheren Zeilen in `tbl_CATS_Monat` bleiben bei jeder
+  späteren Neuzuordnung unverändert, der CATS-Import übernimmt keine Buchungen dieser Monate (Hinweis), offene
+  Stunden dieser Monate erscheinen nicht mehr in der Klärungsliste. Kennzahlen und Forecast rechnen weiter auf
+  `tbl_CATS_Monat` und ändern sich durch die Verdichtung nicht.
 
 ### 12.6 Rückgängig machen
 - **MVP:** SharePoint-Versionsverlauf (jeder Commit speichert vorher → eine Version vor dem Import

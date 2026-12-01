@@ -1,6 +1,6 @@
 # Vertragsmonitor – Inbetriebnahme (Go-live-Checkliste)
 
-Stand: Version 0.17. Abhaken vor dem produktiven Einsatz; offene Punkte mit Verantwortlichem und Termin versehen.
+Stand: Version 0.18. Abhaken vor dem produktiven Einsatz; offene Punkte mit Verantwortlichem und Termin versehen.
 
 ## A. Technik (erledigt im Repository, unter Windows bestätigt)
 
@@ -40,6 +40,5 @@ Stand: Version 0.17. Abhaken vor dem produktiven Einsatz; offene Punkte mit Vera
 
 - Keine echte Mehrbenutzerfähigkeit: eine Person schreibt, andere lesen (Sperre warnt).
 - Rollen steuern nur die Oberfläche, keine Sicherheitsgrenze (Kap. 19, R3).
-- CATS-Einzelbuchungen werden noch nicht nach `AUFBEWAHRUNG_MONATE_EINZEL` verdichtet; bei ca. 150.000 Buchungen
-  je Jahr ist das in den ersten zwei Jahren unkritisch (Performance-Test mit 150.000 Zeilen < 30 s).
-  Spätestens bei > 400.000 Zeilen umsetzen.
+- CATS-Einzelbuchungen werden einmal im Jahr verdichtet (Verwaltung → „CATS-Buchungen verdichten“); verdichtete
+  Monate sind eingefroren (kein Import, keine Neuzuordnung, keine Klärung mehr).

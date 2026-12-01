@@ -11,7 +11,7 @@ START_UNTERTITEL;Vertrags-, Budget- und Forecastüberwachung auf Basis von SAP-E
 START_VERSION;Programmversion
 START_SCHEMA;Schemaversion
 START_BUILD;Letzter Build
-START_HINWEIS;Proof of Concept – Funktionen folgen in den nächsten Phasen.
+START_HINWEIS;Pflege nur in Excel für Windows – Dashboards funktionieren auch im Browser. Doppelklick in Listen öffnet die Maske.
 SELFCHECK_OK;Selbsttest erfolgreich.
 ERR_DATEI_FEHLT;Die Datei „{0}“ wurde nicht gefunden.
 ERR_DATEI_OFFEN;Die Datei „{0}“ ist bereits in Excel geöffnet. Bitte schließen und erneut versuchen.
@@ -703,3 +703,15 @@ IMP_HINWEIS_WAEHRUNG;{0}: Währung {1} statt EUR – Beträge werden ohne Umrech
 IMP_HINWEIS_ENDE_OFFEN;{0}: Ende 31.12.9999 (unbefristet) – das Vertragsende bleibt leer und muss im Vertrag gepflegt werden.
 IMP_HINWEIS_ENDE_VOR_START;{0}: Ende {2} liegt vor dem Beginn {1}.
 IMP_CATS_LUECKE;Die Datei deckt den Zeitraum {0} bis {1} nicht ab (Buchungen nur vom {2} bis {3}). Vorhandene Buchungen im ganzen Zeitraum werden ersetzt – bei einem Teil- oder Wochenexport den Zeitraum in Schritt 2 anpassen.
+START_BEREICH_MONAT;Monatsablauf
+START_HINWEIS_MONAT;Der Reihe nach: Importe, Freigaben und Klärung, dann neu zuordnen und berechnen.
+START_BEREICH_PFLEGE;Pflegen
+START_BEREICH_LISTEN;Listen
+START_HINWEIS_ADMIN;Nur für Administratoren.
+BTN_CATS_VERDICHTEN;CATS-Buchungen verdichten
+CA_TITEL;CATS-Buchungen verdichten
+CA_LAEUFT;CATS-Buchungen werden verdichtet …
+CA_NICHTS;Keine Einzelbuchungen bis {0} vorhanden (Aufbewahrung ab Datenstand {1}) – nichts zu verdichten.
+CA_FRAGE;{0} CATS-Einzelbuchungen ({1} Stunden) bis einschließlich {2} verdichten?{n}{n}Die Monatswerte bleiben erhalten und werden eingefroren: Buchungen dieser Monate können danach nicht mehr importiert, neu zugeordnet oder geklärt werden. Davon noch offen (ungeklärt): {3} Stunden.{n}{n}Vorher wird eine Sicherungskopie angelegt.
+CA_FERTIG;{0} Einzelbuchungen bis {1} verdichtet, {2} Buchungen bleiben.{n}Sicherung: {3}
+IMP_CATS_VERDICHTET;{0} Buchungen liegen in bereits verdichteten Monaten (bis {1}) und werden nicht übernommen.

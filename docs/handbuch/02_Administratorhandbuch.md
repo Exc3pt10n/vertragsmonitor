@@ -1,6 +1,6 @@
 # Vertragsmonitor – Administratorhandbuch
 
-Für die Rolle ADMIN. Stand: Version 0.17.
+Für die Rolle ADMIN. Stand: Version 0.18.
 
 ## 1. Einrichtung
 
@@ -49,7 +49,7 @@ Für die Rolle ADMIN. Stand: Version 0.17.
 | `IMPORT_FEHLERQUOTE_MAX`, `CSV_CHARSET`, `CSV_TRENNZEICHEN` | Importprüfung und CSV-Format |
 | `SPERRE_MAX_STUNDEN`, `LOG_MAX_ZEILEN`, `SICHERUNG_*` | Betrieb |
 | `DATENSTAND_MANUELL` | Datenstand von Hand (für Auswertungen zu einem Stichtag); leer = automatisch |
-| `AUFBEWAHRUNG_MONATE_EINZEL` | *noch nicht wirksam* – Verdichtung alter CATS-Einzelbuchungen ist offen (siehe Inbetriebnahme, Abschnitt D) |
+| `AUFBEWAHRUNG_MONATE_EINZEL`, `CATS_ARCHIV_BIS` | Aufbewahrung der CATS-Einzelbuchungen (24 Monate) und letzter verdichteter Monat (wird gesetzt, nicht ändern) |
 
 ## 4. Update auf eine neue Version
 
@@ -83,7 +83,9 @@ VBA-Projektobjektmodell vertrauen“ erlaubt ist):
 3. Offene Freigaben und Klärungsliste abarbeiten, ggf. „CATS neu zuordnen“.
 4. Neu berechnen; Risiken, Auslauf und Jahresziele prüfen; Maßnahmen anlegen.
 5. Management-Dashboard als PDF ablegen; Datei speichern.
-6. Einmal im Jahr (Dezember): Feiertage des Folgejahres erzeugen, Jahresziele des Folgejahres pflegen.
+6. Einmal im Jahr (Dezember): Feiertage des Folgejahres erzeugen, Jahresziele des Folgejahres pflegen,
+   **CATS-Buchungen verdichten** (Verwaltung): Einzelbuchungen älter als `AUFBEWAHRUNG_MONATE_EINZEL` Monate entfallen,
+   ihre Monatswerte bleiben eingefroren. Vorher offene Stunden dieser Monate klären – danach geht das nicht mehr.
 
 ## 6. Störungen
 

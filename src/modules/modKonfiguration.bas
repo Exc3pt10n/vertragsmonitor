@@ -26,7 +26,7 @@ Private Const EPS As Double = 0.000001
 ' Parameter, die nur der Build setzt
 Public Function IsEditable(ByVal key As String) As Boolean
     Select Case UCase$(key)
-        Case "SCHEMA_VERSION": IsEditable = False
+        Case "SCHEMA_VERSION", "CATS_ARCHIV_BIS": IsEditable = False
         Case Else: IsEditable = True
     End Select
 End Function

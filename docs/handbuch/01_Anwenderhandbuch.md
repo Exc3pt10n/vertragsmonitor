@@ -16,10 +16,10 @@ Alles startet auf der **Startseite** (`UI_Start`). Jede Liste und jedes Dashboar
 
 | Schritt | Wer | Wo |
 |---|---|---|
-| 1. FLM-Auswertung aus SAP exportieren und **Import FLM** | Pflege | Startseite → Importe |
-| 2. Ergebnis prüfen: neue Verträge werden **automatisch freigegeben**, wenn ihre Kontierung zu einem Projekt passt; offene Fälle unter **Offene Freigaben** | Pflege | Startseite → Stammdaten |
-| 3. CATS-Export (Vormonat) und **Import CATS** | Pflege | Startseite → Importe |
-| 4. **Klärung** offener CATS-Stunden (falls angezeigt) | Pflege | Startseite → Klärung |
+| 1. FLM-Auswertung aus SAP exportieren und **Import FLM** | Pflege | Startseite → Monatsablauf |
+| 2. Ergebnis prüfen: neue Verträge werden **automatisch freigegeben**, wenn ihre Kontierung zu einem Projekt passt; offene Fälle unter **Offene Freigaben** | Pflege | Startseite → Monatsablauf |
+| 3. CATS-Export (Vormonat) und **Import CATS** | Pflege | Startseite → Monatsablauf |
+| 4. **Klärung** offener CATS-Stunden (falls angezeigt) | Pflege | Startseite → Monatsablauf |
 | 5. Dashboards und Listen ansehen; Maßnahmen für rote Verträge anlegen | alle | Startseite → Auswertungen |
 
 Nach jedem Import rechnet das Tool **automatisch** neu (Kennzahlen, Forecast, Ampeln, Listen, Dashboards).

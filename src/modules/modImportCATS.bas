@@ -69,7 +69,7 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
                    ByVal r4 As Boolean, ByVal r5 As Boolean, ByVal statusFilter As String, ByVal stichtag As Date)
     Dim filt As Object, x As Variant, rec As Object, kept As Collection, unknown As Object, h As Double
     Dim unitText As String, unitOk As Boolean, isDays As Boolean, pk As String, d As Date
-    Dim lo As Date, hi As Date, first As Boolean
+    Dim lo As Date, hi As Date, first As Boolean, archivBis As Long, verdichtet As Long
     Dim gefiltert As Long, ausserhalb As Long, ersetzt As Long, n As Long, i As Long, j As Long, nc As Long
     Dim data() As Variant, cD As Long, cSrc As Long, per As Long, stdDefault As Double
     Dim stdNeu As Double, stdZu As Double, offen As Long, m As Variant, vid As String, offene As Object, k As String
@@ -85,7 +85,8 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
         If Len(Trim$(CStr(x))) > 0 Then filt(Trim$(CStr(x))) = True
     Next x
 
-    ' 1. Zeilen der Datei pruefen
+    ' 1. Zeilen der Datei pruefen (Monate bis CATS_ARCHIV_BIS sind verdichtet und werden nicht mehr importiert)
+    archivBis = modCatsArchiv.VerdichtetBis()
     Set kept = New Collection
     Set unknown = CreateObject("Scripting.Dictionary")
     For Each rec In records
@@ -93,6 +94,8 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
             gefiltert = gefiltert + 1
         ElseIf rec.Item(COL_DATUM) < von Or rec.Item(COL_DATUM) > bis Then
             ausserhalb = ausserhalb + 1
+        ElseIf modCatsArchiv.IstArchiviert(modCalendar.Periode(rec.Item(COL_DATUM)), archivBis) Then
+            verdichtet = verdichtet + 1
         Else
             unitText = ""
             If rec.Exists("EINHEIT") Then unitText = UCase$(Trim$(CStr(rec.Item("EINHEIT"))))
@@ -129,6 +132,10 @@ Public Sub Analyze(ByVal records As Collection, ByVal plan As clsImportPlan, ByV
     If ausserhalb > 0 Then
         plan.AddMessage "", COL_DATUM, "", "WARNUNG", modText.T("IMP_CATS_AUSSERHALB", CStr(ausserhalb), _
                         modUI.FormatUserDate(von), modUI.FormatUserDate(bis))
+    End If
+    If verdichtet > 0 Then
+        plan.AddMessage "", COL_DATUM, "", "WARNUNG", modText.T("IMP_CATS_VERDICHTET", CStr(verdichtet), _
+                        modCatsArchiv.PeriodeText(archivBis))
     End If
     ' Deckt die Datei den Zeitraum ab? Sonst loescht der Periodenersatz Buchungen ohne Ersatz (z. B. Wochenexport)
     If kept.Count > 0 Then

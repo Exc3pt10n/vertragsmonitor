@@ -19,7 +19,8 @@ CATS_STATUS_FILTER;30;TEXT;Nur CATS-Buchungen mit diesem Status importieren (lee
 ZUORD_R4_AKTIV;FALSE;BOOL;Zuordnungsregel R4 (nur MA + Datum) aktiv
 ZUORD_R5_AUTO;FALSE;BOOL;Zuordnungsregel R5 (Mehrdeutigkeit automatisch auflösen) aktiv
 INTERN_PERSONENBEZUG;TRUE;BOOL;Interne Mitarbeiter personenbezogen auswerten (Datenschutzschalter, K6)
-AUFBEWAHRUNG_MONATE_EINZEL;24;NUM;CATS-Einzelbuchungen danach auf Monatswerte verdichten
+AUFBEWAHRUNG_MONATE_EINZEL;24;NUM;CATS-Einzelbuchungen älter als so viele Monate (vor dem Datenstand) werden mit „CATS-Buchungen verdichten“ entfernt, die Monatswerte bleiben
+CATS_ARCHIV_BIS;0;NUM;Letzter verdichteter Monat (JJJJMM, 0 = keiner) – wird von der Verdichtung gesetzt, nicht von Hand ändern
 IMPORT_FEHLERQUOTE_MAX;0.05;NUM;Ab dieser Fehlerquote wird ein Importabbruch empfohlen
 CSV_CHARSET;windows-1252;TEXT;Zeichensatz für CSV ohne BOM (utf-8 oder windows-1252)
 CSV_TRENNZEICHEN;";";TEXT;Trennzeichen für CSV-Importe

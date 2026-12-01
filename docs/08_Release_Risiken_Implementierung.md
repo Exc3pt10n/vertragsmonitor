@@ -308,8 +308,8 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   Liste `L_Jahresziele`, Abschnitt im Vertrags-Dashboard.
 - **9c – Produktionsreife, Abnahme unter Windows steht aus:** Update-Weg „neue Version bauen, Daten aus alter Version
   übernehmen“ (`modUebernahme`, Administratorhandbuch Kap. 4), Härtung nach Review der Import- und Rechenpfade,
-  Go-live-Checkliste `docs/handbuch/04_Inbetriebnahme.md`. *Offen:* Verdichtung alter CATS-Einzelbuchungen
-  (`AUFBEWAHRUNG_MONATE_EINZEL`), Pilot mit echten Daten.
+  Go-live-Checkliste `docs/handbuch/04_Inbetriebnahme.md`; Verdichtung alter CATS-Einzelbuchungen (`modCatsArchiv`,
+  Kap. 12.5); Startseite nach Aufgaben gegliedert (Monatsablauf, Auswertungen, Pflegen, Listen, Verwaltung). *Offen:* Pilot mit echten Daten.
 - Fehlerszenarien (Abbruch mitten im Import,
   verwaiste Sperre), Dokumentation (Anwender-/Admin-/Entwicklerhandbuch), Pilot mit 1–2 Projekten,
   Feedback-Runde, Bugfixing.
