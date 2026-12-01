@@ -1,0 +1,102 @@
+# Teil G – Dashboardkonzept
+
+Kapitel 16.
+
+## 16.1 Gestaltungsprinzipien
+
+| Prinzip | Umsetzung | Begründung |
+|---|---|---|
+| **Ohne VBA lesbar** | Formeln auf `R_`-Tabellen, Auswahl per Dropdown | Excel im Browser, Leser ohne Makrofreigabe |
+| **Datenstand prominent** | Jede Seite oben: „Datenstand 30.11.2026 · Import vom 04.12.2026 · CATS-Zuordnung 97 %“ | Zahlen ohne Stand sind wertlos; Zuordnungsquote zeigt Vertrauenswürdigkeit |
+| **Von oben nach unten: Status → Ursache → Detail** | KPI-Kacheln, dann Ranking/Charts, dann Tabellen | Lesefluss von Entscheidern |
+| **Ampel nie ohne Text** | Spalte „Grund“ neben jeder Ampel | Siehe V7 |
+| **Farben sparsam** | Ampelfarben nur für Status; Charts in neutralen Tönen, Budgetlinie als Referenz | Farbe muss Bedeutung tragen; Rot/Grün zusätzlich mit Symbol (●▲■) wegen Farbsehschwäche |
+| **Feste Layoutbreite** | Druckbereich A4 quer je Dashboard | Wird in Lenkungskreisen als PDF verteilt |
+| **Drilldown** | Hyperlink-Formeln/Doppelklick (VBA, wenn verfügbar) von Liste → Vertrags-Dashboard | Desktop-Komfort, Browser-Fallback über Dropdown |
+
+## 16.2 Beantwortung der Managementfragen
+
+| # | Frage | Antwort im Tool |
+|---|---|---|
+| 1 | Ist der Budgetabfluss planmäßig? | `BURN_INDEX` + Ist-vs-Soll-Chart (Vertrags-DB), Indikator `BURN_INDEX` |
+| 2 | Wird der Vertrag ausgeschöpft? | `FC_PT_ENDE / BUDGET_PT`; Indikator `UNTERAUSSCHOEPFUNG` |
+| 3 | Wird der Vertrag überzogen? | `FC_PT_ENDE` vs. `BUDGET_PT` und `MAX_PT`; Indikator `FORECAST` |
+| 4 | Wird das Budget überschritten? | `FC_EUR_ENDE` vs. `BUDGET_EUR`; `MEHRKOSTEN_EUR` |
+| 5 | Reichen die Rest-PT bis Vertragsende? | `REICHWEITE_DATUM` vs. Ende; Indikator `REICHWEITE` |
+| 6 | Wie lange reicht das Restbudget? | `REICHWEITE_DATUM`, `RESTREICHWEITE_MONATE` |
+| 7 | Welche Verträge laufen in 30/60/90 Tagen aus? | `L_Auslauf`, Kachel im Management-DB |
+| 8 | Welche benötigen vermutlich eine Verlängerung? | `L_Auslauf` Filter: Entscheidung fällig **und** (`FC ≥ 90 % Budget` oder Trend steigend oder `VERL_BEDARF = JA`) – Heuristik „Leistung wird weiter gebraucht“ |
+| 9 | Welche Mitarbeiter sind kritisch? | `DB_Mitarbeiter`/Top-Liste „MA mit kritischen Verträgen“ (Datenschutzhinweis 1.13) |
+| 10 | Welche Projekte haben das höchste Risiko? | Projekt-Ranking nach Σ Exposure (14.5) |
+| 11 | Welche Verträge verursachen die höchsten Kosten? | Top 10 nach `IST_EUR` und nach `FC_EUR_ENDE` |
+| 12 | Höchste Forecast-Abweichung? | Top 10 nach `|FC_ABW_EUR|` **und** nach Forecast-Änderung ggü. Vormonat (Budgettrend) |
+
+## 16.3 Management-Dashboard (`DB_Management`)
+
+```
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Vertragsmonitor – Management      Datenstand 30.11.2026 · Zuordnung 97,3 %    │
+├────────────┬────────────┬────────────┬────────────┬────────────┬──────────────┤
+│ Aktive     │ Kritisch   │ MA mit     │ Budget-    │ Forecast   │ Erwartete    │
+│ Verträge   │ ● rot / ▲  │ krit. Vertr│ verbrauch  │ gesamt     │ Mehrkosten   │
+│   142      │ 9 / 23     │   14       │ 61 % (Zeit │ 103 % des  │ 412 T€       │
+│            │ (grau: 4)  │            │ 58 %)      │ Budgets    │              │
+├────────────┴────────────┴───────┬────┴────────────┴────────────┴──────────────┤
+│ Ampelverteilung (Balken)        │ Budget vs. Forecast je Projekt (Balken,     │
+│ nach Vertragsart                │ Budget als Marker)                          │
+├─────────────────────────────────┼─────────────────────────────────────────────┤
+│ Entscheidungen fällig:          │ Prognoseverlauf Gesamt (Linie: FC_EUR je    │
+│  überfällig 3 · ≤30 T 6 · ≤60 T │ Datenstand vs. Budget)                      │
+│ Auslauf: ≤30 4 · ≤60 7 · ≤90 12 │                                             │
+├─────────────────────────────────┴─────────────────────────────────────────────┤
+│ Top 10 Risiken: Ampel | Vertrag | Projekt | Lieferant | Ende | FC % | Mehrk.€ |│
+│                 Grund                                                          │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ Top 5 Forecast-Veränderung ggü. Vormonat  │  Top 5 Kosten (FC EUR)            │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+Filter (Dropdowns oben rechts): Vertragsart, Projekt-Verantwortlicher, Lieferant – über
+`FILTER`-Bedingungen in allen Formeln. *Begründung:* Bereichsleiter wollen „ihren“ Ausschnitt ohne
+eigenes Dashboard.
+
+## 16.4 Projekt-Dashboard (`DB_Projekt`)
+- **Auswahl:** Projekt (Dropdown aus `tbl_Projekt_Kennzahl`).
+- **Kopf:** Projektname, Verantwortlicher, Projektbudget, Σ Vertragsbudgets, Σ Ist, Σ FC, Abdeckung,
+  Projektampel mit Grund.
+- **Budgetübersicht:** Wasserfall/gestapelte Balken: Ist | Forecast-Rest | Rest bis Budget bzw. Überschreitung.
+- **Verlauf:** Kumuliertes Ist + Forecast aller Projektverträge vs. Σ Budget (aus `tbl_Forecast_Monat`).
+- **Vertragsliste:** alle Verträge des Projekts mit Ampel, MA, Ende, Entscheidung, Verbrauch %, FC %, Grund.
+- **Risikoliste:** gelb/rot sortiert nach Exposure, inkl. offener Maßnahmen.
+
+## 16.5 Mitarbeiter-Dashboard (`DB_Mitarbeiter`)
+- **Auswahl:** Mitarbeiter (Dropdown; bei Datenschutzschalter nur Externe).
+- **Kopf:** Name, Art, OE, Lieferant, Ein-/Austritt, Anzahl Verträge, Ampel.
+- **Verträge:** alle (aktiv + historisch) mit Zeitraum, Budget, Ist, FC, Ampel – als Zeitleiste
+  (Gantt per bedingter Formatierung über Monatsspalten). *Begründung:* Lücken und Überlappungen von
+  Verträgen werden visuell sofort sichtbar.
+- **Auslastung:** Monatsbalken Ist-Stunden vs. Soll (Auslastung × Arbeitstage × Std/PT), 12 Monate.
+- **Budgetstatus / Forecast:** je Vertrag Kurzwerte; kumulierte Einsatzdauer (Externe).
+
+## 16.6 Vertrags-Dashboard (`DB_Vertrag`)
+- **Auswahl:** Vertrag (Dropdown; Drilldown setzt den Wert).
+- **Stammdaten:** Nummern, Projekt, Lieferant, Art, Status, Laufzeit, Option, Kündigungsfrist,
+  Entscheidungstermin, Verantwortliche, zugeordnete MA, Konditionen.
+- **Ist-Werte:** Kacheln Verbrauch PT/EUR (Ist / Budget / %), Zeitfortschritt, Burn-Index, Rest.
+- **Chart 1 – Burn-up:** kumuliertes Ist (durchgezogen), Forecast (gestrichelt) mit Korridor
+  (Fläche min/max), Budgetlinie, Max-Linie, Soll-Linie, Markierung Datenstand und Entscheidungstermin.
+  *Das zentrale Diagramm – beantwortet Fragen 1–5 auf einen Blick.*
+- **Chart 2 – Monatsverbrauch:** PT je Monat (Balken) + Rate je Arbeitstag (Linie) → Trend.
+- **Chart 3 – Prognoseverlauf:** FC_PT_ENDE je Snapshot vs. Budget.
+- **Ampel-Detail:** alle Indikatoren mit Messwert, Schwelle, Ergebnis (aus `tbl_Ampel_Detail`).
+- **Forecast-Details:** Methode, r3/r6/rg/r_fc, Override mit Begründung und Ablauf.
+- **Änderungshistorie & Maßnahmen:** letzte 10 Einträge.
+
+## 16.7 Technische Umsetzung der Dashboards
+- Auswahlzelle mit Datenüberprüfung → Liste aus benanntem Bereich (`=SORTIEREN(EINDEUTIG(...))`).
+- Werte per `XVERWEIS` auf `tbl_Kennzahl`; Listen per `FILTER`/`SORTIEREN.NACH`/`ÜBERNEHMEN`.
+- Charts referenzieren **benannte Bereiche** über Hilfsspalten (Charts können Spill-Bereiche nicht
+  direkt nutzen; benannte Bereiche mit `=Blatt!$A$10#` schon).
+- Ampelsymbole per bedingter Formatierung (Symbolsätze bzw. Füllfarbe + Unicode-Zeichen).
+- Keine volatilen Funktionen (`INDIREKT`, `BEREICH.VERSCHIEBEN`, `HEUTE`) → schnelle Neuberechnung,
+  keine Änderungsmarkierung beim bloßen Öffnen im Browser.
+- Export: Button „Als PDF“ (VBA, Desktop) für Lenkungskreise.

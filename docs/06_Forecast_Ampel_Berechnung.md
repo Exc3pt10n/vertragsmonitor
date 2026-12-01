@@ -1,0 +1,292 @@
+# Teil F – Forecastmodell, Ampellogik, Berechnungslogik
+
+Kapitel 13, 14 und 15. Die Reihenfolge im Dokument folgt der Aufgabenstellung; fachlich baut
+Kapitel 13 auf den Grundgrößen aus Kapitel 15 auf.
+
+---
+
+## 13. Forecastmodell
+
+### 13.1 Anforderungen an das Modell (realer Kontext)
+
+1. **Erklärbar** – ein Projektleiter muss die Zahl in zwei Sätzen nachvollziehen können.
+   Ein nicht erklärbarer Forecast wird ignoriert oder angezweifelt.
+2. **Robust bei kurzen Reihen** – viele Verträge laufen 6–12 Monate; Statistik mit 24+ Datenpunkten
+   (ARIMA, Holt-Winters) ist nicht anwendbar.
+3. **Arbeitstag-basiert** – Feiertage und Monatslängen dürfen keine Scheinschwankungen erzeugen.
+4. **Fachwissen integrierbar** – manuelle Overrides mit Begründung.
+5. **Unsicherheit sichtbar** – Korridor statt Scheingenauigkeit.
+
+### 13.2 Bewertete Methoden
+
+| Methode | Beschreibung | Stärke | Schwäche | Einsatz |
+|---|---|---|---|---|
+| M1 Plan (linear) | Budget gleichmäßig über Arbeitstage bzw. geplante Auslastung | Ohne Ist-Daten verfügbar | Ignoriert Realität | Fallback / Blending für junge Verträge |
+| M2 Gesamtdurchschnitt | Ø-Rate seit Start | Stabil | Reagiert träge auf Änderungen (MA-Wechsel, Teilzeit) | Komponente |
+| M3 Letzte 3 Monate | Run-Rate L3M | Aktuell | Urlaubsmonate verzerren | Komponente |
+| M4 Letzte 6 Monate | Run-Rate L6M | Kompromiss | | Komponente |
+| **M5 Gewichtet** | 0,5·L3M + 0,3·L6M + 0,2·Gesamt (konfigurierbar) | Aktuell **und** stabil, erklärbar | Gewichte sind Erfahrungswerte | **Standard** |
+| M6 Exponentielle Glättung | EWMA mit α | Mathematisch elegant | Schwer erklärbar, ähnlich M5 | Nicht nötig – M5 ist eine diskrete EWMA-Annäherung |
+| M7 Lineare Regression/Holt (Trend) | Trend extrapolieren | Erkennt Hochlauf | Extrapoliert Ausreißer in absurde Werte bei kurzen Reihen | Nur für **Trendanzeige**, nicht für Forecast |
+| M8 Saisonalität | Monatsindex aus Portfolio-Historie | Bildet Urlaubs-/Jahresendeffekte ab | Braucht ≥ 12 Monate Portfolio-Daten | V1: optional (manuelle Faktoren), V2: berechnet |
+
+**Entscheidung:** M5 mit Plan-Blending (M1) für junge Verträge, optional saisonbereinigt (M8),
+Korridor aus M2–M4, Override hat Vorrang.
+
+### 13.3 Notation
+
+| Symbol | Bedeutung |
+|---|---|
+| `D` | Datenstand (Ende des letzten vollständig importierten Monats) |
+| `AT(m)` | Arbeitstage des Monats `m` innerhalb der Vertragslaufzeit (Feiertagsfaktoren berücksichtigt) |
+| `PT(m)` | Zugeordnete PT im Monat `m` |
+| `S(k)` | Saisonfaktor des Kalendermonats `k` (1 = neutral) |
+| `n` | Anzahl abgeschlossener Monate mit Laufzeit bis `D` |
+| `W3, W6, Wg` | Fenster: letzte 3 / letzte 6 / alle abgeschlossenen Monate |
+
+### 13.4 Schritt 1 – Saisonbereinigte Raten
+
+Rate je Fenster (PT je **saisonbereinigtem** Arbeitstag):
+
+```
+r(W) = Σ PT(m)  /  Σ ( AT(m) · S(kalendermonat(m)) )      für m ∈ W, AT(m) > 0
+```
+
+*Warum bereinigen?* Wenn die letzten 3 Monate Juli–September sind (Urlaub), ist die Rate niedrig.
+Ohne Bereinigung würde diese niedrige Rate auf Oktober–Dezember übertragen **und** dort noch einmal
+mit einem niedrigen Dezember-Faktor multipliziert – der Saisoneffekt würde doppelt gezählt.
+Bei deaktivierter Saisonalität ist `S ≡ 1`.
+
+Falls `n < 6`: `r6 := rg`; falls `n < 3`: `r3 := rg`.
+
+### 13.5 Schritt 2 – Ist-Rate und Plan-Blending
+
+```
+r_ist  = w3·r3 + w6·r6 + wg·rg                (w3+w6+wg = 1; Default 0,5/0,3/0,2)
+
+r_plan = Σ Auslastung_i der aktiven Zuordnungen am D   (PT/Arbeitstag)
+         falls nicht gepflegt: BUDGET_PT / LAUFZEIT_AT
+
+α      = min(1 ; n / FC_MIN_MONATE_IST)        (Default 3)
+
+r_fc   = α · r_ist + (1 − α) · r_plan
+```
+
+*Begründung Blending:* Im ersten Monat ist die Ist-Rate oft verzerrt (Einarbeitung, Start
+mitten im Monat). Das Blending sorgt für einen weichen Übergang vom Plan zur Realität statt eines Sprungs.
+
+### 13.6 Schritt 3 – Effektives Leistungsende
+
+```
+Ende_eff = min( Vertragsende,
+                Override ENDE_EINSATZ (falls vorhanden),
+                max(GueltigBis aller Zuordnungen, begrenzt durch Austritt des MA) )
+```
+*Begründung:* Wenn der einzige zugeordnete Externe am 31.03. ausscheidet, der Vertrag aber bis 30.06.
+läuft, darf der Forecast nach dem 31.03. keine Leistung mehr annehmen – das ist ein realer
+Unterausschöpfungsfall. Ist keine Zuordnung gepflegt, gilt das Vertragsende (und der Indikator
+Datenqualität meldet die fehlende Zuordnung).
+
+### 13.7 Schritt 4 – Monatsweiser Forecast
+
+```
+für jeden Monat m von (D+1) bis Ende_eff:
+    FC_PT(m)  = r_fc · AT_rest(m) · S(kalendermonat(m))
+    FC_EUR(m) = FC_PT(m) · Tagessatz(m)          (gültige Kondition; letzte bekannte, wenn keine)
+
+FC_PT_ENDE  = IST_PT  + Σ FC_PT(m)
+FC_EUR_ENDE = IST_EUR + Σ FC_EUR(m)
+```
+`AT_rest(m)` zählt nur Arbeitstage nach `D` und bis `Ende_eff`.
+
+Die Monatswerte werden für den Vertrags-Dashboard-Chart (Ist + Forecast kumuliert vs. Budgetlinie)
+in `tbl_Forecast_Monat` (`VERTRAG_ID`, `PERIODE`, `FC_PT`, `FC_EUR`, `KUM_PT`, `KUM_EUR`) gespeichert.
+
+### 13.8 Schritt 5 – Korridor (Unsicherheit)
+
+```
+r_min = min(r3, r6, rg) ;  r_max = max(r3, r6, rg)
+FC_PT_MIN = IST_PT + r_min · Σ AT_rest(m)·S(m)
+FC_PT_MAX = IST_PT + r_max · Σ AT_rest(m)·S(m)
+```
+Anzeige als „Forecast 312 PT (Spanne 290–341)“. *Begründung:* Management kann zwischen „knapp“ und
+„sicher“ unterscheiden; ein Korridor, der das Budget einschließt, ist ein anderes Signal als einer,
+der vollständig darüber liegt.
+
+### 13.9 Schritt 6 – Reichweite
+
+Kumuliere `IST_PT + FC_PT(m)` Monat für Monat; im Monat, in dem `BUDGET_PT` überschritten wird,
+linear über die Arbeitstage interpolieren → `REICHWEITE_DATUM`. Wird das Budget bis `Ende_eff` nicht
+erreicht: leer (Anzeige „reicht bis Vertragsende“). Analog für EUR; maßgeblich ist das frühere Datum.
+Beantwortet Managementfrage 6.
+
+### 13.10 Sonderfälle
+
+| Fall | Behandlung | `FC_METHODE` |
+|---|---|---|
+| Vertrag noch nicht begonnen (`Start > D`) | `r_fc = r_plan`, IST = 0 | `PLAN` |
+| Vertrag beendet (`Ende ≤ D`) | FC = IST | `IST` |
+| `n = 0`, aber begonnen (Start im laufenden Monat) | `PLAN` | `PLAN` |
+| Override `RATE` | `r_fc = Wert` | `OVERRIDE_RATE` |
+| Override `END_PT` | `FC_PT_ENDE = Wert`, EUR mit Ø-Satz der Restlaufzeit | `OVERRIDE_PT` |
+| Override abgelaufen | wird ignoriert + Hinweis in Ampelgrund | – |
+| Keine Buchungen in W3, aber vorher schon | Rate wird klein → FC niedrig; Indikator Datenqualität prüft „keine Buchung im letzten Monat“ | `GEWICHTET` |
+
+### 13.11 Saisonfaktoren berechnen (V2, manuell bereits in V1)
+
+```
+für jede Kombination (Vertrag, Monat m) der letzten 24 Monate mit AT(m) ≥ 10:
+    q = (PT(m)/AT(m)) / rg_vertrag                 (relative Monatsleistung)
+S_roh(k) = AT-gewichteter Mittelwert von q über alle Beobachtungen mit Kalendermonat k
+S_norm(k) = S_roh(k) / Mittelwert(S_roh)           (Mittel = 1)
+S(k) = 1 + λ · (S_norm(k) − 1)                     (Dämpfung λ, Default 0,5)
+```
+Nur aktiv, wenn ≥ 12 Kalendermonate mit je ≥ 20 Beobachtungen vorliegen; sonst `S ≡ 1`.
+*Begründung Portfolio statt Vertrag:* Einzelverträge haben zu wenig Historie; Urlaubsmuster sind im
+Unternehmen ähnlich. *Begründung Dämpfung:* Schützt vor Überanpassung an ein einzelnes Ausnahmejahr.
+
+### 13.12 Trend, Budgettrend, Prognoseverlauf
+
+- **Verbrauchstrend:** Lineare Regression (`WorksheetFunction.Slope`) über die monatlichen Raten
+  `PT(m)/AT(m)` der letzten bis zu 6 abgeschlossenen Monate (mind. 3).
+  Relative Steigung `= slope / Mittelwert`. `> +5 %/Monat` → `STEIGEND`, `< −5 %` → `FALLEND`, sonst `STABIL`
+  (Schwellen konfigurierbar). Nur **Anzeige** – fließt nicht in den Forecast ein (siehe M7).
+- **Budgettrend:** Veränderung `FC_EUR_ENDE` gegenüber vorherigem Snapshot und gegenüber Snapshot vor
+  3 Monaten (absolut und %). „Der Forecast ist in 3 Monaten um 18 % gestiegen“ ist eines der stärksten
+  Frühwarnsignale überhaupt.
+- **Prognoseverlauf:** Zeitreihe aus `tbl_Snapshot` (FC_PT_ENDE, FC_EUR_ENDE, Budget) je Datenstand.
+
+### 13.13 Forecastgüte (V2)
+Je Snapshot wird der Ein-Monats-Forecast (`FC_PT(D+1)`) mit dem später importierten Ist verglichen →
+MAPE je Vertrag/Portfolio. Ermöglicht eine **datenbasierte** Kalibrierung der Gewichte statt Bauchgefühl.
+
+---
+
+## 14. Ampellogik
+
+### 14.1 Prinzip
+
+- Mehrere **unabhängige Indikatoren** je Vertrag, jeder liefert `GRUEN`/`GELB`/`ROT`/`GRAU`/`n.a.`
+  plus Begründungstext.
+- **Gesamtampel = schlechteste Bewertung** (`ROT > GELB > GRUEN`).
+- `GRAU` (Datenqualität) überschreibt nur `GRUEN` (→ „nicht bewertbar“); bei Gelb/Rot bleibt die Farbe
+  und der Grund „Datenqualität eingeschränkt“ wird ergänzt.
+  *Begründung:* Ein bekanntes Risiko darf nicht hinter einem Datenproblem verschwinden; ein grünes
+  Signal auf schlechter Datenbasis aber auch nicht.
+- Alle Schwellen in `tbl_Schwellwert`, je Indikator aktivierbar und optional je Vertragsart abweichend.
+- Indikatoren werden nur auf Verträge mit Status `AKTIV` (bzw. `ENTWURF` für Laufzeit/Entscheidung)
+  angewendet; abgeschlossene Verträge sind neutral.
+
+### 14.2 Indikatoren (Default-Schwellen)
+
+| Code | Messwert | Gelb | Rot | Begründung |
+|---|---|---|---|---|
+| `LAUFZEIT` | Kalendertage bis Vertragsende | ≤ 90 | ≤ 0 (Status noch aktiv) | Anforderung |
+| `ENTSCHEIDUNG` | Tage bis Entscheidungstermin (nur wenn `VERL_BEDARF ≠ NEIN`) | ≤ 30 | ≤ 0 | Siehe 1.12 – eigentliches Steuerungssignal |
+| `BUDGET_PT` | Verbrauch PT % | ≥ 80 % | ≥ 100 % | Anforderung |
+| `BUDGET_EUR` | Verbrauch EUR % | ≥ 80 % | ≥ 100 % | Anforderung |
+| `REST_PT` | Rest-PT | – | < 0 | Anforderung |
+| `BURN_INDEX` | Verbrauch % / Zeit % (erst ab Zeit ≥ 10 %) | ≥ 1,10 | ≥ 1,25 | Siehe 1.10 |
+| `FORECAST` | FC_PT_ENDE / BUDGET_PT bzw. EUR (schlechterer Wert) | > 100 % | > 110 % **oder** > MAX_PT/MAX_EUR | Anforderung („bis 10 %“ / „deutlich“) |
+| `REICHWEITE` | Tage bis Budgeterschöpfung, wenn vor Vertragsende | > 60 | ≤ 60 | Frage 5/6 |
+| `UNTERAUSSCHOEPFUNG` | FC / Budget (ab Zeit ≥ 25 %) | < 70 % | – | Siehe 1.11 |
+| `NACH_ENDE` | Stunden mit Datum nach Vertragsende | – | > 0 | Leistung ohne Vertrag = Compliance-/Zahlungsrisiko |
+| `DATENQUALITAET` | Fehlender Tagessatz, keine Zuordnung, keine Buchung im letzten Monat (bei CATS-relevanten MA), offene Stunden der zugeordneten MA > 8 h | GRAU | – | Siehe V8 |
+| `EINSATZDAUER` | Kumulierte Monate über `VORGAENGER_ID`-Kette (nur `EXTERN_ANUE`, optional für andere) | ≥ 15 | ≥ 18 | Siehe 1.14 |
+| `KONDITION` | Budget_PT × Satz vs. Budget_EUR | Abw. > 5 % | – | Datenkonsistenz |
+
+### 14.3 Begründungstexte
+Je Indikator ein Template, z. B.:
+`FORECAST`: „Forecast {FC_PT:0} PT = {PCT:0%} des Budgets ({ABW:+0} PT, {EUR:+#,##0 €})“.
+`ENTSCHEIDUNG`: „Verlängerungsentscheidung fällig am {DATUM} ({TAGE} Tage)“.
+Gesamtgrund = Texte der gelb/roten Indikatoren, rot zuerst.
+
+### 14.4 Verdichtete Ampeln
+
+| Ebene | Regel |
+|---|---|
+| **Mitarbeiter** | Schlechteste Ampel seiner aktiven Verträge; zusätzlich Indikator `UEBERBUCHUNG`: Σ geplante Auslastung > 100 % (Gelb) / > 120 % (Rot). *Datenschutzschalter:* bei `INTERN_PERSONENBEZUG = FALSCH` keine MA-Ampel für Interne |
+| **Projekt** | Schlechteste Vertragsampel **und** Indikator `PROJEKTBUDGET`: Σ FC_EUR aller Verträge / Projektbudget > 100 % Gelb, > 110 % Rot |
+
+### 14.5 Risiko-Score (für Ranking, Fragen 10–12)
+
+```
+EXPOSURE_EUR = max(0; FC_EUR_ENDE − BUDGET_EUR)                       (erwartete Mehrkosten)
+             + (falls ENTSCHEIDUNG rot und VERL_BEDARF = JA) Ø-Monatskosten    (Versorgungsrisiko)
+
+RISIKO_SCORE = AMPEL_WERT · 1.000.000 + EXPOSURE_EUR
+```
+Sortierung zuerst nach Ampel, innerhalb nach finanzieller Wirkung. *Begründung:* Punktesysteme
+(„rot = 3 Punkte“) sind schwer zu interpretieren; Euro versteht jeder Entscheider.
+Projekt-Risiko = Σ EXPOSURE_EUR der Verträge + Anzahl roter Verträge als Sekundärschlüssel.
+
+### 14.6 Hysterese (V2)
+Wechsel von Rot zurück auf Gelb erst bei Unterschreiten der Schwelle um 2 Prozentpunkte, um
+„Flackern“ zwischen Monaten zu vermeiden.
+
+---
+
+## 15. Berechnungslogik
+
+### 15.1 Grundgrößen je Vertrag (Datenstand `D`)
+
+| Kennzahl | Formel |
+|---|---|
+| `LAUFZEIT_AT` | Arbeitstage(Start, Ende) |
+| `VERGANGEN_AT` | Arbeitstage(Start, min(D, Ende)), ≥ 0 |
+| `REST_AT` | Arbeitstage(max(D+1, Start), Ende), ≥ 0 |
+| `REST_KT` | Ende − D (Kalendertage, darf negativ sein) |
+| `ZEIT_PCT` | VERGANGEN_AT / LAUFZEIT_AT |
+| `IST_PT` | Σ PT aller zugeordneten Buchungen mit Datum ≤ D (inkl. nach Vertragsende → separat ausgewiesen) |
+| `IST_EUR` | Σ (PT × Tagessatz am Buchungsdatum) |
+| `VERBRAUCH_PT_PCT` | IST_PT / BUDGET_PT |
+| `VERBRAUCH_EUR_PCT` | IST_EUR / BUDGET_EUR |
+| `REST_PT` | BUDGET_PT − IST_PT |
+| `REST_EUR` | BUDGET_EUR − IST_EUR |
+| `SOLL_PT` | BUDGET_PT × ZEIT_PCT (bzw. Σ Auslastung × AT, wenn gepflegt) |
+| `BURN_INDEX` | VERBRAUCH_PT_PCT / ZEIT_PCT (nur ZEIT_PCT ≥ 10 %) |
+| `AVG_PT_MONAT` | IST_PT (abgeschl. Monate) / n |
+| `AVG_EUR_MONAT` | analog |
+| `ENTSCHEIDUNG_BIS` | Ende − KUEND_FRIST_TAGE − BESCHAFF_VORLAUF_TAGE |
+| `RATE_3M/6M/GES/FC`, `FC_*`, `REICHWEITE_DATUM`, `TREND` | siehe Kap. 13 |
+| `FC_ABW_PT` | FC_PT_ENDE − BUDGET_PT |
+| `FC_ABW_EUR` | FC_EUR_ENDE − BUDGET_EUR |
+| `FC_ABW_PCT` | FC_ABW_EUR / BUDGET_EUR |
+| `MEHRKOSTEN_EUR` | max(0; FC_ABW_EUR) |
+| `PT_UEBERSCHREITUNG` | max(0; FC_PT_ENDE − BUDGET_PT) |
+| `RESTREICHWEITE_MONATE` | REST_PT / (RATE_FC × Ø AT je Monat) |
+
+Division durch 0 → Ergebnis leer (nicht 0!) und `DATENQUALITAET` meldet fehlendes Budget.
+*Begründung:* 0 % Verbrauch bei Budget 0 wäre grün und falsch.
+
+### 15.2 Arbeitstage
+
+```
+Arbeitstage(von, bis) = Σ über Tage d in [von, bis], Mo–Fr:  1 − Feiertagsfaktor(d)
+```
+Feiertage gemäß `BUNDESLAND` (+ `ALLE`). Implementiert mit vorberechnetem Tages-Array je Jahr im
+Speicher (Index = Datum − Jahresanfang) → O(1) je Tag, schnell für tausende Aufrufe.
+
+### 15.3 Bewertung (EUR)
+Tagessatz am Buchungsdatum aus `tbl_Kondition`; Buchung ohne gültige Kondition → letzte vorherige
+Kondition + Datenqualitätshinweis; gar keine Kondition → EUR leer + GRAU.
+
+### 15.4 Aggregationen
+
+| Ebene | Kennzahlen |
+|---|---|
+| Mitarbeiter | Anzahl aktive Verträge, Σ IST_PT, Σ FC_PT, **Auslastung** = Σ Ist-PT (letzte 3 Monate) / Σ Soll-PT laut Zuordnung (Auslastung × AT), schlechteste Ampel |
+| Projekt | Σ BUDGET, Σ IST, Σ FC, Σ MEHRKOSTEN, Anzahl Verträge je Ampelfarbe, Projektbudget-Abdeckung |
+| Gesamt | wie Projekt, plus Anzahl auslaufend 30/60/90, Anzahl fällige Entscheidungen, Zuordnungsquote CATS |
+
+### 15.5 Zeitreihen für Charts
+- `tbl_CATS_Monat` (Ist je Monat), `tbl_Forecast_Monat` (Forecast je Monat), `tbl_Snapshot` (Prognoseverlauf).
+- Kumulierte Reihen werden in VBA berechnet und mit in die Tabellen geschrieben (keine Matrixformeln
+  in Charts nötig).
+
+### 15.6 Validierung der Berechnung
+Eine **Referenzimplementierung in Python** (im Repo, nur für Entwicklung) berechnet aus synthetischen
+Testdaten erwartete Ergebnisse („Golden Files“). VBA-Tests vergleichen dagegen auf 1e-6.
+*Begründung:* Zwei unabhängige Implementierungen derselben Spezifikation finden Spezifikations- und
+Rechenfehler, die Code-Review allein nicht findet; und Claude Code kann Python im Container ausführen,
+VBA nicht (Kap. 20).

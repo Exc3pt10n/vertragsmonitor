@@ -1,0 +1,6 @@
+*.bas text eol=crlf
+*.cls text eol=crlf
+*.frm text eol=crlf
+*.xlsm binary
+*.xlsx binary
+*.frx binary

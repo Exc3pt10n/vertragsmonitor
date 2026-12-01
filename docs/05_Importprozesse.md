@@ -1,0 +1,190 @@
+# Teil E – Importprozesse
+
+Kapitel 11 (SAP-Verträge) und 12 (SAP-CATS).
+
+## Gemeinsames Importgerüst
+
+Beide Importe folgen demselben 8-Schritt-Ablauf. *Begründung:* Ein einheitlicher Ablauf ist für
+Anwender vorhersehbar und im Code als gemeinsames Interface (`ISapImporter`) umgesetzt.
+
+```
+1 Datei wählen ─► 2 Lesen ─► 3 Spalten mappen ─► 4 Parsen/Validieren ─► 5 Abgleich/Vorschau
+      ─► 6 Bestätigung ─► 7 Commit (Sperre, AutoSave aus) ─► 8 Protokoll + Neuberechnung
+```
+
+### Robustes Parsen von SAP-Exporten (`modParse`)
+
+| Problem | Lösung |
+|---|---|
+| Zahlen `1.234,56`, `1,234.56`, `1234.56` | Dezimaltrennzeichen je Mapping-Format (`ZAHL_DE`, `ZAHL_EN`); Fallback-Heuristik: letztes Trennzeichen mit ≤ 2 Nachkommastellen = Dezimal |
+| SAP-Minus nachgestellt: `120,00-` | Format `ZAHL_SAP` |
+| Datum `31.12.2026`, `20261231`, Excel-Seriennummer | Format `DATUM_DE`, `DATUM_SAP`, automatische Erkennung echter Datumswerte bei XLSX |
+| Führende Nullen (PERNR `00012345`, LIFNR) | Immer als Text lesen; Normalisierung: führende Nullen **entfernen** für Vergleich, Original speichern | 
+| Leerzeichen, geschützte Leerzeichen, Tabulatoren | `Trim` + Ersetzen von `Chr(160)` |
+| Kopfzeilen nicht in Zeile 1 (SAP-Listenausgabe mit Titelzeilen) | Kopfzeile = erste Zeile, in der ≥ 50 % der Pflicht-Quellspalten gefunden werden |
+| Summenzeilen/Zwischensummen in Exporten | Zeilen ohne Schlüsselfeld werden als Warnung übersprungen |
+| UTF-8 vs. ANSI | Zeichensatz-Erkennung über BOM, sonst Config `CSV_CHARSET` |
+
+---
+
+## 11. Importprozess SAP-Verträge
+
+### 11.1 Quelle in SAP (Empfehlung)
+
+| Option | Transaktion | Bewertung |
+|---|---|---|
+| **A (empfohlen)** | **ME2N / ME2K** (Bestellungen nach Nummer/Kontierung) mit gespeicherter Layoutvariante, Export nach Excel | Für Fachbereiche verfügbar, enthält Kontierung (PSP), Lieferant, Menge, Wert, „noch zu liefern/berechnen“ |
+| B | ME3N (Kontrakte) | Ergänzend, wenn Rahmenverträge mit Abrufen genutzt werden |
+| C | SE16N auf EKKO/EKPO/EKKN | Vollständig, aber oft nicht berechtigt; technisches Know-how nötig |
+| D | Eigener Z-Report / SAP Query | Ideal, aber erfordert SAP-Entwicklung – als V2-Empfehlung an die SAP-Abteilung |
+
+**Wichtig:** Die SAP-Bestellung enthält meist **keine Person** und **keine Kündigungsfrist**. Der
+Import liefert das „Gerüst“ (Kopf-/Positionsdaten, Werte); Anreicherung (MA, Fristen, Optionen)
+erfolgt im Tool. Das ist bewusst so – siehe Feldhoheit (Kap. 3, V1).
+
+### 11.2 Feldmapping (Default)
+
+| Zielfeld | SAP-Feld | Typische Spaltenüberschrift (DE) |
+|---|---|---|
+| SAP_EBELN | EKPO-EBELN | Einkaufsbeleg |
+| SAP_EBELP | EKPO-EBELP | Position |
+| LIEFERANT_ID | EKKO-LIFNR | Lieferant |
+| LIEFERANT_NAME | LFA1-NAME1 | Name des Lieferanten |
+| BEZEICHNUNG | EKPO-TXZ01 | Kurztext |
+| START / ENDE | EKKO-KDATB / KDATE (oder Leistungszeitraum) | Gültigkeitsbeginn / -ende |
+| BUDGET_PT | EKPO-MENGE (wenn ME = TAG/PT) | Bestellmenge |
+| MENGENEINHEIT | EKPO-MEINS | BestellME |
+| TAGESSATZ | EKPO-NETPR / PEINH | Nettopreis |
+| BUDGET_EUR | EKPO-NETWR | Nettobestellwert |
+| KONTIERUNG | EKKN-PS_PSP_PNR | PSP-Element |
+| LOESCHKZ | EKPO-LOEKZ | Löschkennzeichen |
+| SAP_KONTRAKT | EKPO-KONNR | Kontrakt |
+
+Mengeneinheit `H`/`STD` → `BUDGET_PT = MENGE / STD_JE_PT`, `ABRECH_EINHEIT = STUNDE`.
+
+### 11.3 Ablauf im Detail
+
+1. **Lesen** (XLSX bevorzugt; CSV unterstützt).
+2. **Mapping** über `tbl_ImportMapping` (Typ `VERTRAG`).
+3. **Validierung je Zeile:**
+   - Fehler: EBELN leer; Ende < Start; Budget EUR nicht numerisch.
+   - Warnung: Lieferant unbekannt (wird angelegt); Kontierung keinem Projekt zuordenbar;
+     Menge × Preis ≠ Wert (> 1 %); Löschkennzeichen gesetzt.
+4. **Abgleich** über Schlüssel `(SAP_EBELN, SAP_EBELP)` gegen `tbl_Vertrag`:
+
+| Fall | Aktion |
+|---|---|
+| Neu in SAP, nicht im Tool | Vertrag anlegen mit `STATUS = ENTWURF`, Projekt über Kontierungsmapping vorbelegt; erscheint in Liste „Anzureichernde Verträge“ |
+| Vorhanden, SAP-Felder geändert | **Nur Felder mit Quelle `S` aktualisieren**; jede Änderung → `tbl_Vertragsaenderung` (`QUELLE = IMPORT`) + `tbl_Aenderung` |
+| Vorhanden, unverändert | Nichts (nur `IMPORT_ID` bleibt) |
+| Im Tool, aber nicht im Export | **Nicht löschen.** Kennzeichnen als Hinweis „nicht in letztem Export“ – Export kann gefiltert gewesen sein |
+| Löschkennzeichen in SAP | Status-Vorschlag `STORNIERT`, Bestätigung durch Anwender in Vorschau |
+| Konditionsänderung (neuer NETPR) | Neue Konditionszeile ab Importdatum? **Nein** – Vorschlag in Vorschau, Gültig-ab muss Anwender bestätigen | 
+
+*Begründung „nie automatisch löschen“:* Ein gefilterter Export (z. B. nur ein Einkäufergruppe) würde
+sonst Verträge vernichten. Löschen ist immer eine bewusste Entscheidung.
+
+*Begründung Konditionen nicht automatisch:* Der Gültigkeitsbeginn eines neuen Preises steht nicht
+zuverlässig in der Bestellung; ein falsches Datum verfälscht alle EUR-Werte rückwirkend.
+
+5. **Vorschau** (Zähler + Diff-Liste) → **Bestätigung** → **Commit** → `tbl_Import` (Status, Zähler)
+   → optional Neuberechnung.
+
+### 11.4 Optional: Mitarbeiterimport (V1.1)
+Interne MA aus SAP HR-Export (PERNR, Name, OE, Kostenstelle, Ein-/Austritt), Abgleich über PERNR,
+gleiche Feldhoheitslogik. Externe werden im Tool gepflegt.
+
+---
+
+## 12. Importprozess SAP-CATS
+
+### 12.1 Quelle in SAP
+
+| Option | Transaktion | Bewertung |
+|---|---|---|
+| **A (empfohlen)** | **CATS_DA** (Arbeitszeiten anzeigen) bzw. **CADO** mit Layoutvariante; Export Excel | Einzelbuchungen mit PERNR, Datum, Stunden, Empfänger, Status |
+| B | SE16N auf **CATSDB** | Enthält COUNTER (eindeutiger Schlüssel), STATUS, RAUFNR, RPROJ, EBELN/EBELP, STOKZ |
+| C | Kostenstellen-/Projektberichte (CJI3, KSB1) | Nur bewertete Kosten, keine Stunden je Tag – ungeeignet |
+
+**Mindestfelder:** PERNR, Datum, Stunden, Empfängerobjekt (PSP/Auftrag/KST).
+**Empfohlen zusätzlich:** Bestellnummer/-position (Externe), Status, Zähler, Leistungsart.
+
+### 12.2 Grundsatzentscheidung: Periodenersatz
+
+**Entscheidung:** Ein CATS-Import deklariert einen **Zeitraum** (`von`–`bis`, monatsgenau empfohlen).
+Alle vorhandenen Buchungen in `tbl_CATS` mit Datum in diesem Zeitraum werden **vollständig ersetzt**.
+
+| Alternative | Problem |
+|---|---|
+| Anhängen | Doppelte Stunden bei Wiederholung; Korrekturen/Stornos in SAP werden nie nachvollzogen |
+| Upsert über COUNTER | Nur möglich, wenn COUNTER exportiert wird (bei CATS_DA nicht immer); gelöschte Buchungen werden nicht erkannt |
+| **Periodenersatz** ✔ | Idempotent (Doppelimport schadet nicht), Nachbuchungen werden durch erneuten Import der Vormonate übernommen, einfach erklärbar |
+
+**Empfohlener Rhythmus:** Monatlich am ~5. Arbeitstag den **Vormonat und die zwei Monate davor**
+importieren (rollierend 3 Monate). Damit werden Nachbuchungen und Korrekturen automatisch übernommen.
+
+**Schutzmechanismen:**
+- Datei enthält Buchungen **außerhalb** des Zeitraums → Warnung, diese werden ignoriert.
+- Datei deckt den Zeitraum erkennbar nicht ab (z. B. ein Monat ohne Buchungen, obwohl Vormonate
+  im Bestand ≥ X h hatten) → deutliche Warnung („Monat 2026-10: Bestand 3.420 h, Datei 0 h – falscher
+  Export?“).
+- Stundensumme alt vs. neu je Monat in der Vorschau.
+
+### 12.3 Ablauf
+
+1. **Datei + Zeitraum** (Vorschlag aus min/max Datum der Datei, auf Monatsgrenzen gerundet).
+2. **Mapping** (`tbl_ImportMapping`, Typ `CATS`).
+3. **Validierung:**
+   - Fehler: Datum leer/ungültig; Stunden nicht numerisch; PERNR leer.
+   - Filter: Status ≠ `CATS_STATUS_FILTER` → ausgeschlossen (gezählt, nicht Fehler).
+   - Warnung: Stunden > 16 je Buchung; Datum in der Zukunft; PERNR unbekannt.
+4. **Anreicherung:**
+   - `MA_ID` über PERNR (normalisiert).
+   - `PROJEKT_ID` über `tbl_Kontierung` (exakt vor Muster; Muster nach Priorität).
+   - `JAHR`, `MONAT` aus Datum.
+5. **Vertragszuordnung – Regelkaskade** (siehe 12.4).
+6. **Vorschau:** Zeilen alt/neu je Monat, Stundensummen, Zuordnungsquote, Liste offener Stunden.
+7. **Commit:** Zeilen im Zeitraum entfernen (im Array), neue anfügen, Tabelle in einem Vorgang schreiben,
+   `tbl_Import` mit Zählern, `PERIODE_VON/BIS`.
+8. **Neuberechnung** (Default an) – aktualisiert `DATENSTAND` auf Ende des letzten vollständig
+   importierten Monats (oder manuell gewählten Stichtag).
+
+### 12.4 Regelkaskade CATS-Buchung → Vertrag
+
+Wird in Schritt 5 **und bei jeder Neuberechnung** ausgeführt (weil sich Zuordnungen/Overrides
+nachträglich ändern können – Klärungen wirken so auch rückwirkend).
+
+| Stufe | Regel | Zuordnung, wenn … |
+|---|---|---|
+| R0 | **Manuelle Regel** (`tbl_CATS_Override`) | PERNR (+ Kontierung) + Datum im Gültigkeitszeitraum passt → Vertrag oder `IGNORIEREN` |
+| R1 | **Bestellbezug** | CATS-Zeile enthält EBELN/EBELP und es gibt genau einen Vertrag dazu |
+| R2 | **MA + Projekt + Datum** | Genau eine aktive Zuordnung des MA am Datum auf einen Vertrag mit Projekt = Projekt der Kontierung |
+| R3 | **MA + Datum** | Genau eine aktive Zuordnung des MA am Datum (unabhängig vom Projekt) – *nur wenn Config `R3_AKTIV`* |
+| R4 | **Mehrdeutig** | Mehrere Kandidaten → Priorisierung: (a) Vertrag mit Restbudget > 0, (b) früheres Enddatum zuerst („Altvertrag wird zuerst verbraucht“) – *nur wenn Config `R4_AUTO`*, sonst offen |
+| – | **Offen** | Keine Regel greift → `VERTRAG_ID = OFFEN`, erscheint in `L_Klaerung` |
+
+*Begründung der Reihenfolge:* Von der stärksten zur schwächsten Evidenz. R3/R4 sind konfigurierbar,
+weil sie in manchen Organisationen falsch zuordnen würden (z. B. MA bucht auch Gemeinkostenstunden).
+Jede Zeile speichert `ZUORD_REGEL` → nachvollziehbar, welche Regel gegriffen hat; Auswertung
+„Anteil R4“ zeigt, wo Stammdaten gepflegt werden sollten.
+
+### 12.5 Umrechnung und Verdichtung
+- `PT = STUNDEN / Vertrag.StdJePTEff`; bei `OFFEN`: Default.
+- Verdichtung nach `(VERTRAG_ID, MA_ID, PERIODE)` → `tbl_CATS_Monat`, inkl. EUR (Tagessatz am
+  Buchungsdatum – bei Satzwechsel im Monat wird tagesgenau bewertet, deshalb erfolgt die Bewertung
+  **vor** der Verdichtung auf Zeilenebene).
+
+### 12.6 Rückgängig machen
+- **MVP:** SharePoint-Versionsverlauf (jeder Commit speichert vorher → eine Version vor dem Import
+  existiert immer) + Hinweis im Importdialog. Zusätzlich Option „Sicherungskopie lokal ablegen“
+  (`SaveCopyAs` in `%TEMP%`/Dokumente).
+- **V2:** Funktion „Import zurücksetzen“ für den **letzten** CATS-Import: ersetzte Zeilen werden vor dem
+  Commit in ein Archivblatt `X_CATS_Undo` geschrieben und bei Rücksetzung wiederhergestellt.
+- *Begründung:* Ein vollständiges Undo für beliebige Importe ist in Excel unverhältnismäßig teuer;
+  „letzter Import“ deckt 95 % der realen Fälle ab.
+
+### 12.7 Externe ohne CATS
+Wenn Externe nicht in CATS buchen (Klärung K1): Option **„Leistungsnachweis-Import“** (V1.1) aus
+Leistungserfassungsblättern (ML81N-Liste / ME2N-Bestellentwicklung) monatlich je Bestellung –
+gleiche Tabelle `tbl_CATS` mit `PERNR` = Platzhalter je Vertrag und Quelle `LEB`. Alternativ manuelle
+Monatserfassung im Formular. *Begründung:* Das Datenmodell bleibt gleich; nur die Quelle variiert.
