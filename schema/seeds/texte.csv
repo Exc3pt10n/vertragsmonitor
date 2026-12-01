@@ -610,3 +610,16 @@ VL_ERR_HAT_VORGAENGER;Vertrag {0} hat schon den Vorgänger {1}.
 VL_NEU_ANGELEGT;Folgevertrag {0} zu {1} angelegt (Entwurf). Bitte im Vertragsassistenten prüfen und auf AKTIV setzen.
 VL_VERKNUEPFT;Vertrag {0} ist jetzt Folgevertrag von {1}.
 BTN_FOLGEVERTRAG;Folgevertrag
+KF_FT_HINWEIS;Feiertage für das Bundesland {0} und bundesweite Tage (ALLE). Faktor = arbeitsfreier Anteil (1 = ganz frei, 0,5 = halber Tag). Änderungen werden sofort gespeichert und wirken ab der nächsten Neuberechnung.
+KF_FT_ERZEUGT;{0} Feiertag(e) für {1} ergänzt.
+KF_FT_LOESCHEN_FRAGE;Feiertag {0} ({1}) entfernen?
+KF_FT_DATUM;Datum
+KF_FT_BEZEICHNUNG;Bezeichnung
+KF_FT_FAKTOR;Faktor
+KF_SAISON_HINWEIS;Saisonfaktoren je Kalendermonat (1 = neutral). Wirksam ist der manuelle Faktor, sonst der berechnete. „Aus Historie berechnen“ wertet die CATS-Monatswerte der letzten 24 Monate aus (mindestens 20 Beobachtungen je Monat, Dämpfung FC_SAISON_DAEMPFUNG). Für den berechneten Wert den manuellen Faktor leeren.
+KF_SAISON_AN;Saisonfaktoren sind im Forecast eingeschaltet (FC_SAISON_AKTIV).
+KF_SAISON_AUS;Saisonfaktoren sind im Forecast ausgeschaltet – Parameter FC_SAISON_AKTIV auf „ja“ setzen, damit sie wirken.
+KF_SAISON_FAKTOR;Saisonfaktor
+KF_SAISON_MONAT;Monat
+KF_SAISON_ZU_WENIG;Zu wenig Historie: mindestens ein Kalendermonat hat nur {0} Beobachtungen (nötig: 20). Es wurde nichts geändert.
+KF_SAISON_BERECHNET;Saisonfaktoren berechnet (mindestens {0} Beobachtungen je Monat) und gespeichert.

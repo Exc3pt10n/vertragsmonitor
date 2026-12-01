@@ -2,7 +2,7 @@
 # Konfiguration: Parameter (tbl_Config) und Ampel-Schwellwerte (tbl_Schwellwert); speichern nur ADMIN
 TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
 FORM;frmKonfiguration;;;;800;500;Konfiguration;StartUpPosition=1
-MULTIPAGE;mpgKonfig;;6;6;780;372;;Pages=1 Parameter,2 Ampel-Schwellwerte
+MULTIPAGE;mpgKonfig;;6;6;780;372;;Pages=1 Parameter,2 Ampel-Schwellwerte,3 Feiertage,4 Saisonfaktoren
 LISTBOX;lstParameter;mpgKonfig:0;8;8;760;220;;"ColumnCount=3|ColumnWidths=170 pt;110 pt;460 pt"
 LABEL;lblParamName;mpgKonfig:0;8;238;760;14;;FontBold=True
 LABEL;lblParamWert;mpgKonfig:0;8;260;60;14;Neuer Wert;
@@ -18,6 +18,26 @@ LABEL;lblSwRot;mpgKonfig:1;222;260;40;14;Rot ab;
 TEXTBOX;txtSwRot;mpgKonfig:1;262;258;70;18;;
 COMMANDBUTTON;cmdSwUebernehmen;mpgKonfig:1;346;256;110;22;Übernehmen;
 LABEL;lblSwHinweis;mpgKonfig:1;8;286;760;52;;WordWrap=True
+LABEL;lblFtJahr;mpgKonfig:2;8;10;40;14;Jahr;
+COMBOBOX;cboJahr;mpgKonfig:2;50;8;80;18;;Style=2
+COMMANDBUTTON;cmdFtErzeugen;mpgKonfig:2;140;6;200;22;Fehlende Feiertage erzeugen;
+LISTBOX;lstFeiertage;mpgKonfig:2;8;34;760;200;;"ColumnCount=4|ColumnWidths=90 pt;300 pt;70 pt;70 pt"
+LABEL;lblFtDatum;mpgKonfig:2;8;246;50;14;Datum;
+TEXTBOX;txtFtDatum;mpgKonfig:2;60;244;90;18;;
+LABEL;lblFtBez;mpgKonfig:2;160;246;70;14;Bezeichnung;
+TEXTBOX;txtFtBez;mpgKonfig:2;232;244;220;18;;MaxLength=100
+LABEL;lblFtFaktor;mpgKonfig:2;462;246;40;14;Faktor;
+TEXTBOX;txtFtFaktor;mpgKonfig:2;504;244;50;18;;TextAlign=3
+COMMANDBUTTON;cmdFtHinzu;mpgKonfig:2;564;242;100;22;Hinzufügen;
+COMMANDBUTTON;cmdFtEntfernen;mpgKonfig:2;668;242;100;22;Entfernen;
+LABEL;lblFtHinweis;mpgKonfig:2;8;274;760;60;;WordWrap=True
+LISTBOX;lstSaison;mpgKonfig:3;8;8;460;200;;"ColumnCount=4|ColumnWidths=150 pt;90 pt;90 pt;90 pt"
+LABEL;lblSaisonName;mpgKonfig:3;480;10;280;14;;FontBold=True
+LABEL;lblSaisonManuell;mpgKonfig:3;480;34;120;14;Manueller Faktor;
+TEXTBOX;txtSaisonManuell;mpgKonfig:3;600;32;70;18;;TextAlign=3
+COMMANDBUTTON;cmdSaisonUebernehmen;mpgKonfig:3;680;30;90;22;Speichern;
+COMMANDBUTTON;cmdSaisonBerechnen;mpgKonfig:3;480;64;200;24;Aus Historie berechnen;
+LABEL;lblSaisonHinweis;mpgKonfig:3;8;216;760;120;;WordWrap=True
 LABEL;lblInfo;;12;384;776;40;;WordWrap=True
 COMMANDBUTTON;cmdSpeichern;;12;430;130;26;Speichern;
 COMMANDBUTTON;cmdVerwerfen;;150;430;150;26;Änderungen verwerfen;

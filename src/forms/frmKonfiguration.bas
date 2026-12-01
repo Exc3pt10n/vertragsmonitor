@@ -36,8 +36,16 @@ Public Sub OpenFor(Optional ByVal readOnly As Boolean = False)
         cmdSwUebernehmen.Enabled = False
         cmdSpeichern.Enabled = False
         cmdVerwerfen.Enabled = False
+        cmdFtErzeugen.Enabled = False
+        cmdFtHinzu.Enabled = False
+        cmdFtEntfernen.Enabled = False
+        cmdSaisonUebernehmen.Enabled = False
+        cmdSaisonBerechnen.Enabled = False
+        txtSaisonManuell.Enabled = False
         lblInfo.Caption = modText.T("KF_NUR_ADMIN")
     End If
+    InitFeiertage
+    FillSaison -1
     mpgKonfig.Value = 0
     Me.Show
 End Sub
@@ -288,4 +296,132 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
         Cancel = True
         cmdClose_Click
     End If
+End Sub
+
+'------------------------------------------------------------------------------
+' Feiertage (Aenderungen werden sofort gespeichert)
+'------------------------------------------------------------------------------
+
+Private Sub InitFeiertage()
+    Dim y As Long, a() As Variant, i As Long
+    ReDim a(0 To 8)
+    For y = Year(Date) - 3 To Year(Date) + 5
+        a(i) = CStr(y)
+        i = i + 1
+    Next y
+    cboJahr.List = a
+    cboJahr.ListIndex = 3
+    txtFtFaktor.Value = modUI.FormatUserNumber(1, 2)
+    lblFtHinweis.Caption = modText.T("KF_FT_HINWEIS", modConfig.GetText("BUNDESLAND", "NW"))
+    FillFeiertage
+End Sub
+
+Private Function Jahr() As Long
+    If cboJahr.ListIndex >= 0 Then Jahr = CLng(cboJahr.List(cboJahr.ListIndex)) Else Jahr = Year(Date)
+End Function
+
+Private Sub FillFeiertage()
+    Dim a As Variant
+    lstFeiertage.Clear
+    a = modKonfiguration.FeiertageListe(Jahr())
+    If Not IsEmpty(a) Then lstFeiertage.List = a
+End Sub
+
+Private Sub cboJahr_Change()
+    FillFeiertage
+End Sub
+
+Private Sub cmdFtErzeugen_Click()
+    Dim n As Long
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    n = modKonfiguration.FeiertageErzeugen(Jahr())
+    FillFeiertage
+    MsgBox modText.T("KF_FT_ERZEUGT", CStr(n), CStr(Jahr())), vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "frmKonfiguration", "cmdFtErzeugen_Click"
+End Sub
+
+Private Sub cmdFtHinzu_Click()
+    Dim errs As Collection
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    Set errs = modKonfiguration.FeiertagHinzu(CStr(txtFtDatum.Value), CStr(txtFtBez.Value), CStr(txtFtFaktor.Value))
+    If errs.Count > 0 Then
+        modUI.ShowErrors errs
+        Exit Sub
+    End If
+    txtFtDatum.Value = ""
+    txtFtBez.Value = ""
+    FillFeiertage
+    Exit Sub
+EH:
+    modErr.Handle "frmKonfiguration", "cmdFtHinzu_Click"
+End Sub
+
+Private Sub cmdFtEntfernen_Click()
+    Dim d As String, land As String
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    If lstFeiertage.ListIndex < 0 Then Exit Sub
+    d = CStr(lstFeiertage.List(lstFeiertage.ListIndex, 0))
+    land = CStr(lstFeiertage.List(lstFeiertage.ListIndex, 3))
+    If MsgBox(modText.T("KF_FT_LOESCHEN_FRAGE", d, CStr(lstFeiertage.List(lstFeiertage.ListIndex, 1))), _
+              vbQuestion + vbYesNo + vbDefaultButton2, modText.T("APP_TITEL")) <> vbYes Then Exit Sub
+    modKonfiguration.FeiertagEntfernen d, land
+    FillFeiertage
+    Exit Sub
+EH:
+    modErr.Handle "frmKonfiguration", "cmdFtEntfernen_Click"
+End Sub
+
+'------------------------------------------------------------------------------
+' Saisonfaktoren (Aenderungen werden sofort gespeichert)
+'------------------------------------------------------------------------------
+
+Private Sub FillSaison(ByVal keepIndex As Long)
+    lstSaison.Clear
+    lstSaison.List = modKonfiguration.SaisonListe()
+    If keepIndex >= 0 Then lstSaison.ListIndex = keepIndex
+    If modConfig.GetBool("FC_SAISON_AKTIV", False) Then
+        lblSaisonHinweis.Caption = modText.T("KF_SAISON_HINWEIS") & vbLf & modText.T("KF_SAISON_AN")
+    Else
+        lblSaisonHinweis.Caption = modText.T("KF_SAISON_HINWEIS") & vbLf & modText.T("KF_SAISON_AUS")
+    End If
+End Sub
+
+Private Sub lstSaison_Click()
+    If lstSaison.ListIndex < 0 Then Exit Sub
+    lblSaisonName.Caption = CStr(lstSaison.List(lstSaison.ListIndex, 0))
+    txtSaisonManuell.Value = CStr(lstSaison.List(lstSaison.ListIndex, 1))
+End Sub
+
+Private Sub cmdSaisonUebernehmen_Click()
+    Dim errs As Collection, idx As Long
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    idx = lstSaison.ListIndex
+    If idx < 0 Then Exit Sub
+    Set errs = modKonfiguration.SaisonManuell(idx + 1, CStr(txtSaisonManuell.Value))
+    If errs.Count > 0 Then
+        modUI.ShowErrors errs
+        Exit Sub
+    End If
+    FillSaison idx
+    Exit Sub
+EH:
+    modErr.Handle "frmKonfiguration", "cmdSaisonUebernehmen_Click"
+End Sub
+
+Private Sub cmdSaisonBerechnen_Click()
+    Dim msg As String
+    On Error GoTo EH
+    If mReadOnly Then Exit Sub
+    msg = modKonfiguration.SaisonBerechnen()
+    FillSaison lstSaison.ListIndex
+    MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "frmKonfiguration", "cmdSaisonBerechnen_Click"
 End Sub
