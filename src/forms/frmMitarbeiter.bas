@@ -121,14 +121,15 @@ Private Sub cmdSave_Click()
     Set rec = modMaint.NewRecord()
     If Not mIsNew Then rec(COL_MA_ID) = mId
     rec(COL_MA_ART) = IIf(optIntern.Value, "INTERN", "EXTERN")
-    rec(COL_PERNR) = Trim$(txtPernr.Value)
+    ' gesperrte Personalnummer (aus SAP) nicht mitschreiben - sie bleibt unveraendert
+    If txtPernr.Enabled Or mIsNew Then rec(COL_PERNR) = Trim$(txtPernr.Value)
     rec(COL_CATS_RELEVANT) = CBool(chkCats.Value)
     rec(COL_NACHNAME) = Trim$(txtNachname.Value)
     rec(COL_VORNAME) = Trim$(txtVorname.Value)
     rec(COL_OE) = Trim$(txtOe.Value)
     rec(COL_KOSTENSTELLE) = Trim$(txtKst.Value)
     If optExtern.Value Then
-        rec(COL_LIEFERANT_ID) = Trim$(CStr(cboLieferant.Value))
+        rec(COL_LIEFERANT_ID) = modMitarbeiter.ResolveLieferant(cboLieferant.Text)
     Else
         rec(COL_LIEFERANT_ID) = ""
     End If
@@ -146,7 +147,7 @@ Private Sub cmdSave_Click()
         Exit Sub
     End If
     rec(COL_AUSTRITT) = d
-    rec(COL_STATUS) = CStr(cboStatus.Value)
+    rec(COL_STATUS) = cboStatus.Text
     rec(COL_BEMERKUNG) = Trim$(txtBemerkung.Value)
 
     Set errs = modMitarbeiter.Validate(rec, mIsNew)

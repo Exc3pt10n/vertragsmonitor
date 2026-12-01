@@ -67,6 +67,18 @@ EH:
     modErr.Handle "frmSuche", "lstErgebnis_DblClick"
 End Sub
 
+' Enter in der Trefferliste oeffnet den Treffer (statt der Standardschaltflaeche "Suchen")
+Private Sub lstErgebnis_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+    On Error GoTo EH
+    If KeyCode = vbKeyReturn Then
+        KeyCode = 0
+        OpenSelected
+    End If
+    Exit Sub
+EH:
+    modErr.Handle "frmSuche", "lstErgebnis_KeyDown"
+End Sub
+
 Private Sub cmdSchliessen_Click()
     Me.Hide
 End Sub

@@ -221,8 +221,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     x1 = 192
     x2 = 382
 
-    ws.Range("A7").Value = modText.T("START_BENUTZER", modApp.CurrentUser(), _
-                                     modSecurity.RoleText(modSecurity.CurrentRole()))
+    UpdateUserInfo ws
     SectionLabel ws, "A10", modText.T("START_BEREICH_STAMMDATEN")
     AddButton ws, "btnProjektNeu", modText.T("BTN_PROJEKT_NEU"), "modUI.Btn_ProjektNeu", x0, ws.Range("A11").Top
     AddButton ws, "btnProjektBearbeiten", modText.T("BTN_PROJEKT_BEARBEITEN"), "modUI.Btn_ProjektBearbeiten", _
@@ -243,6 +242,12 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         SectionLabel ws, "A23", modText.T("START_BEREICH_ENTWICKLUNG")
         AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A24").Top
     End If
+End Sub
+
+' Zeile "Angemeldet als ... (Rolle ...)" - wird bei jedem Oeffnen fuer den aktuellen Benutzer geschrieben.
+Public Sub UpdateUserInfo(ByVal ws As Worksheet)
+    ws.Range("A7").Value = modText.T("START_BENUTZER", modApp.CurrentUser(), _
+                                     modSecurity.RoleText(modSecurity.CurrentRole()))
 End Sub
 
 Private Sub SectionLabel(ByVal ws As Worksheet, ByVal addr As String, ByVal caption As String)

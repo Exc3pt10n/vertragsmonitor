@@ -84,7 +84,11 @@ Public Function Validate(ByVal rec As Object, ByVal isNew As Boolean) As Collect
     If Not InList(rec(COL_MA_ART), ART_LISTE) Then errs.Add modText.T("VAL_LISTE", modText.T("LBL_MA_ART"), CStr(rec(COL_MA_ART)))
     If Not InList(rec(COL_STATUS), STATUS_LISTE) Then errs.Add modText.T("VAL_LISTE", modText.T("LBL_STATUS"), CStr(rec(COL_STATUS)))
 
-    pernr = modParse.NormKey(rec(COL_PERNR))
+    If rec.Exists(COL_PERNR) Then
+        pernr = modParse.NormKey(rec(COL_PERNR))
+    ElseIf Not isNew Then
+        pernr = StoredPernr(CStr(rec(COL_MA_ID)))
+    End If
     If rec(COL_CATS_RELEVANT) = True And Len(pernr) = 0 Then errs.Add modText.T("VAL_PERNR_CATS")
     If Len(pernr) > 0 Then
         If Not isNew Then self = CStr(rec(COL_MA_ID))
@@ -93,7 +97,7 @@ Public Function Validate(ByVal rec As Object, ByVal isNew As Boolean) As Collect
         tb.Load
         For r = 1 To tb.RowCount
             If modParse.NormKey(tb.Value(r, COL_PERNR)) = pernr And CStr(tb.Value(r, COL_MA_ID)) <> self Then
-                errs.Add modText.T("VAL_PERNR_DOPPELT", CStr(rec(COL_PERNR)), _
+                errs.Add modText.T("VAL_PERNR_DOPPELT", pernr, _
                                    DisplayName(tb.Value(r, COL_NACHNAME), tb.Value(r, COL_VORNAME)) & " (" & tb.Value(r, COL_MA_ID) & ")")
                 Exit For
             End If
@@ -115,6 +119,53 @@ Public Function Validate(ByVal rec As Object, ByVal isNew As Boolean) As Collect
     Next t
     Set Validate = errs
 End Function
+
+Private Function StoredPernr(ByVal maId As String) As String
+    Dim rec As Object
+    Set rec = LoadMitarbeiter(maId)
+    If Not rec Is Nothing Then StoredPernr = modParse.NormKey(rec(COL_PERNR))
+End Function
+
+' Eingabe im Lieferantenfeld -> Lieferanten-ID: vorhandene ID, sonst Name eines vorhandenen
+' Lieferanten, sonst die Eingabe selbst (wird beim Speichern als neuer Lieferant angelegt).
+Public Function ResolveLieferant(ByVal eingabe As String) As String
+    Dim tb As clsTable, r As Long
+    eingabe = Trim$(eingabe)
+    ResolveLieferant = eingabe
+    If Len(eingabe) = 0 Then Exit Function
+    Set tb = New clsTable
+    tb.Init T_LIEFERANT
+    tb.Load
+    For r = 1 To tb.RowCount
+        If StrComp(CStr(tb.Value(r, COL_LIEFERANT_ID)), eingabe, vbTextCompare) = 0 Then
+            ResolveLieferant = CStr(tb.Value(r, COL_LIEFERANT_ID))
+            Exit Function
+        End If
+    Next r
+    For r = 1 To tb.RowCount
+        If StrComp(CStr(tb.Value(r, COL_NAME)), eingabe, vbTextCompare) = 0 Then
+            ResolveLieferant = CStr(tb.Value(r, COL_LIEFERANT_ID))
+            Exit Function
+        End If
+    Next r
+End Function
+
+' Legt einen unbekannten Lieferanten an (Name = ID, bis der SAP-Import den Namen liefert).
+Private Sub EnsureLieferant(ByVal lieferantId As String)
+    Dim tb As clsTable, rec As Object
+    If Len(lieferantId) = 0 Then Exit Sub
+    Set tb = New clsTable
+    tb.Init T_LIEFERANT
+    tb.Load
+    tb.BuildIndex COL_LIEFERANT_ID
+    If tb.FindRow(lieferantId) > 0 Then Exit Sub
+    Set rec = modMaint.NewRecord()
+    rec(COL_LIEFERANT_ID) = lieferantId
+    rec(COL_NAME) = lieferantId
+    rec(COL_AKTIV) = True
+    modMaint.SaveRecord tb, T_LIEFERANT, Array(COL_LIEFERANT_ID), rec, modMaint.QUELLE_FORM
+    tb.Flush
+End Sub
 
 ' Andere Mitarbeiter mit gleichem Namen als Text (leer = keine).
 Public Function SameNameInfo(ByVal rec As Object) As String
@@ -149,6 +200,7 @@ Public Function Save(ByVal rec As Object, ByVal isNew As Boolean) As Collection
         rec(COL_MA_ID) = modIds.NextId("MITARBEITER")
         rec(COL_AKTIV) = True
     End If
+    If CStr(rec(COL_MA_ART)) = "EXTERN" Then EnsureLieferant CStr(rec(COL_LIEFERANT_ID))
     Set tb = New clsTable
     tb.Init T_MITARBEITER
     tb.Load

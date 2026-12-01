@@ -8,7 +8,7 @@ Attribute VB_Name = "modApp"
 '==============================================================================
 Option Explicit
 
-Public Const APP_VERSION As String = "0.3.2"
+Public Const APP_VERSION As String = "0.3.3"
 
 ' Blattschutz verhindert versehentliche Eingaben. Er ist KEINE Sicherheitsgrenze
 ' (siehe docs Kap. 19, R3). Muss identisch mit SHEET_PWD in modBootstrap sein.
@@ -161,6 +161,7 @@ Public Sub App_Init()
     modConfig.Reload
     modText.Reload
     ApplySheetSettings
+    RefreshUserInfo
     CheckSchemaVersion
     GotoStart
     Exit Sub
@@ -192,6 +193,16 @@ Public Function App_AfterBuild() As String
 EH:
     App_AfterBuild = res & "FEHLER: App_AfterBuild " & Err.Number & " - " & Err.Description
 End Function
+
+' Benutzer und Rolle auf der Startseite fuer die Person aktualisieren, die die Datei oeffnet.
+Private Sub RefreshUserInfo()
+    Dim ws As Worksheet, wasProt As Boolean
+    modSecurity.Reset
+    Set ws = ThisWorkbook.Worksheets(SHEET_START)
+    wasProt = UnprotectSheet(ws)
+    modUI.UpdateUserInfo ws
+    If wasProt Then ProtectSheet ws
+End Sub
 
 Private Sub CheckSchemaVersion()
     Dim v As Double

@@ -163,7 +163,7 @@ Private Sub cmdSave_Click()
     rec(COL_PROJEKT_ID) = Trim$(txtId.Value)
     rec(COL_PROJEKTNAME) = Trim$(txtName.Value)
     rec(COL_VERANTWORTLICHER) = Trim$(txtVerantw.Value)
-    rec(COL_STATUS) = CStr(cboStatus.Value)
+    rec(COL_STATUS) = cboStatus.Text
     budget = modUI.ParseUserNumber(txtBudget.Value, ok)
     If Not ok Then
         MsgBox modText.T("VAL_ZAHL", modText.T("LBL_BUDGET_EUR")), vbExclamation, modText.T("APP_TITEL")
