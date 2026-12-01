@@ -90,6 +90,10 @@ eigenes Dashboard.
 - **Ampel-Detail:** alle Indikatoren mit Messwert, Schwelle, Ergebnis (aus `tbl_Ampel_Detail`).
 - **Forecast-Details:** Methode, r3/r6/rg/r_fc, Override mit Begründung und Ablauf.
 - **Änderungshistorie & Maßnahmen:** letzte 10 Einträge.
+- **Jahresziele:** Felder „Jahresziel PT“ und „Forecast 31.12.“ im Kopf (Jahr des Datenstands), Tabelle je
+  Kalenderjahr (Ziel, Ist, Forecast, Abweichung, Status) aus `tbl_Jahr_Kennzahl`; Button „Jahresziele“ öffnet
+  die Pflege. Liste `L_Jahresziele`: alle Verträge mit Ziel im laufenden Jahr, schlechteste Jahresampel und
+  größte Abweichung zuerst, mit nötigen PT je Arbeitstag (Kap. 13.12a).
 
 ## 16.7 Technische Umsetzung der Dashboards
 - Auswahlzelle mit Datenüberprüfung → Liste aus benanntem Bereich (`=SORTIEREN(EINDEUTIG(...))`).

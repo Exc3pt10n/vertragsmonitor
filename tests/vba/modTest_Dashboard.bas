@@ -256,6 +256,7 @@ Private Sub PruefeVertrag(ByVal g As Variant, ByVal vid As String)
                         Case "BURN": actual = Kategorien("P5")
                         Case "AMPEL": actual = TabAnzahl("DB_V_TAB_AMPEL")
                         Case "KOND": actual = TabAnzahl("DB_V_TAB_KOND")
+                        Case "JAHR": actual = TabAnzahl("DB_V_TAB_JAHR")
                         Case Else: actual = Kategorien("Z5")
                     End Select
                     AssertEqual CLng(wert), actual, vid & " Anzahl " & key

@@ -763,6 +763,9 @@ Private Sub VertragKopf(ByVal ws As Worksheet, ByVal alt As String)
     Feld ws, "K6", modText.T("DB_V_VERANTWORTLICH"), VWV(COL_VERTRAGSVERANTW)
     Feld ws, "K7", modText.T("DB_V_MAX_PT"), VWV(COL_MAX_PT), "#,##0.0"
     Feld ws, "K8", modText.T("DB_V_MAX_EUR"), VWV(COL_MAX_EUR), "#,##0"
+    ' Jahresziel des Jahres von D (Kap. 13a)
+    Feld ws, "H9", modText.T("DB_V_JAHRESZIEL"), VW(COL_JAHR_ZIEL_PT), "#,##0.0", PFX_V & "K_" & COL_JAHR_ZIEL_PT
+    Feld ws, "K9", modText.T("DB_V_JAHR_FC"), VW(COL_JAHR_FC_PT), "#,##0.0", PFX_V & "K_" & COL_JAHR_FC_PT
     Feld ws, "B10", modText.T("SP_MITARBEITER"), VW(COL_MA_NAMEN)
     Feld ws, "B11", modText.T("SP_AMPEL_GRUND"), VW(COL_AMPEL_GRUND)
     ws.Range("C10:C11").Font.Bold = False
@@ -952,6 +955,18 @@ Private Sub VertragTabellen(ByVal ws As Worksheet)
          "&""""," & TC(T_AENDERUNG, COL_WERT_ALT) & "&""""," & TC(T_AENDERUNG, COL_WERT_NEU) & "&""""),m_),FILTER(" & _
          TC(T_AENDERUNG, COL_ZEITPUNKT) & ",m_),-1),10)))"
     ws.Range("B80").Resize(10, 1).NumberFormat = "dd.mm.yyyy hh:mm"
+
+    ' Jahresziele je Kalenderjahr (hoechstens 8 Jahre)
+    Ueberschrift ws, "H78", modText.T("DB_V_JAHRESZIELE")
+    Kopfzeile ws, ws.Range("H79"), Array("SP_JAHR", "SP_ZIEL_PT", "SP_IST_PT", "DB_V_SP_FC_JAHR", "SP_ABW_PT", "SP_STATUS")
+    m = TC(T_JAHR_KENNZAHL, COL_VERTRAG_ID) & "=" & sel
+    SetF ws, "H80", "LET(m_," & m & ",IF(SUM(--m_)=0," & keine & ",TAKE(SORTBY(FILTER(HSTACK(" & _
+         TC(T_JAHR_KENNZAHL, COL_JAHR) & "," & Blank(TC(T_JAHR_KENNZAHL, COL_ZIEL_PT)) & "," & _
+         TC(T_JAHR_KENNZAHL, COL_IST_PT) & "," & TC(T_JAHR_KENNZAHL, COL_FC_PT) & "," & _
+         Blank(TC(T_JAHR_KENNZAHL, COL_ABW_PT)) & "," & TC(T_JAHR_KENNZAHL, COL_STATUS) & "&""""),m_),FILTER(" & _
+         TC(T_JAHR_KENNZAHL, COL_JAHR) & ",m_),1),8)))", PFX_V & "TAB_JAHR"
+    ws.Range("H80").Resize(8, 1).NumberFormat = "0"
+    ws.Range("I80").Resize(8, 4).NumberFormat = "#,##0.0"
 End Sub
 
 '------------------------------------------------------------------------------

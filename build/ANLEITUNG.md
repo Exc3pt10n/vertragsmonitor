@@ -400,3 +400,24 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
    und werden nicht importiert.
 3. Mit dem echten CATS-Export: Kopfzeile in Zeile 3, Datum aus „Arbeitstag“, Stunden dezimal (8,25 = 8 h 15 min),
    nur Status 30 (genehmigt).
+
+## Jahresziele (Phase 9b)
+
+`modBootstrap` muss **nicht** neu importiert werden. Schema 11: neue Blätter `D_Jahresziel`, `R_JahrKennzahl`,
+`L_Jahresziele`, neue Spalten `JAHR_*` in `tbl_Kennzahl`, zwei neue Ampel-Schwellen.
+
+1. `Build_Run`, **VBAProject kompilieren**, `Test_RunAll` (neu: `modTest_Jahresziel`; `modTest_Calc`/`modTest_Ampel`
+   prüfen die Jahreswerte gegen die Golden Files), `Test_Handtest` (Vertrags-Dashboard: Jahresziel-Felder und
+   -Tabelle), `Test_Performance` (Durchgang „Jahresziele“ in der Zeitliste, gesamt weiter < 30 s).
+2. Startseite → **Jahresziele pflegen** → einen mehrjährigen Vertrag wählen. Die Tabelle zeigt alle Jahre der
+   Laufzeit (Ist/Forecast aus der letzten Berechnung). Jahr eintragen → **Vorschlag nach Arbeitstagen** → Ziel
+   übernehmen oder ändern → **Speichern**. Für das zweite Jahr wiederholen. Unten steht die Summe im Vergleich zum
+   Budget.
+3. Fehlerfälle: Jahr außerhalb der Laufzeit, dasselbe Jahr zweimal, negatives Ziel → je eine Meldung.
+4. **Schließen** → Rückfrage „Jetzt neu berechnen?“ → **Ja**.
+5. Startseite → **Liste Jahresziele**: der Vertrag steht mit Ziel, Ist, Forecast PT 31.12., Abweichung,
+   Forecast/Ziel und nötigen PT je Arbeitstag; Ampel gelb/rot bei Über- (> 102 % / > 110 %) bzw. Unterverbrauch
+   (< 95 % / < 85 %). Doppelklick öffnet die Pflege.
+6. Vertrags-Dashboard für den Vertrag: Kopf „Jahresziel PT“ / „Forecast 31.12.“, unten rechts die Tabelle
+   „Jahresziele“, im Ampel-Detail die Zeilen `JAHRESZIEL_UEBER` und `JAHRESZIEL_UNTER` mit Begründung.
+   Button **Jahresziele** oben rechts öffnet die Pflege.

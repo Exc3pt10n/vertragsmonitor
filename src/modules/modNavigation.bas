@@ -23,6 +23,7 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
         Case modListen.SHEET_L_AUSLAUF: listName = modListen.LIST_AUSLAUF
         Case modListen.SHEET_L_FREIGABE: listName = modListen.LIST_FREIGABE
         Case modListen.SHEET_L_MASSNAHMEN: listName = modListen.LIST_MASSNAHMEN
+        Case modListen.SHEET_L_JAHRESZIELE: listName = modListen.LIST_JAHRESZIELE
         Case Else: Exit Sub
     End Select
 
@@ -54,6 +55,7 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
         Case modListen.SHEET_L_PROJEKT: modUI.OpenProjekt key
         Case modListen.SHEET_L_VERTRAG, modListen.SHEET_L_FREIGABE: modUI.OpenVertrag key
         Case modListen.SHEET_L_RISIKEN, modListen.SHEET_L_AUSLAUF: modUI.OpenVertragDashboard key   ' Auswertung
+        Case modListen.SHEET_L_JAHRESZIELE: modUI.OpenJahresziel key
     End Select
     Exit Sub
 EH:

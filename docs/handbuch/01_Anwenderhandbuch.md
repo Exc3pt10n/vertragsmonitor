@@ -60,6 +60,7 @@ mehrdeutig), stehen in **Klärung**. Doppelklick auf eine Zeile öffnet die Klä
 | Vertrag (Assistent) | Stammdaten, Laufzeit, Budget, Tagessätze, Zuordnungen | Felder aus SAP sind bei importierten Verträgen gesperrt (SAP ist führend) |
 | Verlängerung / Folgevertrag | neuen Folgevertrag anlegen oder einen importierten Vertrag als Nachfolger verknüpfen | Die Kette zählt für die Einsatzdauer (AÜG) |
 | Maßnahmen | Maßnahmen zu einem Vertrag mit Verantwortlichem und Fälligkeit | Liste „Maßnahmen“ zeigt offene zuerst |
+| Jahresziele | PT, die je Kalenderjahr verbraucht werden sollen (Rest verfällt zum Jahresende) | „Vorschlag nach Arbeitstagen“ verteilt das Budget anteilig; danach neu berechnen |
 | Forecast anpassen | Rate, erwartete End-PT oder Einsatzende mit Begründung und Ablaufdatum | läuft automatisch aus |
 
 Leser sehen alle Masken nur zur Ansicht.
@@ -74,6 +75,7 @@ Leser sehen alle Masken nur zur Ansicht.
 | Risiken | gelbe/rote/graue Verträge nach Risiko-Score |
 | Auslauf und Verlängerung | Ende und Entscheidungstermin in 30/60/90 Tagen, „Verlängerung vermutlich“ |
 | Maßnahmen | offene Maßnahmen nach Fälligkeit |
+| Jahresziele | Verträge mit Jahresziel: Forecast zum 31.12. gegen Ziel, nötige PT je Arbeitstag; Über- und Unterverbrauch zuerst |
 | Offene Freigaben | importierte Entwürfe mit Grund |
 | Importhistorie | alle Importe mit Zuordnungsquote |
 

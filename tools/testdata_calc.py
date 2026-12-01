@@ -31,6 +31,9 @@ Szenarien (VERTRAG_ID):
   C08 Buchungen nach Vertragsende (NACH_ENDE), C22 Forecast ueber MAX_PT, C03 beendet (neutral),
   C15 Entwurf ohne Laufzeit, C24 Forecast 107 % des Budgets (sonst gelb), aber ueber MAX_PT -> rot. Schwellen aus schema/seeds/schwellwerte.csv. Variante AMPEL_INTERN_AUS:
   Datenschutzschalter INTERN_PERSONENBEZUG = FALSCH (keine MA-Ampel fuer Interne).
+  -- Jahresziele (PT je Kalenderjahr) --
+  C01 einjaehrig (Ziel = Budget), C02 beginnt im November, C04/C05/C12/C17 laufen ins Jahr 2027,
+  Ziel fuer 2027 bei C01 liegt ausserhalb der Laufzeit (wird ignoriert).
 Variante SAISON: Saisonfaktoren aktiv (Juli 0,85, August 0,7, Dezember 0,6).
 """
 import datetime as dt
@@ -182,6 +185,19 @@ SNAPSHOT = [
     {"DATENSTAND": D(2026, 8, 31), "VERTRAG_ID": "C22", "FC_EUR_ENDE": 0.0},        # Basis 0: Prozent leer
 ]
 
+def _j(vid, jahr, ziel):
+    return {"VERTRAG_ID": vid, "JAHR": jahr, "ZIEL_PT": ziel}
+
+
+JAHRESZIEL = [
+    _j("C01", 2026, 200.0), _j("C01", 2027, 10.0),
+    _j("C02", 2026, 15.0), _j("C02", 2027, 85.0),
+    _j("C04", 2026, 30.0), _j("C04", 2027, 30.0),
+    _j("C05", 2026, 60.0), _j("C05", 2027, 60.0),
+    _j("C12", 2026, 20.0), _j("C12", 2027, 280.0),
+    _j("C17", 2026, 200.0), _j("C17", 2027, 50.0),
+]
+
 STAMM = {
     "vertrag": VERTRAG,
     "mitarbeiter": MITARBEITER,
@@ -191,6 +207,7 @@ STAMM = {
     "kondition": KONDITION,
     "fcoverride": FC_OVERRIDE,
     "snapshot": SNAPSHOT,
+    "jahresziel": JAHRESZIEL,
 }
 
 # Datenstand-Ermittlung: (manuell, Ende des letzten CATS-Importzeitraums, heute) -> erwartet

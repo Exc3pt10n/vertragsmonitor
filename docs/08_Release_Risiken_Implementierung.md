@@ -300,7 +300,12 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
   Selbstaussperrung), `frmMeldung`; Single-Writer-Sperre `modSperre` (Import, Neuberechnung, Neuzuordnung,
   Hinweis beim Öffnen); Handbücher `docs/handbuch/`.
   *Bewusst nicht umgesetzt:* `frmImportMapping` (Mapping wird im Repository gepflegt und beim Build ersetzt),
-  `frmFortschritt` (Statusleiste genügt). *Offen:* Verdichtung alter CATS-Einzelbuchungen
+  `frmFortschritt` (Statusleiste genügt).
+- **9b – Pilot-Anpassungen, Abnahme unter Windows steht aus:** Import-Mapping an die echten FLM-/CATS-Exporte
+  angepasst (Kopfzeilenprüfung `tools/check_export_headers.py`), gelöschte Personenzuordnungen
+  (`Löschkz-Zuordnung`) werden nicht importiert; **Jahresziele** je Vertrag und Kalenderjahr (Kap. 13.12a):
+  `tbl_Jahresziel`, `frmJahresziel`, Berechnung `tbl_Jahr_Kennzahl`, Ampel `JAHRESZIEL_UEBER/UNTER`,
+  Liste `L_Jahresziele`, Abschnitt im Vertrags-Dashboard. *Offen:* Verdichtung alter CATS-Einzelbuchungen
   (`AUFBEWAHRUNG_MONATE_EINZEL`), Pilot mit echten Daten.
 - Fehlerszenarien (Abbruch mitten im Import,
   verwaiste Sperre), Dokumentation (Anwender-/Admin-/Entwicklerhandbuch), Pilot mit 1–2 Projekten,

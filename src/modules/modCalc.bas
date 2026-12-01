@@ -140,7 +140,8 @@ Public Function LoadInputs() As Object
     cfg("STD") = modConfig.GetNum("STD_JE_PT_DEFAULT", 8)
     Set LoadInputs = BuildInputs(RecordsOf(T_VERTRAG), RecordsOf(T_ZUORDNUNG), RecordsOf(T_MITARBEITER), _
                                  RecordsOf(T_PROJEKT), RecordsOf(T_CATS_MONAT), saison, cfg, _
-                                 RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT))
+                                 RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT), _
+                                 RecordsOf(T_JAHRESZIEL))
 End Function
 
 ' Nachschlagetabellen. saison: Kalendermonat -> Faktor (leer = Saison aus);
@@ -149,7 +150,8 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
                             ByVal mitarbeiter As Collection, ByVal projekte As Collection, ByVal monat As Collection, _
                             ByVal saison As Object, ByVal cfg As Object, Optional ByVal konditionen As Collection = Nothing, _
                             Optional ByVal overrides As Collection = Nothing, _
-                            Optional ByVal snapshots As Collection = Nothing) As Object
+                            Optional ByVal snapshots As Collection = Nothing, _
+                            Optional ByVal jahresziele As Collection = Nothing) As Object
     Dim inp As Object, rec As Object, ids As Object, vs As Collection, vid As String, d As Object, per As Long
     Dim a As Variant, eur As Variant, mvp As Object, key As String
 
@@ -287,6 +289,17 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
         Next rec
     End If
     inp.Add "SNAP", d
+    ' Jahresziele: "VERTRAG_ID|JAHR" -> Ziel PT (bei doppelten Eintraegen gilt der erste)
+    Set d = NewDict()
+    If Not jahresziele Is Nothing Then
+        For Each rec In jahresziele
+            If modMaint.IsNumberValue(rec.Item(COL_JAHR)) And modMaint.IsNumberValue(rec.Item(COL_ZIEL_PT)) Then
+                key = CStr(rec.Item(COL_VERTRAG_ID)) & "|" & CLng(rec.Item(COL_JAHR))
+                If Not d.Exists(key) Then d.Add key, CDbl(rec.Item(COL_ZIEL_PT))
+            End If
+        Next rec
+    End If
+    inp.Add "JZ", d
     inp.Add "SAISON", saison
     inp.Add "CFG", cfg
     Set BuildInputs = inp
@@ -382,6 +395,8 @@ Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
         If o.Exists("_MS") Then o.Remove "_MS"
     Next v
     t = Lap("Budgettrend", t)
+    res.Add "JAHR", CalcJahre(inp, D, vRes, ist, fc)
+    t = Lap("Jahresziele", t)
     res.Add "VERTRAG", vRes
     res.Add "IST", ist
     res.Add "FC", fc
@@ -392,6 +407,84 @@ Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
     res.Add "PROJEKT", CalcProjekte(inp, D, vRes)
     t = Lap("Projekte", t)
     Set CalcAll = res
+End Function
+
+' Jahresziele (docs Kap. 13a, Spezifikation reference_calc.jahre): je Vertrag und Kalenderjahr der Laufzeit
+' Ziel, Ist, Ist + Forecast; setzt JAHR_* der Kennzahlen fuer das Jahr von D.
+' Ergebnis: "VERTRAG_ID|JAHR" -> Array (Feldreihenfolge JahrFelder)
+Private Function CalcJahre(ByVal inp As Object, ByVal D As Date, ByVal vRes As Object, ByVal ist As Object, _
+                           ByVal fc As Object) As Object
+    Dim res As Object, sumI As Object, sumF As Object, k As Variant, row As Variant, key As String
+    Dim v As Object, o As Object, vid As String, S As Date, E As Date, y As Long, j0 As Date, j1 As Date
+    Dim ziel As Variant, ip As Double, fp As Double, rat As Double, von As Date, bis As Date, st As String
+    Dim abw As Variant, rest As Variant, bedarf As Variant, f As Variant
+
+    Set res = NewDict()
+    Set sumI = NewDict()
+    Set sumF = NewDict()
+    For Each k In ist.Keys
+        row = ist(k)
+        key = row(0) & "|" & (CLng(row(1)) \ 100)
+        sumI(key) = sumI(key) + Num(row(3))
+    Next k
+    For Each k In fc.Keys
+        row = fc(k)
+        key = row(0) & "|" & (CLng(row(1)) \ 100)
+        sumF(key) = sumF(key) + Num(row(3))
+    Next k
+    For Each v In inp("V")
+        vid = CStr(v.Item(COL_VERTRAG_ID))
+        Set o = vRes(vid)
+        For Each f In Array(COL_JAHR, COL_JAHR_ZIEL_PT, COL_JAHR_IST_PT, COL_JAHR_FC_PT, COL_JAHR_ABW_PT, COL_JAHR_QUOTE, _
+                            COL_JAHR_BEDARF_PT_AT)
+            o.Item(f) = Empty
+        Next f
+        If VarType(v.Item(COL_START)) = vbDate And VarType(v.Item(COL_ENDE)) = vbDate Then
+            S = v.Item(COL_START)
+            E = v.Item(COL_ENDE)
+            For y = Year(S) To Year(E)
+                key = vid & "|" & y
+                ip = Num(sumI(key))
+                fp = ip + Num(sumF(key))
+                If inp("JZ").Exists(key) Then ziel = inp("JZ")(key) Else ziel = Empty
+                j0 = DateSerial(y, 1, 1)
+                j1 = DateSerial(y, 12, 31)
+                von = MaxD(MaxD(D + 1, S), j0)
+                bis = MinD(E, j1)
+                rat = AT(von, bis)
+                abw = Empty: rest = Empty: bedarf = Empty
+                If Not IsEmpty(ziel) Then
+                    abw = fp - ziel
+                    rest = ziel - ip
+                    If rat > 0 Then bedarf = rest / rat
+                End If
+                If j1 <= D Then
+                    st = "ABGESCHLOSSEN"
+                ElseIf j0 > D Then
+                    st = "GEPLANT"
+                Else
+                    st = "LAUFEND"
+                End If
+                res.Add key, Array(vid, y, ziel, ip, fp, abw, Div(fp, ziel), rest, rat, bedarf, st)
+                If y = Year(D) Then
+                    o.Item(COL_JAHR) = y
+                    o.Item(COL_JAHR_ZIEL_PT) = ziel
+                    o.Item(COL_JAHR_IST_PT) = ip
+                    o.Item(COL_JAHR_FC_PT) = fp
+                    o.Item(COL_JAHR_ABW_PT) = abw
+                    o.Item(COL_JAHR_QUOTE) = Div(fp, ziel)
+                    o.Item(COL_JAHR_BEDARF_PT_AT) = bedarf
+                End If
+            Next y
+        End If
+    Next v
+    Set CalcJahre = res
+End Function
+
+' Feldreihenfolge der Zeilen von tbl_Jahr_Kennzahl
+Public Function JahrFelder() As Variant
+    JahrFelder = Array(COL_VERTRAG_ID, COL_JAHR, COL_ZIEL_PT, COL_IST_PT, COL_FC_PT, COL_ABW_PT, COL_QUOTE, COL_REST_PT, _
+                       COL_REST_AT, COL_BEDARF_PT_AT, COL_STATUS)
 End Function
 
 ' Dauer je Durchgang der letzten Berechnung (Name -> Sekunden)
@@ -1310,6 +1403,7 @@ Public Sub WriteAll(ByVal res As Object, ByVal det As Object, ByVal D As Date)
     WriteSnapshot D, res("VERTRAG")
     WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
     WriteRows T_MA_MONAT, res("MA_MONAT"), MaMonatFelder()
+    If res.Exists("JAHR") Then WriteRows T_JAHR_KENNZAHL, res("JAHR"), JahrFelder()
     WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
     ' Auswertungslisten (L_Vertraege, L_Risiken, L_Auslauf) zeigen den neuen Stand; Dashboards rechnen per Formel
     modListen.RefreshAuswertungen

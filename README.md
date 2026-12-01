@@ -6,7 +6,8 @@ Analyse-, Forecast- und Steuerungswerkzeug.
 
 **Status:** Phasen 0–7 und 8a abgenommen. Umgesetzt, Abnahme unter Windows steht aus: 8b/8c (Vertrags-, Projekt-,
 Mitarbeiter-Dashboard, automatische Freigabe) und 9a (Maßnahmen, Folgevertrag, Konfiguration Feiertage/Saison,
-Benutzerpflege, Sperre, Handbücher). Offen: Pilot mit echten Daten, SharePoint (Phase 10).
+Benutzerpflege, Sperre, Handbücher), 9b (Anpassung an die echten Exporte, Jahresziele je Vertrag und Kalenderjahr).
+Offen: Pilot mit echten Daten, SharePoint (Phase 10).
 Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
 
 ## Repository-Struktur

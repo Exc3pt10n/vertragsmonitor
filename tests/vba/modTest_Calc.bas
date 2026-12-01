@@ -60,7 +60,8 @@ Public Function Records(ByVal tabelle As String) As Collection
                         v = Empty
                     End If
                 Case COL_BUDGET_PT, COL_BUDGET_EUR, COL_KUEND_FRIST_TAGE, COL_BESCHAFF_VORLAUF_TAGE, COL_AUSLASTUNG_PCT, _
-                     COL_PERIODE, COL_PT, COL_EUR, COL_TAGESSATZ, COL_FC_EUR_ENDE, COL_STUNDEN, COL_MAX_PT, COL_MAX_EUR
+                     COL_PERIODE, COL_PT, COL_EUR, COL_TAGESSATZ, COL_FC_EUR_ENDE, COL_STUNDEN, COL_MAX_PT, COL_MAX_EUR, _
+                     COL_JAHR, COL_ZIEL_PT
                     If Len(v) > 0 Then v = Val(v) Else v = Empty
                 Case COL_WERT
                     ' Override-Wert: Datum (ENDE_EINSATZ) oder Zahl
@@ -113,6 +114,9 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
                                  art & " " & schluessel & " " & feld
                 ElseIf art = "MA_MONAT" Then
                     CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MaMonatFelder(), feld), _
+                                 art & " " & schluessel & " " & feld
+                ElseIf art = "JAHR" Then
+                    CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.JahrFelder(), feld), _
                                  art & " " & schluessel & " " & feld
                 Else
                     Set rec = bereich(schluessel)
@@ -227,5 +231,6 @@ Public Function CalcInputs(ByVal saison As Object) As Object
     cfg("UNTERAUSSCH") = 0.25
     Set CalcInputs = modCalc.BuildInputs(Records("vertrag"), Records("zuordnung"), Records("mitarbeiter"), _
                                          Records("projekt"), Records("monat"), saison, cfg, _
-                                         Records("kondition"), Records("fcoverride"), Records("snapshot"))
+                                         Records("kondition"), Records("fcoverride"), Records("snapshot"), _
+                                         Records("jahresziel"))
 End Function

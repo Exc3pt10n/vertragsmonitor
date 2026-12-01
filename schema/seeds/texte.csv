@@ -642,3 +642,36 @@ SP_V_RECHNEN;Neuberechnung
 SP_V_NEUZUORDNUNG;CATS neu zuordnen
 VL_ERR_HAT_NACHFOLGER;Vertrag {0} hat bereits den Folgevertrag {1}.
 IMP_ZU_GELOESCHT;Personenzuordnung {0} auf {1} ist in SAP gelöscht und wird nicht importiert. Eine bereits vorhandene Zuordnung bitte im Vertrag beenden.
+AMP_JAHRESZIEL_UEBER;Forecast {3}: {0} PT zum 31.12. = {2} des Jahresziels ({1} PT) – Überschreitung
+AMP_JAHRESZIEL_UNTER;Forecast {3}: {0} PT zum 31.12. = nur {2} des Jahresziels ({1} PT) – Rest verfällt
+FRM_JAHRESZIEL;Jahresziele PT
+JZ_JAHR;Jahr
+JZ_ZIEL;Ziel PT
+JZ_ERR_JAHR;Jahr {0} ist kein gültiges Kalenderjahr.
+JZ_ERR_LAUFZEIT;Jahr {0} liegt außerhalb der Vertragslaufzeit ({1} bis {2}).
+JZ_ERR_NEGATIV;Das Ziel PT darf nicht negativ sein.
+JZ_ERR_DOPPELT;Für {0} gibt es bereits ein Jahresziel – bitte den vorhandenen Eintrag bearbeiten.
+JZ_SUMME;Summe von {0} Jahreszielen: {1} PT, Budget des Vertrags: {2} PT.
+JZ_SUMME_ABWEICHUNG;Abweichung zum Budget: {0} PT.
+JZ_SUMME_OHNE_BUDGET;Summe von {0} Jahreszielen: {1} PT (Vertrag ohne Budget PT).
+JZ_INFO_NEU;Neues Jahresziel: Jahr und Ziel PT eingeben. Ist und Forecast erscheinen nach der nächsten Neuberechnung.
+JZ_INFO_BEARBEITEN;Jahresziel {0} bearbeiten.
+JZ_GESPEICHERT;Jahresziel {0} gespeichert. Ist und Forecast erscheinen nach der Neuberechnung.
+JZ_LOESCHEN_FRAGE;Jahresziel {0} löschen?
+JZ_KEIN_VORSCHLAG;Kein Vorschlag möglich: Laufzeit oder Budget PT fehlen oder das Jahr liegt außerhalb der Laufzeit.
+JZ_VORSCHLAG;Vorschlag: Budget PT anteilig nach Arbeitstagen des Jahres innerhalb der Laufzeit.
+JZ_NEU_RECHNEN;Jahresziele wurden geändert. Jetzt neu berechnen (Ampeln, Liste, Dashboard)?
+LISTE_JAHRESZIELE;Jahresziele (Forecast zum 31.12. gegenüber dem PT-Ziel des Jahres)
+SP_JAHR;Jahr
+SP_ZIEL_PT;Ziel PT
+SP_FC_PT_JAHR;Forecast PT 31.12.
+SP_ABW_PT;Abweichung PT
+SP_FC_QUOTE_ZIEL;Forecast/Ziel
+SP_BEDARF_PT_AT;Nötig PT/AT
+BTN_JAHRESZIELE;Jahresziele
+BTN_JAHRESZIELE_PFLEGEN;Jahresziele pflegen
+BTN_LISTE_JAHRESZIELE;Liste Jahresziele
+DB_V_JAHRESZIEL;Jahresziel PT
+DB_V_JAHR_FC;Forecast 31.12.
+DB_V_JAHRESZIELE;Jahresziele (PT je Kalenderjahr)
+DB_V_SP_FC_JAHR;Forecast PT

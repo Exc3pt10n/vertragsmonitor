@@ -9,6 +9,8 @@ BURN_INDEX;;TRUE;1.1;1.25;>=;Verbrauch in Prozent geteilt durch Zeitfortschritt 
 FORECAST;;TRUE;1;1.1;>;Forecast zum Vertragsende geteilt durch Budget (zusätzlich Rot bei Überschreitung MAX)
 REICHWEITE;;TRUE;36500;60;<=;Tage bis Budgeterschöpfung, nur wenn vor Vertragsende
 UNTERAUSSCHOEPFUNG;;TRUE;0.7;;<;Forecast geteilt durch Budget
+JAHRESZIEL_UEBER;;TRUE;1.02;1.1;>;Forecast zum 31.12. geteilt durch das Jahresziel PT (Überschreitung)
+JAHRESZIEL_UNTER;;TRUE;0.95;0.85;<;Forecast zum 31.12. geteilt durch das Jahresziel PT (Unterverbrauch, Rest verfällt)
 NACH_ENDE;;TRUE;;0;>;Stunden mit Datum nach Vertragsende
 DATENQUALITAET;;TRUE;8;;>;Offene (nicht zugeordnete) Stunden der zugeordneten Mitarbeiter, ergibt GRAU
 EINSATZDAUER;EXTERN_ANUE;FALSE;15;18;>=;Kumulierte Einsatzmonate über Vorgängerverträge

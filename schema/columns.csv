@@ -182,6 +182,15 @@ tbl_ForecastOverride;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
 tbl_ForecastOverride;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
 tbl_ForecastOverride;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
 tbl_ForecastOverride;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Jahresziel;JAHRESZIEL_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_Jahresziel;VERTRAG_ID;TEXT;1;E;0;Vertrag
+tbl_Jahresziel;JAHR;GANZZAHL;1;E;0;Kalenderjahr
+tbl_Jahresziel;ZIEL_PT;ZAHL;1;E;0;PT, die in diesem Jahr verbraucht werden sollen
+tbl_Jahresziel;BEMERKUNG;TEXT;0;E;0;Bemerkung
+tbl_Jahresziel;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Jahresziel;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Jahresziel;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Jahresziel;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
 tbl_Kennzahl;VERTRAG_ID;TEXT;1;C;1;Vertrag
 tbl_Kennzahl;PROJEKT_ID;TEXT;0;C;0;
 tbl_Kennzahl;LIEFERANT_ID;TEXT;0;C;0;
@@ -239,6 +248,13 @@ tbl_Kennzahl;FC_DELTA_EUR_1M;ZAHL;0;C;0;Budgettrend: FC_EUR_ENDE gegenüber dem 
 tbl_Kennzahl;FC_DELTA_PCT_1M;PROZENT;0;C;0;Budgettrend in % gegenüber dem letzten Snapshot
 tbl_Kennzahl;FC_DELTA_EUR_3M;ZAHL;0;C;0;Budgettrend: FC_EUR_ENDE gegenüber dem Snapshot vor 3 Monaten
 tbl_Kennzahl;FC_DELTA_PCT_3M;PROZENT;0;C;0;Budgettrend in % gegenüber dem Snapshot vor 3 Monaten
+tbl_Kennzahl;JAHR;GANZZAHL;0;C;0;Kalenderjahr des Datenstands (leer, wenn die Laufzeit es nicht berührt)
+tbl_Kennzahl;JAHR_ZIEL_PT;ZAHL;0;C;0;Jahresziel PT
+tbl_Kennzahl;JAHR_IST_PT;ZAHL;0;C;0;Ist PT im Jahr
+tbl_Kennzahl;JAHR_FC_PT;ZAHL;0;C;0;Forecast PT zum 31.12. (Ist + Forecast)
+tbl_Kennzahl;JAHR_ABW_PT;ZAHL;0;C;0;Forecast minus Jahresziel
+tbl_Kennzahl;JAHR_QUOTE;PROZENT;0;C;0;Forecast geteilt durch Jahresziel
+tbl_Kennzahl;JAHR_BEDARF_PT_AT;ZAHL;0;C;0;Nötige PT je Arbeitstag bis Jahresende, um das Ziel zu erreichen
 tbl_Ampel_Detail;VERTRAG_ID;TEXT;1;C;0;
 tbl_Ampel_Detail;INDIKATOR;TEXT;1;C;0;
 tbl_Ampel_Detail;MESSWERT;WERT;0;C;0;
@@ -285,6 +301,17 @@ tbl_MA_Monat;PERIODE;GANZZAHL;1;C;1;Monat JJJJMM
 tbl_MA_Monat;DATENSTAND;DATUM;0;C;0;
 tbl_MA_Monat;IST_STD;ZAHL;0;C;0;Gebuchte Stunden auf berechneten Verträgen
 tbl_MA_Monat;SOLL_STD;ZAHL;0;C;0;Auslastung x Arbeitstage x Std/PT der aktiven Zuordnungen
+tbl_Jahr_Kennzahl;VERTRAG_ID;TEXT;1;C;1;Vertrag
+tbl_Jahr_Kennzahl;JAHR;GANZZAHL;1;C;1;Kalenderjahr
+tbl_Jahr_Kennzahl;ZIEL_PT;ZAHL;0;C;0;Jahresziel PT (leer = nicht gepflegt)
+tbl_Jahr_Kennzahl;IST_PT;ZAHL;0;C;0;Ist PT im Jahr bis zum Datenstand
+tbl_Jahr_Kennzahl;FC_PT;ZAHL;0;C;0;Ist + Forecast PT im Jahr
+tbl_Jahr_Kennzahl;ABW_PT;ZAHL;0;C;0;Forecast minus Ziel
+tbl_Jahr_Kennzahl;QUOTE;PROZENT;0;C;0;Forecast geteilt durch Ziel
+tbl_Jahr_Kennzahl;REST_PT;ZAHL;0;C;0;Ziel minus Ist
+tbl_Jahr_Kennzahl;REST_AT;ZAHL;0;C;0;Arbeitstage ab Datenstand bis Jahresende (innerhalb der Laufzeit)
+tbl_Jahr_Kennzahl;BEDARF_PT_AT;ZAHL;0;C;0;Rest PT je verbleibendem Arbeitstag
+tbl_Jahr_Kennzahl;STATUS;TEXT;0;C;0;ABGESCHLOSSEN / LAUFEND / GEPLANT
 tbl_Projekt_Kennzahl;PROJEKT_ID;TEXT;1;C;1;
 tbl_Projekt_Kennzahl;PROJEKTNAME;TEXT;0;C;0;
 tbl_Projekt_Kennzahl;VERANTWORTLICHER;TEXT;0;C;0;

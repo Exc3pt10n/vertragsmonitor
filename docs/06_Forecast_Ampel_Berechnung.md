@@ -156,6 +156,30 @@ Unternehmen ähnlich. *Begründung Dämpfung:* Schützt vor Überanpassung an ei
   Frühwarnsignale überhaupt.
 - **Prognoseverlauf:** Zeitreihe aus `tbl_Snapshot` (FC_PT_ENDE, FC_EUR_ENDE, Budget) je Datenstand.
 
+### 13.12a Jahresziele (Pilot-Erkenntnis 01.12.2026)
+Verträge laufen oft über mehrere Jahre, für **jedes Kalenderjahr** ist aber eine Anzahl PT festgelegt, die in
+diesem Jahr verbraucht werden soll; Reste verfallen zum Jahresende. Das Jahresziel wird **manuell** je Vertrag und
+Jahr gepflegt (`tbl_Jahresziel`, Maske `frmJahresziel`, Vorschlag anteilig nach Arbeitstagen möglich). Die Summe der
+Jahresziele muss nicht dem Budget entsprechen (Hinweis in der Maske).
+
+Je Vertrag mit Laufzeit und je Kalenderjahr `y` der Laufzeit (`tbl_Jahr_Kennzahl`, Spezifikation
+`tools/reference_calc.py`, Funktion `jahre`):
+
+| Größe | Definition |
+|---|---|
+| `IST_PT` | Ist-Monatswerte mit Periode im Jahr `y` (bis zur Periode von `D`) |
+| `FC_PT` | `IST_PT` + Forecast-Monatswerte (13.7) im Jahr `y` – Hochrechnung zum 31.12. bzw. Vertragsende |
+| `ZIEL_PT` | gepflegtes Jahresziel (leer = keins) |
+| `ABW_PT`, `QUOTE` | `FC_PT − ZIEL_PT`, `FC_PT / ZIEL_PT` |
+| `REST_PT`, `REST_AT` | `ZIEL_PT − IST_PT`; Arbeitstage von max(D+1, Start, 01.01.) bis min(Ende, 31.12.) |
+| `BEDARF_PT_AT` | `REST_PT / REST_AT` – nötige PT je Arbeitstag, um das Ziel genau zu erreichen |
+| `STATUS` | `ABGESCHLOSSEN` (31.12. ≤ D), `GEPLANT` (01.01. > D), sonst `LAUFEND` |
+
+Die Werte des Jahres von `D` stehen zusätzlich in `tbl_Kennzahl` (`JAHR`, `JAHR_ZIEL_PT`, `JAHR_IST_PT`,
+`JAHR_FC_PT`, `JAHR_ABW_PT`, `JAHR_QUOTE`, `JAHR_BEDARF_PT_AT`) und speisen die Ampel (14.2), die Liste
+`L_Jahresziele` und das Vertrags-Dashboard. Der Forecast selbst bleibt unverändert (Tempo aus dem Ist); das
+Jahresziel ist der Maßstab, an dem er gemessen wird.
+
 ### 13.13 Forecastgüte (V2)
 Je Snapshot wird der Ein-Monats-Forecast (`FC_PT(D+1)`) mit dem später importierten Ist verglichen →
 MAPE je Vertrag/Portfolio. Ermöglicht eine **datenbasierte** Kalibrierung der Gewichte statt Bauchgefühl.
@@ -190,6 +214,8 @@ MAPE je Vertrag/Portfolio. Ermöglicht eine **datenbasierte** Kalibrierung der G
 | `FORECAST` | FC_PT_ENDE / BUDGET_PT bzw. EUR (schlechterer Wert) | > 100 % | > 110 % **oder** > MAX_PT/MAX_EUR | Anforderung („bis 10 %“ / „deutlich“) |
 | `REICHWEITE` | Tage bis Budgeterschöpfung, wenn vor Vertragsende | > 60 | ≤ 60 | Frage 5/6 |
 | `UNTERAUSSCHOEPFUNG` | FC / Budget (ab Zeit ≥ 25 %) | < 70 % | – | Siehe 1.11 |
+| `JAHRESZIEL_UEBER` | `JAHR_QUOTE` = Forecast zum 31.12. / Jahresziel (nur mit Ziel) | > 102 % | > 110 % | Jahresziel wird überschritten (13.12a) |
+| `JAHRESZIEL_UNTER` | `JAHR_QUOTE` (nur mit Ziel) | < 95 % | < 85 % | Rest des Jahresziels verfällt (13.12a) |
 | `NACH_ENDE` | Stunden mit Datum nach Vertragsende | – | > 0 | Leistung ohne Vertrag = Compliance-/Zahlungsrisiko |
 | `DATENQUALITAET` | Fehlender Tagessatz, keine Zuordnung, keine Buchung im letzten Monat (bei CATS-relevanten MA), offene Stunden der zugeordneten MA > 8 h | GRAU | – | Siehe V8 |
 | `EINSATZDAUER` | Kumulierte Monate über `VORGAENGER_ID`-Kette (nur `EXTERN_ANUE`, optional für andere) | ≥ 15 | ≥ 18 | Siehe 1.14 |

@@ -382,6 +382,44 @@ def budgettrend(f, snaps, D):
             f["FC_DELTA_PCT_" + key] = div(f["FC_DELTA_EUR_" + key], alt)
 
 
+JAHR_FELDER = ("ZIEL_PT", "IST_PT", "FC_PT", "ABW_PT", "QUOTE", "REST_PT", "REST_AT", "BEDARF_PT_AT", "STATUS")
+
+
+def jahre(v, o, ist, fc, ziele, D):
+    """Jahresziele (docs Kap. 13a): je Kalenderjahr der Laufzeit Ist, Forecast und Ziel-PT.
+    IST_PT = Ist-Monatswerte des Jahres (bis Periode D); FC_PT = IST_PT + Forecast-Monate des Jahres;
+    ABW_PT = FC_PT - ZIEL_PT; QUOTE = FC_PT / ZIEL_PT; REST_PT = ZIEL_PT - IST_PT;
+    REST_AT = Arbeitstage von max(D+1, Start, 01.01.) bis min(Ende, 31.12.); BEDARF_PT_AT = REST_PT / REST_AT;
+    STATUS ABGESCHLOSSEN (31.12. <= D), GEPLANT (01.01. > D), sonst LAUFEND.
+    Kennzahlen des Vertrags: JAHR_* fuer das Kalenderjahr von D (leer, wenn die Laufzeit es nicht beruehrt)."""
+    out = {}
+    vid = v["VERTRAG_ID"]
+    for f in ("JAHR", "JAHR_ZIEL_PT", "JAHR_IST_PT", "JAHR_FC_PT", "JAHR_ABW_PT", "JAHR_QUOTE", "JAHR_BEDARF_PT_AT"):
+        o[f] = None
+    S, E = v["START"], v["ENDE"]
+    if S is None or E is None:
+        return out
+    zmap = {z["JAHR"]: z["ZIEL_PT"] for z in ziele}
+    for y in range(S.year, E.year + 1):
+        ip = sum(r["PT"] for k, r in ist.items() if k.startswith(vid + "|") and int(k.split("|")[1]) // 100 == y)
+        fp = ip + sum(r["PT"] for k, r in fc.items() if k.startswith(vid + "|") and int(k.split("|")[1]) // 100 == y)
+        ziel = zmap.get(y)
+        j0, j1 = dt.date(y, 1, 1), dt.date(y, 12, 31)
+        von, bis = max(D + dt.timedelta(days=1), S, j0), min(E, j1)
+        rat = at(von, bis) if von <= bis else 0.0
+        r = {"ZIEL_PT": ziel, "IST_PT": ip, "FC_PT": fp,
+             "ABW_PT": fp - ziel if ziel is not None else None,
+             "QUOTE": div(fp, ziel), "REST_PT": ziel - ip if ziel is not None else None, "REST_AT": rat,
+             "BEDARF_PT_AT": (ziel - ip) / rat if ziel is not None and rat > 0 else None,
+             "STATUS": "ABGESCHLOSSEN" if j1 <= D else ("GEPLANT" if j0 > D else "LAUFEND")}
+        out["%s|%d" % (vid, y)] = r
+        if y == D.year:
+            o["JAHR"] = y
+            for f in ("ZIEL_PT", "IST_PT", "FC_PT", "ABW_PT", "QUOTE", "BEDARF_PT_AT"):
+                o["JAHR_" + f] = r[f]
+    return out
+
+
 def calc_all(stamm, D, saison):
     vs, seen = [], set()
     for v in stamm["vertrag"]:   # doppelte VERTRAG_ID: der erste Eintrag gilt
@@ -390,7 +428,7 @@ def calc_all(stamm, D, saison):
             seen.add(v["VERTRAG_ID"])
     ids = {v["VERTRAG_ID"] for v in vs}
     names = {m["MA_ID"]: m for m in stamm["mitarbeiter"]}
-    res, ist, fc = {}, {}, {}
+    res, ist, fc, jahr = {}, {}, {}, {}
     for v in vs:
         zus = [z for z in stamm["zuordnung"] if z["VERTRAG_ID"] == v["VERTRAG_ID"]]
         mon = [r for r in stamm["monat"] if r["VERTRAG_ID"] == v["VERTRAG_ID"]]
@@ -408,6 +446,9 @@ def calc_all(stamm, D, saison):
         res[v["VERTRAG_ID"]] = o
         for p, r in rows:
             ist["%s|%d" % (v["VERTRAG_ID"], p)] = r
+        jahr.update(jahre(v, o, {k: r for k, r in ist.items() if k.startswith(v["VERTRAG_ID"] + "|")},
+                          {k: r for k, r in fc.items() if k.startswith(v["VERTRAG_ID"] + "|")},
+                          [z for z in stamm.get("jahresziel", []) if z["VERTRAG_ID"] == v["VERTRAG_ID"]], D))
     # Mitarbeiter
     vmap = {v["VERTRAG_ID"]: v for v in vs}
     pd = per(D)
@@ -478,6 +519,7 @@ def calc_all(stamm, D, saison):
                        "FC_EUR": sum(res[v["VERTRAG_ID"]]["FC_EUR_ENDE"] if res[v["VERTRAG_ID"]]["FC_EUR_ENDE"] is not None
                                      else res[v["VERTRAG_ID"]]["IST_EUR"] for v in mine),
                        "MEHRKOSTEN_EUR": sum(res[v["VERTRAG_ID"]]["MEHRKOSTEN_EUR"] or 0.0 for v in mine)}
+    calc_all.jahr = jahr       # Jahreszeilen (Golden JAHR), ohne die Rueckgabe aller Aufrufer zu aendern
     return res, ist, fc, ma_out, pr_out
 
 
@@ -485,7 +527,8 @@ VERTRAG_FELDER = ("PROJEKT_ID", "LIEFERANT_ID", "VERTRAGSART", "STATUS", "BEZEIC
                   "START", "ENDE", "ENTSCHEIDUNG_BIS", "LAUFZEIT_AT", "VERGANGEN_AT", "REST_AT", "REST_KT",
                   "ZEIT_PCT", "BUDGET_PT", "BUDGET_EUR", "IST_PT", "IST_EUR", "VERBRAUCH_PT_PCT",
                   "VERBRAUCH_EUR_PCT", "REST_PT", "REST_EUR", "SOLL_PT", "BURN_INDEX", "AVG_PT_MONAT",
-                  "AVG_EUR_MONAT", "RATE_3M", "RATE_6M", "RATE_GES", "TREND", "TREND_STEIGUNG") + FC_FELDER
+                  "AVG_EUR_MONAT", "RATE_3M", "RATE_6M", "RATE_GES", "TREND", "TREND_STEIGUNG") + FC_FELDER + \
+    ("JAHR", "JAHR_ZIEL_PT", "JAHR_IST_PT", "JAHR_FC_PT", "JAHR_ABW_PT", "JAHR_QUOTE", "JAHR_BEDARF_PT_AT")
 IST_FELDER = ("PT", "EUR", "KUM_PT", "KUM_EUR", "BUDGET_PT", "BUDGET_EUR")
 MA_FELDER = ("NAME", "MA_ART", "DATENSTAND", "ANZ_VERTRAEGE_AKTIV", "IST_PT", "IST_EUR", "AUSLASTUNG_PCT", "FC_PT",
              "FC_EUR")
@@ -537,7 +580,9 @@ def build():
     for var, saison in (("STANDARD", {}), ("SAISON", T.SAISON)):
         res, ist, fc, mas, prs = calc_all(T.STAMM, T.DATENSTAND, saison)
         mm = ma_monat(T.STAMM, T.DATENSTAND, mas)
-        for name, d in (("VERTRAG", res), ("IST", ist), ("FC", fc), ("MA", mas), ("PROJEKT", prs), ("MA_MONAT", mm)):
+        jr = calc_all.jahr
+        for name, d in (("VERTRAG", res), ("IST", ist), ("FC", fc), ("MA", mas), ("PROJEKT", prs), ("MA_MONAT", mm),
+                        ("JAHR", jr)):
             out.append("COUNT;%s;%s;;%d" % (var, name, len(d)))
         for k in sorted(res):
             for f in VERTRAG_FELDER:
@@ -557,6 +602,9 @@ def build():
         for k in sorted(mm):
             for f in MA_MONAT_FELDER:
                 out.append("MA_MONAT;%s;%s;%s;%s" % (var, k, f, fmt(mm[k][f])))
+        for k in sorted(jr):
+            for f in JAHR_FELDER:
+                out.append("JAHR;%s;%s;%s;%s" % (var, k, f, q(fmt(jr[k][f]))))
     return "\n".join(out) + "\n"
 
 

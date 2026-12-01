@@ -223,6 +223,9 @@ def dbv(vid, res, ist, fc, vout, detail):
             out.append("DBV_BURN;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
     out.append("DBV_COUNT;%s;AMPEL;;%d" % (vid, sum(1 for x in detail if x.startswith(vid + "|"))))
     out.append("DBV_COUNT;%s;KOND;;%d" % (vid, sum(1 for x in T.STAMM["kondition"] if x["VERTRAG_ID"] == vid)))
+    for f in ("JAHR_ZIEL_PT", "JAHR_FC_PT"):
+        out.append("DBV_KPI;%s;%s;;%s" % (vid, f, C.fmt(k.get(f))))
+    out.append("DBV_COUNT;%s;JAHR;;%d" % (vid, min(8, sum(1 for x in C.calc_all.jahr if x.split("|")[0] == vid))))
     D = T.DATENSTAND
     snaps = [s for s in T.STAMM["snapshot"] if s["DATENSTAND"] != D and s["VERTRAG_ID"] == vid]
     snaps.append({"DATENSTAND": D, "FC_PT_ENDE": k.get("FC_PT_ENDE"), "BUDGET_PT": k.get("BUDGET_PT")})

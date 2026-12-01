@@ -38,7 +38,8 @@ End Function
 
 Public Function Indikatoren() As Variant
     Indikatoren = Array("LAUFZEIT", "ENTSCHEIDUNG", "BUDGET_PT", "BUDGET_EUR", "REST_PT", "BURN_INDEX", "FORECAST", _
-                        "REICHWEITE", "UNTERAUSSCHOEPFUNG", "NACH_ENDE", "DATENQUALITAET", "EINSATZDAUER", "KONDITION")
+                        "REICHWEITE", "UNTERAUSSCHOEPFUNG", "JAHRESZIEL_UEBER", "JAHRESZIEL_UNTER", "NACH_ENDE", _
+                        "DATENQUALITAET", "EINSATZDAUER", "KONDITION")
 End Function
 
 ' Feldreihenfolge der Detailzeilen (Arrays) fuer tbl_Ampel_Detail
@@ -58,10 +59,12 @@ Private Function Ix(ByVal ind As String) As Long
         Case "FORECAST": Ix = 6
         Case "REICHWEITE": Ix = 7
         Case "UNTERAUSSCHOEPFUNG": Ix = 8
-        Case "NACH_ENDE": Ix = 9
-        Case "DATENQUALITAET": Ix = 10
-        Case "EINSATZDAUER": Ix = 11
-        Case "KONDITION": Ix = 12
+        Case "JAHRESZIEL_UEBER": Ix = 9
+        Case "JAHRESZIEL_UNTER": Ix = 10
+        Case "NACH_ENDE": Ix = 11
+        Case "DATENQUALITAET": Ix = 12
+        Case "EINSATZDAUER": Ix = 13
+        Case "KONDITION": Ix = 14
     End Select
 End Function
 
@@ -214,7 +217,7 @@ End Function
 
 Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Object, ByVal sw As Object, _
                          ByVal D As Date, ByVal det As Object)
-    Dim art As String, status As String, vid As String, mv(0 To 12) As Variant, anw(0 To 12) As Boolean, ind As Variant
+    Dim art As String, status As String, vid As String, mv(0 To 14) As Variant, anw(0 To 14) As Boolean, ind As Variant
     Dim s As Variant, inds As Variant, ii As Long, txt As String, gb As Variant, rb As Variant
     Dim e As String, items As Collection, row As Object, g As Variant, expo As Double, hasTime As Boolean
     Dim dStart As Date, dEnde As Date, q1 As Variant, q2 As Variant, pe As Long, pd As Long, rec As Object, std As Double
@@ -269,6 +272,9 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
     If Not IsEmpty(k.Item(COL_ZEIT_PCT)) Then
         If k.Item(COL_ZEIT_PCT) >= Unterausschoepfung(inp) Then mv(Ix("UNTERAUSSCHOEPFUNG")) = q1
     End If
+    ' Jahresziel: Forecast zum 31.12. / Ziel des Jahres von D (Kap. 13a)
+    mv(Ix("JAHRESZIEL_UEBER")) = k.Item(COL_JAHR_QUOTE)
+    mv(Ix("JAHRESZIEL_UNTER")) = k.Item(COL_JAHR_QUOTE)
     mv(Ix("NACH_ENDE")) = Empty
     If hasTime Then
         pe = modCalc.Periode(dEnde)
@@ -508,6 +514,16 @@ Private Function IndikatorText(ByVal ind As String, ByVal mw As Variant, ByVal k
         Case "KONDITION"
             a = Pct(mw)
             IndikatorText = modText.T("AMP_KONDITION", a)
+        Case "JAHRESZIEL_UEBER", "JAHRESZIEL_UNTER"
+            a = modUI.FormatUserNumber(k.Item(COL_JAHR_FC_PT), 1)
+            b = modUI.FormatUserNumber(k.Item(COL_JAHR_ZIEL_PT), 1)
+            c = Pct(mw)
+            d = CStr(k.Item(COL_JAHR))
+            If ind = "JAHRESZIEL_UEBER" Then
+                IndikatorText = modText.T("AMP_JAHRESZIEL_UEBER", a, b, c, d)
+            Else
+                IndikatorText = modText.T("AMP_JAHRESZIEL_UNTER", a, b, c, d)
+            End If
         Case "REST_PT"
             a = modUI.FormatUserNumber(-Val(CStr(Nz0(mw))), 1)
             IndikatorText = modText.T("AMP_REST_PT", a)

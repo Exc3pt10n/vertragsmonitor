@@ -125,6 +125,12 @@ Live-Vorschau: Forecast neu.
 Vertrag, Titel*, Beschreibung, Verantwortlich*, Fällig*, Status, Ergebnis. Aus `L_Risiken` per
 Doppelklick → „Maßnahme anlegen“.
 
+### `frmJahresziel`
+Jahre des Vertrags mit Ziel PT, Ist PT, Forecast zum 31.12. und Abweichung (aus der letzten Berechnung);
+Pflege von Jahr*, Ziel PT*, Bemerkung; „Vorschlag nach Arbeitstagen“ (Budget PT anteilig); Summe der Ziele im
+Vergleich zum Budget. Aufruf: Startseite „Jahresziele pflegen“, Vertrags-Dashboard „Jahresziele“, Doppelklick in
+`L_Jahresziele`. Nach Änderungen Rückfrage „Jetzt neu berechnen?“.
+
 ### `frmVerlaengerung`
 *Umsetzung Phase 9a:* Konzentriert auf den Folgevertrag – neu anlegen (Entwurf ab Ende + 1 mit Stammdaten,
 neuem Ende/Budget/Tagessatz und den laufenden Zuordnungen) oder einen vorhandenen, z. B. importierten Vertrag als

@@ -43,6 +43,8 @@ Public Const LIST_FREIGABE As String = "lstFreigabe"
 Public Const SHEET_L_MASSNAHMEN As String = "L_Massnahmen"
 Public Const LIST_MASSNAHMEN As String = "lstMassnahmen"
 Public Const MN_COL_ID As Long = 2      ' Spalte der Massnahmen-ID (Doppelklick)
+Public Const SHEET_L_JAHRESZIELE As String = "L_Jahresziele"
+Public Const LIST_JAHRESZIELE As String = "lstJahresziele"
 Private Const HEADER_ROW As Long = 4
 
 ' Felder von AuslaufInfo (Array, 0-basiert)
@@ -157,6 +159,98 @@ Public Sub RefreshAuswertungen()
     RefreshVertraege kz
     RefreshRisiken kz
     RefreshAuslauf kz, vt
+    RefreshJahresziele kz
+End Sub
+
+' Ampel der Jahreszielindikatoren je Vertrag (schlechtere von JAHRESZIEL_UEBER/UNTER) aus tbl_Ampel_Detail
+Private Function JahrAmpeln() As Object
+    Dim d As Object, x As Object, ind As String, vid As String, e As String
+    Set d = CreateObject("Scripting.Dictionary")
+    For Each x In LoadRows(T_AMPEL_DETAIL)
+        ind = CStr(x.Item(COL_INDIKATOR))
+        If ind = "JAHRESZIEL_UEBER" Or ind = "JAHRESZIEL_UNTER" Then
+            vid = CStr(x.Item(COL_VERTRAG_ID))
+            e = CStr(x.Item(COL_ERGEBNIS))
+            If Not d.Exists(vid) Then
+                d.Add vid, e
+            ElseIf modAmpel.AmpelWert(e) > modAmpel.AmpelWert(CStr(d(vid))) Or CStr(d(vid)) = modAmpel.NA Then
+                If e <> modAmpel.NA Then d(vid) = e
+            End If
+        End If
+    Next x
+    Set JahrAmpeln = d
+End Function
+
+' Vertraege mit Jahresziel im Jahr des Datenstands, schlechteste Jahresampel zuerst, dann groesste Abweichung
+' (Betrag). ampeln: VERTRAG_ID -> Ampelcode (fehlend = NA). Rueckgabe: Collection der Kennzahlzeilen.
+Public Function JahreszielListe(ByVal kz As Collection, ByVal ampeln As Object) As Collection
+    Dim res As Collection, sel As Collection, x As Object, n As Long, i As Long, prim() As Double, sec() As String
+    Dim order() As Long, a As String
+    Set res = New Collection
+    Set sel = New Collection
+    For Each x In kz
+        If modMaint.IsNumberValue(x.Item(COL_JAHR_ZIEL_PT)) Then sel.Add x
+    Next x
+    n = sel.Count
+    If n = 0 Then
+        Set JahreszielListe = res
+        Exit Function
+    End If
+    ReDim prim(1 To n)
+    ReDim sec(1 To n)
+    i = 0
+    For Each x In sel
+        i = i + 1
+        a = ""
+        If ampeln.Exists(CStr(x.Item(COL_VERTRAG_ID))) Then a = CStr(ampeln(CStr(x.Item(COL_VERTRAG_ID))))
+        prim(i) = -(modAmpel.AmpelWert(a) * 1000000# + Abs(NumZ(x.Item(COL_JAHR_ABW_PT))))
+        sec(i) = CStr(x.Item(COL_VERTRAG_ID))
+    Next x
+    order = SortOrder(prim, sec)
+    For i = 1 To n
+        res.Add sel(order(i))
+    Next i
+    Set JahreszielListe = res
+End Function
+
+Private Function NumZ(ByVal v As Variant) As Double
+    If modMaint.IsNumberValue(v) Then NumZ = CDbl(v)
+End Function
+
+' Liste L_Jahresziele (Jahr des Datenstands): Ziel, Ist, Forecast zum 31.12., Abweichung, noetige PT je Arbeitstag
+Public Sub RefreshJahresziele(Optional ByVal kz As Collection = Nothing)
+    Dim lst As Collection, k As Object, a() As Variant, r As Long, n As Long, amp As Object, vid As String
+    If kz Is Nothing Then Set kz = LoadRows(T_KENNZAHL)
+    Set amp = JahrAmpeln()
+    Set lst = JahreszielListe(kz, amp)
+    n = lst.Count
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 14)
+        For Each k In lst
+            r = r + 1
+            vid = CStr(k.Item(COL_VERTRAG_ID))
+            a(r, 1) = vid
+            If amp.Exists(vid) Then a(r, 2) = AmpelText(amp(vid)) Else a(r, 2) = AmpelText(modAmpel.NA)
+            a(r, 3) = Txt(k.Item(COL_BEZEICHNUNG))
+            a(r, 4) = Txt(k.Item(COL_PROJEKT_ID))
+            a(r, 5) = k.Item(COL_JAHR)
+            a(r, 6) = k.Item(COL_JAHR_ZIEL_PT)
+            a(r, 7) = k.Item(COL_JAHR_IST_PT)
+            a(r, 8) = k.Item(COL_JAHR_FC_PT)
+            a(r, 9) = k.Item(COL_JAHR_ABW_PT)
+            a(r, 10) = k.Item(COL_JAHR_QUOTE)
+            a(r, 11) = k.Item(COL_JAHR_BEDARF_PT_AT)
+            a(r, 12) = k.Item(COL_RATE_FC)
+            a(r, 13) = k.Item(COL_ENDE)
+            a(r, 14) = Txt(k.Item(COL_MA_NAMEN))
+        Next k
+    End If
+    WriteList SHEET_L_JAHRESZIELE, LIST_JAHRESZIELE, modText.T("LISTE_JAHRESZIELE"), _
+              Array("SP_ID", "SP_AMPEL", "SP_BEZEICHNUNG", "SP_PROJEKT", "SP_JAHR", "SP_ZIEL_PT", "SP_IST_PT", _
+                    "SP_FC_PT_JAHR", "SP_ABW_PT", "SP_FC_QUOTE_ZIEL", "SP_BEDARF_PT_AT", "SP_RATE_FC", "SP_ENDE", _
+                    "SP_MITARBEITER"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_GANZ, FMT_ZAHL, FMT_ZAHL, FMT_ZAHL, FMT_ZAHL, FMT_PCT, _
+                    FMT_RATE, FMT_RATE, FMT_DATUM, FMT_TEXT), a, n, , KennzahlStand(kz), 2
 End Sub
 
 '------------------------------------------------------------------------------

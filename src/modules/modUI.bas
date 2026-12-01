@@ -239,6 +239,7 @@ Public Sub EnsureNavButtons()
                         NavExtra ws, "Bearbeiten", "BTN_VERTRAG_OEFFNEN", "modUI.Btn_VertragAusDashboard", "I1"
                         NavExtra ws, "Massnahmen", "BTN_MASSNAHMEN", "modUI.Btn_MassnahmeAusDashboard", "G1"
                         NavExtra ws, "Verlaengerung", "BTN_FOLGEVERTRAG", "modUI.Btn_VerlaengerungAusDashboard", "E1"
+                        NavExtra ws, "Jahresziele", "BTN_JAHRESZIELE", "modUI.Btn_JahreszielAusDashboard", "O1"
                 End Select
                 If wasProt Then modApp.ProtectSheet ws
         End Select
@@ -303,6 +304,21 @@ Public Sub OpenMassnahme(ByVal vertragId As String, Optional ByVal massnahmeId A
     If saved Then modListen.RefreshMassnahmen
 End Sub
 
+' Jahresziele eines Vertrags; nach Aenderungen auf Wunsch neu berechnen (Ampeln, Liste, Dashboard)
+Public Sub OpenJahresziel(ByVal vertragId As String)
+    Dim f As frmJahresziel, saved As Boolean, msg As String
+    Set f = New frmJahresziel
+    f.OpenFor vertragId, Not modSecurity.CanEdit()
+    saved = f.Saved
+    Unload f
+    If saved Then
+        If MsgBox(modText.T("JZ_NEU_RECHNEN"), vbQuestion + vbYesNo, modText.T("APP_TITEL")) = vbYes Then
+            msg = modCalc.Recalculate()
+            If Len(msg) > 0 Then MsgBox msg, vbInformation, modText.T("APP_TITEL")
+        End If
+    End If
+End Sub
+
 ' Verlaengerung / Folgevertrag; danach Listen aktualisieren
 Public Sub OpenVerlaengerung(ByVal vertragId As String)
     Dim f As frmVerlaengerung, msg As String
@@ -359,6 +375,47 @@ Public Sub Btn_MassnahmeAusDashboard()
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_MassnahmeAusDashboard"
+End Sub
+
+Public Sub Btn_JahreszielAusDashboard()
+    Dim id As String
+    On Error GoTo EH
+    id = modDashboard.Auswahl(modDashboard.NAME_V_SEL)
+    If Len(id) = 0 Then
+        MsgBox modText.T("DB_KEINE_AUSWAHL"), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    OpenJahresziel id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_JahreszielAusDashboard"
+End Sub
+
+' Startseite: Vertrag auswaehlen, dann Jahresziele pflegen
+Public Sub Btn_Jahresziele()
+    Dim items As Variant, id As String
+    On Error GoTo EH
+    items = modVertrag.ListVertraege()
+    If IsEmpty(items) Then
+        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LISTE_VERTRAEGE")), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    id = PickFromList(modText.T("FRM_AUSWAHL_VERTRAG"), items, "65 pt;160 pt;70 pt;55 pt;70 pt;60 pt")
+    If Len(id) > 0 Then OpenJahresziel id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Jahresziele"
+End Sub
+
+Public Sub Btn_ListeJahresziele()
+    On Error GoTo EH
+    modApp.BeginBulk
+    modListen.RefreshJahresziele
+    modApp.EndBulk
+    GotoSheet modListen.SHEET_L_JAHRESZIELE
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeJahresziele"
 End Sub
 
 Public Sub Btn_ListeMassnahmen()
@@ -714,6 +771,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnProjektNeu", modText.T("BTN_PROJEKT_NEU"), "modUI.Btn_ProjektNeu", x0, ws.Range("A11").Top
     AddButton ws, "btnProjektBearbeiten", modText.T("BTN_PROJEKT_BEARBEITEN"), "modUI.Btn_ProjektBearbeiten", _
               x1, ws.Range("A11").Top
+    AddButton ws, "btnJahresziele", modText.T("BTN_JAHRESZIELE_PFLEGEN"), "modUI.Btn_Jahresziele", x2, ws.Range("A11").Top
     AddButton ws, "btnMitarbeiterNeu", modText.T("BTN_MITARBEITER_NEU"), "modUI.Btn_MitarbeiterNeu", _
               x0, ws.Range("A14").Top
     AddButton ws, "btnMitarbeiterBearbeiten", modText.T("BTN_MITARBEITER_BEARBEITEN"), _
@@ -733,6 +791,8 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
               x2, ws.Range("A22").Top
     AddButton ws, "btnListeProjekte", modText.T("BTN_LISTE_PROJEKTE"), "modUI.Btn_ListeProjekte", _
               x2, ws.Range("A25").Top
+    AddButton ws, "btnListeJahresziele", modText.T("BTN_LISTE_JAHRESZIELE"), "modUI.Btn_ListeJahresziele", _
+              x0, ws.Range("A25").Top
 
     SectionLabel ws, "A28", modText.T("START_BEREICH_IMPORT")
     AddButton ws, "btnImportFLM", modText.T("BTN_IMPORT_FLM"), "modUI.Btn_ImportFLM", x0, ws.Range("A29").Top

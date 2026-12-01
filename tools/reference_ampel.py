@@ -20,7 +20,8 @@ Regeln:
     BUDGET_PT/EUR = Verbrauchsquote; REST_PT; BURN_INDEX (leer unter BURN_MIN_ZEIT_PCT);
     FORECAST = max(FC_PT_ENDE/BUDGET_PT, FC_EUR_ENDE/BUDGET_EUR), ROT zusaetzlich bei FC_PT_ENDE > MAX_PT oder
     FC_EUR_ENDE > MAX_EUR; REICHWEITE = REICHWEITE_DATUM - D, nur wenn REICHWEITE_DATUM < ENDE;
-    UNTERAUSSCHOEPFUNG = FC_PT_ENDE/BUDGET_PT ab ZEIT_PCT >= UNTERAUSSCH_MIN_ZEIT_PCT; NACH_ENDE = Stunden in
+    UNTERAUSSCHOEPFUNG = FC_PT_ENDE/BUDGET_PT ab ZEIT_PCT >= UNTERAUSSCH_MIN_ZEIT_PCT;
+    JAHRESZIEL_UEBER/UNTER = JAHR_QUOTE (Forecast zum 31.12. / Jahresziel des Jahres von D, leer ohne Ziel); NACH_ENDE = Stunden in
     Monaten nach dem Monat des Vertragsendes (bis D); KONDITION = |BUDGET_PT * Tagessatz am Start - BUDGET_EUR|
     / BUDGET_EUR; EINSATZDAUER = Monate (Tage/30,4375) vom Start des aeltesten Vorgaengers bis min(D, Ende), mindestens 0.
   - DATENQUALITAET (GRAU): kein Tagessatz; keine aktive Zuordnung; keine Buchung im Monat von D, obwohl am D
@@ -49,7 +50,7 @@ import testdata_calc as T  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDEN = os.path.join(ROOT, "tests", "golden", "ampel.csv")
 ORDER = ("LAUFZEIT", "ENTSCHEIDUNG", "BUDGET_PT", "BUDGET_EUR", "REST_PT", "BURN_INDEX", "FORECAST", "REICHWEITE",
-         "UNTERAUSSCHOEPFUNG", "NACH_ENDE", "DATENQUALITAET", "EINSATZDAUER", "KONDITION")
+         "UNTERAUSSCHOEPFUNG", "JAHRESZIEL_UEBER", "JAHRESZIEL_UNTER", "NACH_ENDE", "DATENQUALITAET", "EINSATZDAUER", "KONDITION")
 WERT = {"ROT": 3, "GELB": 2, "GRAU": 1, "GRUEN": 0, "NA": 0}
 UNTERAUSSCH_MIN_ZEIT_PCT = 0.25
 
@@ -134,6 +135,7 @@ def vertrag_ampel(v, k, stamm, sw, D):
         if k["REICHWEITE_DATUM"] is not None and E is not None and k["REICHWEITE_DATUM"] < E else None
     m["UNTERAUSSCHOEPFUNG"] = div(k["FC_PT_ENDE"], v["BUDGET_PT"]) \
         if k["ZEIT_PCT"] is not None and k["ZEIT_PCT"] >= UNTERAUSSCH_MIN_ZEIT_PCT else None
+    m["JAHRESZIEL_UEBER"] = m["JAHRESZIEL_UNTER"] = k.get("JAHR_QUOTE")
     if E is not None:
         pe, pd = C.per(E), C.per(D)
         m["NACH_ENDE"] = sum(r.get("STUNDEN", 0.0) for r in stamm["monat"]

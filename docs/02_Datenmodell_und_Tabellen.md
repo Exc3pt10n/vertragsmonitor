@@ -419,6 +419,14 @@ mehrere Alternativen durch `|` getrennt, z. B. `Einkaufsbeleg|Purchasing Documen
 `VERTRAG_ID`, `ART` (`RATE`, `END_PT`, `ENDE_EINSATZ`), `WERT`, `GUELTIG_BIS`, `BEGRUENDUNG`, Audit.
 *Begründung `GUELTIG_BIS`:* Vergessene Overrides sind ein reales Problem; sie laufen automatisch aus.
 
+#### `tbl_Jahresziel` (Blatt `D_Jahresziel`)
+`JAHRESZIEL_ID` (`JZ…`), `VERTRAG_ID`, `JAHR`, `ZIEL_PT`, `BEMERKUNG`, Audit. Je Vertrag und Jahr ein Eintrag,
+Jahr innerhalb der Laufzeit (Kap. 13.12a).
+
+#### `tbl_Jahr_Kennzahl` (Blatt `R_JahrKennzahl`, berechnet)
+Je Vertrag und Kalenderjahr der Laufzeit: `ZIEL_PT`, `IST_PT`, `FC_PT`, `ABW_PT`, `QUOTE`, `REST_PT`, `REST_AT`,
+`BEDARF_PT_AT`, `STATUS`. Die Werte des Jahres von `D` zusätzlich als `JAHR_*` in `tbl_Kennzahl`.
+
 #### `tbl_Log` (Blatt `S_Log`)
 `ZEITPUNKT`, `BENUTZER`, `LEVEL` (`INFO`, `WARN`, `ERROR`), `MODUL`, `PROZEDUR`, `MELDUNG`, `ERR_NR`.
 Rotierend (max. 5.000 Zeilen).
