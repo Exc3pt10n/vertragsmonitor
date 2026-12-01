@@ -120,6 +120,44 @@ EH:
     modErr.Handle "modUI", "Btn_ListeProjekte"
 End Sub
 
+Public Sub Btn_ListeRisiken()
+    On Error GoTo EH
+    GotoSheet modListen.SHEET_L_RISIKEN
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeRisiken"
+End Sub
+
+Public Sub Btn_ListeAuslauf()
+    On Error GoTo EH
+    GotoSheet modListen.SHEET_L_AUSLAUF
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeAuslauf"
+End Sub
+
+Public Sub Btn_ImportHistorie()
+    On Error GoTo EH
+    GotoSheet modListen.SHEET_L_IMPORT
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ImportHistorie"
+End Sub
+
+' Parameter und Schwellwerte; nur ADMIN darf aendern, alle anderen sehen die Werte
+Public Sub Btn_Konfiguration()
+    Dim f As frmKonfiguration, msg As String
+    On Error GoTo EH
+    Set f = New frmKonfiguration
+    f.OpenFor Not modSecurity.IsAdmin()
+    msg = f.ResultText
+    Unload f
+    If Len(msg) > 0 Then MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Konfiguration"
+End Sub
+
 Private Sub GotoSheet(ByVal sheetName As String)
     Dim ws As Worksheet
     Set ws = ThisWorkbook.Worksheets(sheetName)
@@ -400,9 +438,17 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnNeuberechnen", modText.T("BTN_NEUBERECHNEN"), "modUI.Btn_Neuberechnen", x1, ws.Range("A32").Top
     AddButton ws, "btnFcOverride", modText.T("BTN_FC_OVERRIDE"), "modUI.Btn_FcOverride", x2, ws.Range("A32").Top
 
+    SectionLabel ws, "A35", modText.T("START_BEREICH_AUSWERTUNG")
+    AddButton ws, "btnListeRisiken", modText.T("BTN_LISTE_RISIKEN"), "modUI.Btn_ListeRisiken", x0, ws.Range("A36").Top
+    AddButton ws, "btnListeAuslauf", modText.T("BTN_LISTE_AUSLAUF"), "modUI.Btn_ListeAuslauf", x1, ws.Range("A36").Top
+    AddButton ws, "btnImportHistorie", modText.T("BTN_IMPORTHISTORIE"), "modUI.Btn_ImportHistorie", x2, ws.Range("A36").Top
+
+    SectionLabel ws, "A40", modText.T("START_BEREICH_VERWALTUNG")
+    AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A41").Top
+
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A35", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A36").Top
+        SectionLabel ws, "A45", modText.T("START_BEREICH_ENTWICKLUNG")
+        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A46").Top
     End If
 End Sub
 

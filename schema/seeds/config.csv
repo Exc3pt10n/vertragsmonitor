@@ -14,6 +14,7 @@ FC_SAISON_DAEMPFUNG;0.5;NUM;Dämpfung der berechneten Saisonfaktoren (0..1)
 TREND_SCHWELLE;0.05;NUM;Relative Steigung je Monat ab der ein Trend steigend/fallend ist
 BURN_MIN_ZEIT_PCT;0.1;NUM;Burn-Index erst ab diesem Zeitfortschritt bewerten
 UNTERAUSSCH_MIN_ZEIT_PCT;0.25;NUM;Unterausschöpfung erst ab diesem Zeitfortschritt bewerten
+VERL_HINWEIS_FC_QUOTE;0.9;NUM;L_Auslauf: Verlängerung vermutlich, wenn Forecast/Budget mindestens diesen Wert erreicht
 CATS_STATUS_FILTER;30;TEXT;Nur CATS-Buchungen mit diesem Status importieren (leer = alle)
 ZUORD_R4_AKTIV;FALSE;BOOL;Zuordnungsregel R4 (nur MA + Datum) aktiv
 ZUORD_R5_AUTO;FALSE;BOOL;Zuordnungsregel R5 (Mehrdeutigkeit automatisch auflösen) aktiv

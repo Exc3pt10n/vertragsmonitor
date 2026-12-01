@@ -263,6 +263,38 @@ Voraussetzung: Testmappe aus den bisherigen Handtests, keine aktiven Forecast-An
 5. Zum Aufräumen Verlängerungsbedarf, Kündigungsfrist und Status zurücksetzen (Statusänderung wieder mit Grund).
 6. `Test_Performance` erneut ausführen: Das Protokoll enthält jetzt auch die Zeit für die Ampeln; Summe unter 30 s.
 
+## Listen und Konfiguration von Hand testen (ab Phase 7b)
+
+Voraussetzung: Testmappe aus den bisherigen Handtests (Projekt `PRJ-TEST` vorhanden), `DATENSTAND_MANUELL` leer,
+Benutzer mit Rolle Administrator.
+
+1. Startseite: neuer Bereich **Auswertungen** (Risiken, Auslauf und Verlängerung, Importhistorie) und
+   **Verwaltung** (Konfiguration). **Kennzahlen berechnen**.
+2. `L_Vertraege`: Zeile 2 beginnt mit „Datenstand 31.03.2026.“; Spalte **Ampel** mit Symbol und Farbe
+   (○ Grün), dahinter Ist PT, Verbrauch %, Zeit %, Burn-Index, **Rate PT/AT mit 4 Nachkommastellen**, Forecast,
+   Reichweite, Restreichweite (über 60 Monate als „> 60“), Entscheidung bis, Begründung. Nach Spalte Ampel
+   filtern und sortieren – die Farben wandern mit.
+3. Ampel-Handtest 7a Schritte 2 und 3 wiederholen (Vertrag 4500000001/10 AKTIV mit Projekt und Verantwortlichem,
+   Verlängerungsbedarf JA, Kündigungsfrist 300 Tage, neu berechnen). Erwartet:
+   - `L_Risiken`: der Vertrag in Zeile 1, **● Rot**, Rang 1, Exposure 1.200, Risiko-Score 3.001.200, Begründung
+     „Verlängerungsentscheidung seit 67 Tagen überfällig …“.
+   - `L_Auslauf`: der Vertrag mit Entscheidung **überfällig**, Tage bis Entscheidung −67,
+     Verlängerung vermutlich **ja** (Verlängerungsbedarf JA).
+   - Doppelklick auf die Zeile öffnet in beiden Listen den Vertrag.
+4. `L_ImportHistorie`: alle bisherigen Importe, neueste oben; bei CATS-Importen Stunden und Zuordnungsquote.
+5. **Konfiguration** → Reiter **Parameter**: `FC_GEWICHT_3M` wählen, neuer Wert `0,4`, **Übernehmen** → die Liste
+   zeigt „* 0,4“. **Speichern** → Fehlermeldung „Forecastgewichte … müssen zusammen 1 ergeben (aktuell 0,9000)“.
+   Dann `FC_GEWICHT_6M` auf `0,4`, Übernehmen, Speichern → „2 Änderung(en) gespeichert. Jetzt neu berechnen?“ →
+   **Nein**. In `S_Aenderung` stehen zwei Zeilen (tbl_Config, alt/neu). Danach beide Werte zurück auf 0,5 und 0,3.
+   Ungültige Eingaben ablehnen lassen: `FC_MIN_MONATE_IST` = `2,5`, `BUNDESLAND` = `XX`; `SCHEMA_VERSION` ist gesperrt.
+6. Reiter **Ampel-Schwellwerte**: `ENTSCHEIDUNG` wählen, **Rot ab** `-100`, Übernehmen, Speichern, Neuberechnung
+   **Ja** → der Vertrag ist jetzt **▲ Gelb** (67 Tage überfällig liegt unter der Rot-Schwelle von 100 Tagen) – die
+   Schwellwertänderung wirkt nach der Neuberechnung. Gegenprobe: Gelb ab `30`, Rot ab `50` wird abgelehnt
+   (bei „<=“ muss Gelb größer oder gleich Rot sein). Danach **Rot ab** wieder `0`, speichern, neu berechnen.
+7. Aufräumen wie im Ampel-Handtest Schritt 5.
+8. `Test_RunAll` (neu: Suite `modTest_Listen`) und `Test_Performance` ausführen. Durch den Wegfall der
+   Dictionaries je Datensatz sollten Kennzahlen, Ampeln und Neuberechnung schneller sein als bisher (22,5 s).
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

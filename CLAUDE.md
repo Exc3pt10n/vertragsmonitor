@@ -35,6 +35,9 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
   verdeckt `Mid$` → „Erwartet: Datenfeld“, Windows-Test 01.12.2026). `lint_vba.py` prüft eine Liste solcher Namen.
 - **Performance:** In Schleifen über Verträge oder Buchungen keine `Scripting.Dictionary` je Element anlegen
   (`CreateObject` ≈ 0,3 ms); Zeilen als Arrays mit fester Feldreihenfolge, Summen vorab gruppieren.
+  Datensätze in Massenverarbeitung sind `clsRow` (`clsTable.RowObjects`, Ergebniszeilen, Importzeilen): Zugriff
+  immer über `.Item(...)` (kein Standardmember), Schreiben nur auf Felder des Index; Hilfs-Dictionaries je Durchgang
+  einmal anlegen und mit `RemoveAll` wiederverwenden.
   `Test_Performance` (1.500 Verträge / 150.000 Buchungen) muss unter 30 s bleiben.
 - Late Binding für `Scripting.Dictionary`, `ADODB.Stream`, `VBIDE` usw.; keine zusätzlichen Verweise.
 - Jede öffentliche Einstiegsprozedur hat `On Error GoTo EH` und stellt im Fehlerpfad über

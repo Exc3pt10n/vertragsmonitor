@@ -8,6 +8,14 @@ Attribute VB_Name = "modListen"
 ' neu geschrieben; Aenderungen darin gehen verloren. Doppelklick oeffnet die Maske
 ' (modNavigation). Listenblaetter werden nicht geschuetzt, damit Sortieren und
 ' Filtern uneingeschraenkt funktionieren.
+'
+' Phase 7b: Auswertungslisten aus den Kennzahlen (tbl_Kennzahl, Datenstand D):
+'   L_Vertraege   alle Vertraege mit Kern-KPIs und Ampel
+'   L_Risiken     gelbe/rote/graue Vertraege, absteigend nach Risiko-Score
+'   L_Auslauf     Auslauf und faellige Verlaengerungsentscheidungen (30/60/90 Tage)
+'   L_ImportHistorie  Lesesicht auf tbl_Import (neueste zuerst)
+' Auswahl und Reihenfolge: RisikoListe / AuslaufListe (Spezifikation tools/reference_listen.py).
+' Ampelspalten: Symbol + Text (Farbsehschwaeche) und bedingte Formatierung.
 '==============================================================================
 Option Explicit
 
@@ -24,17 +32,272 @@ Public Const KL_COL_PERNR As Long = 1
 Public Const KL_COL_KONT As Long = 3
 Public Const KL_COL_PERIODE As Long = 12
 Public Const KL_COL_REGEL As Long = 13
+Public Const SHEET_L_RISIKEN As String = "L_Risiken"
+Public Const LIST_RISIKEN As String = "lstRisiken"
+Public Const SHEET_L_AUSLAUF As String = "L_Auslauf"
+Public Const LIST_AUSLAUF As String = "lstAuslauf"
+Public Const SHEET_L_IMPORT As String = "L_ImportHistorie"
+Public Const LIST_IMPORT As String = "lstImportHistorie"
 Private Const HEADER_ROW As Long = 4
+
+' Felder von AuslaufInfo (Array, 0-basiert)
+Public Const AI_KLASSE_ENDE As Long = 0          ' "30"/"60"/"90" oder ""
+Public Const AI_KLASSE_ENTSCHEIDUNG As Long = 1  ' "UEBERFAELLIG"/"30"/"60"/"90" oder ""
+Public Const AI_TAGE_ENDE As Long = 2
+Public Const AI_TAGE_ENTSCHEIDUNG As Long = 3    ' Empty, wenn keine Entscheidung ansteht
+Public Const AI_VERLAENGERUNG As Long = 4        ' Boolean
+
+' Formate (US-Notation, Excel stellt sie landesueblich dar)
+Private Const FMT_DATUM As String = "dd.mm.yyyy"
+Private Const FMT_ZAHL As String = "#,##0.00"
+Private Const FMT_EUR As String = "#,##0"
+Private Const FMT_PCT As String = "0.0%"
+Private Const FMT_RATE As String = "0.0000"
+Private Const FMT_GANZ As String = "0"
+Private Const FMT_TEXT As String = "@"
 
 Public Sub RefreshAll()
     RefreshMitarbeiter
     RefreshProjekte
-    RefreshVertraege
+    RefreshAuswertungen
+    RefreshImportHistorie
 End Sub
 
-Public Sub RefreshVertraege()
+' Listen, die auf den Kennzahlen beruhen (nach jeder Neuberechnung)
+Public Sub RefreshAuswertungen()
+    Dim kz As Collection, vt As Object
+    Set kz = LoadRows(T_KENNZAHL)
+    Set vt = RowsById(LoadRows(T_VERTRAG), COL_VERTRAG_ID)
+    RefreshVertraege kz
+    RefreshRisiken kz
+    RefreshAuslauf kz, vt
+End Sub
+
+'------------------------------------------------------------------------------
+' Auswahl und Reihenfolge (testbar ohne Blaetter)
+'------------------------------------------------------------------------------
+
+' Vertraege mit Ampel ROT/GELB/GRAU, absteigend nach RISIKO_SCORE, bei Gleichstand nach VERTRAG_ID.
+' kennzahlen: Collection oder Array von Kennzahlzeilen (.Item), Ergebnis: Collection dieser Zeilen
+Public Function RisikoListe(ByVal kennzahlen As Variant) As Collection
+    Dim sel As Collection, x As Variant, k As Object, a As String, n As Long, prim() As Double, sec() As String
+    Dim order() As Long, i As Long, res As Collection
+    Set sel = New Collection
+    For Each x In kennzahlen
+        Set k = x
+        a = UCase$(CStr(k.Item(COL_AMPEL)))
+        If a = modAmpel.ROT Or a = modAmpel.GELB Or a = modAmpel.GRAU Then sel.Add k
+    Next x
+    Set res = New Collection
+    n = sel.Count
+    If n = 0 Then
+        Set RisikoListe = res
+        Exit Function
+    End If
+    ReDim prim(1 To n)
+    ReDim sec(1 To n)
+    For i = 1 To n
+        If modMaint.IsNumberValue(sel(i).Item(COL_RISIKO_SCORE)) Then prim(i) = -CDbl(sel(i).Item(COL_RISIKO_SCORE))
+        sec(i) = CStr(sel(i).Item(COL_VERTRAG_ID))
+    Next i
+    order = SortOrder(prim, sec)
+    For i = 1 To n
+        res.Add sel(order(i))
+    Next i
+    Set RisikoListe = res
+End Function
+
+' Auslauf/Entscheidung eines Vertrags zum Datenstand D; Empty = nicht in L_Auslauf.
+' quote = VERL_HINWEIS_FC_QUOTE (Forecast/Budget, ab der "Verlaengerung vermutlich" gilt)
+Public Function AuslaufInfo(ByVal k As Object, ByVal verlBedarf As String, ByVal D As Date, _
+                            ByVal quote As Double) As Variant
+    Dim st As String, tE As Long, klE As String, tEnt As Variant, klEnt As String, verl As Boolean
+    Dim q As Variant
+    st = UCase$(CStr(k.Item(COL_STATUS)))
+    If st <> "AKTIV" And st <> "ENTWURF" Then Exit Function
+    If VarType(k.Item(COL_START)) <> vbDate Or VarType(k.Item(COL_ENDE)) <> vbDate Then Exit Function
+    tE = CLng(k.Item(COL_ENDE) - D)
+    If tE >= 0 Then klE = Klasse(tE)
+    tEnt = Empty
+    If UCase$(Trim$(verlBedarf)) <> "NEIN" And k.Item(COL_ENDE) > D And VarType(k.Item(COL_ENTSCHEIDUNG_BIS)) = vbDate Then
+        tEnt = CLng(k.Item(COL_ENTSCHEIDUNG_BIS) - D)
+        If tEnt < 0 Then klEnt = "UEBERFAELLIG" Else klEnt = Klasse(CLng(tEnt))
+    End If
+    If Len(klE) = 0 And Len(klEnt) = 0 Then Exit Function
+    If Len(klEnt) > 0 Then
+        q = Quote(k.Item(COL_FC_PT_ENDE), k.Item(COL_BUDGET_PT))
+        If Not IsEmpty(q) Then verl = (q >= quote)
+        q = Quote(k.Item(COL_FC_EUR_ENDE), k.Item(COL_BUDGET_EUR))
+        If Not IsEmpty(q) Then verl = verl Or (q >= quote)
+        verl = verl Or (UCase$(CStr(k.Item(COL_TREND))) = "STEIGEND") Or (UCase$(Trim$(verlBedarf)) = "JA")
+    End If
+    AuslaufInfo = Array(klE, klEnt, tE, tEnt, verl)
+End Function
+
+' Zeilen fuer L_Auslauf: Collection von Array(Kennzahlzeile, AuslaufInfo), nach ENDE und VERTRAG_ID sortiert.
+' vertraege: VERTRAG_ID -> Vertragszeile (fuer VERL_BEDARF)
+Public Function AuslaufListe(ByVal kennzahlen As Variant, ByVal vertraege As Object, ByVal D As Date, _
+                             ByVal quote As Double) As Collection
+    Dim sel As Collection, x As Variant, k As Object, info As Variant, verl As String, vid As String
+    Dim n As Long, i As Long, prim() As Double, sec() As String, order() As Long, res As Collection
+    Set sel = New Collection
+    For Each x In kennzahlen
+        Set k = x
+        vid = CStr(k.Item(COL_VERTRAG_ID))
+        verl = ""
+        If vertraege.Exists(vid) Then verl = CStr(vertraege(vid).Item(COL_VERL_BEDARF))
+        info = AuslaufInfo(k, verl, D, quote)
+        If Not IsEmpty(info) Then sel.Add Array(k, info)
+    Next x
+    Set res = New Collection
+    n = sel.Count
+    If n > 0 Then
+        ReDim prim(1 To n)
+        ReDim sec(1 To n)
+        For i = 1 To n
+            prim(i) = CDbl(sel(i)(0).Item(COL_ENDE))
+            sec(i) = CStr(sel(i)(0).Item(COL_VERTRAG_ID))
+        Next i
+        order = SortOrder(prim, sec)
+        For i = 1 To n
+            res.Add sel(order(i))
+        Next i
+    End If
+    Set AuslaufListe = res
+End Function
+
+Private Function Klasse(ByVal tage As Long) As String
+    If tage <= 30 Then
+        Klasse = "30"
+    ElseIf tage <= 60 Then
+        Klasse = "60"
+    ElseIf tage <= 90 Then
+        Klasse = "90"
+    End If
+End Function
+
+Private Function Quote(ByVal a As Variant, ByVal b As Variant) As Variant
+    Quote = Empty
+    If Not modMaint.IsNumberValue(a) Or Not modMaint.IsNumberValue(b) Then Exit Function
+    If b = 0 Then Exit Function
+    Quote = a / b
+End Function
+
+' Stabile Sortierung (Mergesort) nach prim aufsteigend, dann sec aufsteigend (binaer); liefert Positionen 1..n
+Public Function SortOrder(ByRef prim() As Double, ByRef sec() As String) As Long()
+    Dim n As Long, i As Long, a() As Long, tmp() As Long, w As Long, lo As Long, mid_ As Long, hi As Long
+    Dim p As Long, q As Long, t As Long
+    n = UBound(prim)
+    ReDim a(1 To n)
+    ReDim tmp(1 To n)
+    For i = 1 To n
+        a(i) = i
+    Next i
+    w = 1
+    Do While w < n
+        lo = 1
+        Do While lo <= n
+            mid_ = lo + w - 1
+            hi = lo + 2 * w - 1
+            If mid_ > n Then mid_ = n
+            If hi > n Then hi = n
+            p = lo
+            q = mid_ + 1
+            t = lo
+            Do While t <= hi
+                If p <= mid_ And q <= hi Then
+                    If Before(a(q), a(p), prim, sec) Then
+                        tmp(t) = a(q)
+                        q = q + 1
+                    Else
+                        tmp(t) = a(p)
+                        p = p + 1
+                    End If
+                ElseIf p <= mid_ Then
+                    tmp(t) = a(p)
+                    p = p + 1
+                Else
+                    tmp(t) = a(q)
+                    q = q + 1
+                End If
+                t = t + 1
+            Loop
+            lo = lo + 2 * w
+        Loop
+        For i = 1 To n
+            a(i) = tmp(i)
+        Next i
+        w = w * 2
+    Loop
+    SortOrder = a
+End Function
+
+' Steht x echt vor y?
+Private Function Before(ByVal x As Long, ByVal y As Long, ByRef prim() As Double, ByRef sec() As String) As Boolean
+    If prim(x) < prim(y) Then
+        Before = True
+    ElseIf prim(x) = prim(y) Then
+        Before = (StrComp(sec(x), sec(y), vbBinaryCompare) < 0)
+    End If
+End Function
+
+'------------------------------------------------------------------------------
+' Listen schreiben
+'------------------------------------------------------------------------------
+
+Private Function LoadRows(ByVal tableName As String) As Collection
+    Dim tb As clsTable
+    Set tb = New clsTable
+    tb.Init tableName
+    tb.Load
+    Set LoadRows = tb.RowObjects()
+End Function
+
+Private Function RowsById(ByVal rows As Collection, ByVal keyCol As String) As Object
+    Dim d As Object, x As Object
+    Set d = CreateObject("Scripting.Dictionary")
+    d.CompareMode = vbBinaryCompare
+    For Each x In rows
+        If Not d.Exists(CStr(x.Item(keyCol))) Then d.Add CStr(x.Item(keyCol)), x
+    Next x
+    Set RowsById = d
+End Function
+
+' Anzeige der Ampel: Symbol + Text (Farbe allein reicht nicht, docs Kap. 16.1)
+Public Function AmpelText(ByVal code As Variant) As String
+    Select Case UCase$(CStr(code))
+        Case modAmpel.ROT: AmpelText = ChrW$(&H25CF) & " " & modText.T("LST_AMPEL_ROT")
+        Case modAmpel.GELB: AmpelText = ChrW$(&H25B2) & " " & modText.T("LST_AMPEL_GELB")
+        Case modAmpel.GRAU: AmpelText = ChrW$(&H25A0) & " " & modText.T("LST_AMPEL_GRAU")
+        Case modAmpel.GRUEN: AmpelText = ChrW$(&H25CB) & " " & modText.T("LST_AMPEL_GRUEN")
+        Case "": AmpelText = ""
+        Case Else: AmpelText = modText.T("LST_AMPEL_NA")
+    End Select
+End Function
+
+' Datenstand der Kennzahlen (alle Zeilen gleich); ohne Kennzahlen Empty
+Private Function KennzahlStand(ByVal kz As Collection) As Variant
+    Dim x As Object
+    For Each x In kz
+        If VarType(x.Item(COL_DATENSTAND)) = vbDate Then
+            KennzahlStand = x.Item(COL_DATENSTAND)
+            Exit Function
+        End If
+    Next x
+End Function
+
+Private Function Txt(ByVal v As Variant) As String
+    If Not IsEmpty(v) And Not IsNull(v) And Not IsError(v) Then Txt = CStr(v)
+End Function
+
+' Alle Vertraege mit Kern-KPIs und Ampel. kz = Kennzahlzeilen (Nothing = aus tbl_Kennzahl lesen).
+' Wird auch nach dem Speichern eines Vertrags aufgerufen; KPIs stammen aus der letzten Neuberechnung.
+Public Sub RefreshVertraege(Optional ByVal kz As Collection = Nothing)
     Dim tb As clsTable, tbZ As clsTable, r As Long, a() As Variant, n As Long, ma As Object, names As Object
-    Dim id As String
+    Dim id As String, kd As Object, k As Object, stand As Variant
+    If kz Is Nothing Then Set kz = LoadRows(T_KENNZAHL)
+    Set kd = RowsById(kz, COL_VERTRAG_ID)
+    stand = KennzahlStand(kz)
     Set names = modVertrag.MaNames()
     Set ma = CreateObject("Scripting.Dictionary")
     ma.CompareMode = vbTextCompare
@@ -53,27 +316,183 @@ Public Sub RefreshVertraege()
     tb.Load
     n = tb.RowCount
     If n > 0 Then
-        ReDim a(1 To n, 1 To 12)
+        ReDim a(1 To n, 1 To 24)
         For r = 1 To n
             id = CStr(tb.Value(r, COL_VERTRAG_ID))
             a(r, 1) = id
-            a(r, 2) = CStr(tb.Value(r, COL_BEZEICHNUNG))
-            a(r, 3) = CStr(tb.Value(r, COL_PROJEKT_ID))
-            a(r, 4) = CStr(tb.Value(r, COL_LIEFERANT_ID))
-            a(r, 5) = CStr(tb.Value(r, COL_VERTRAGSART))
-            a(r, 6) = CStr(tb.Value(r, COL_STATUS))
-            a(r, 7) = tb.Value(r, COL_START)
-            a(r, 8) = tb.Value(r, COL_ENDE)
-            a(r, 9) = tb.Value(r, COL_BUDGET_PT)
-            a(r, 10) = tb.Value(r, COL_BUDGET_EUR)
-            a(r, 11) = CStr(ma(id))
-            a(r, 12) = CStr(tb.Value(r, COL_SAP_EBELN)) & IIf(Len(CStr(tb.Value(r, COL_SAP_EBELP))) > 0, "/" & tb.Value(r, COL_SAP_EBELP), "")
+            a(r, 3) = CStr(tb.Value(r, COL_BEZEICHNUNG))
+            a(r, 4) = CStr(tb.Value(r, COL_PROJEKT_ID))
+            a(r, 5) = CStr(tb.Value(r, COL_LIEFERANT_ID))
+            a(r, 6) = CStr(tb.Value(r, COL_VERTRAGSART))
+            a(r, 7) = CStr(tb.Value(r, COL_STATUS))
+            a(r, 8) = tb.Value(r, COL_START)
+            a(r, 9) = tb.Value(r, COL_ENDE)
+            a(r, 10) = tb.Value(r, COL_BUDGET_PT)
+            a(r, 11) = tb.Value(r, COL_BUDGET_EUR)
+            If kd.Exists(id) Then
+                Set k = kd(id)
+                a(r, 2) = AmpelText(k.Item(COL_AMPEL))
+                a(r, 12) = k.Item(COL_IST_PT)
+                a(r, 13) = k.Item(COL_VERBRAUCH_PT_PCT)
+                a(r, 14) = k.Item(COL_ZEIT_PCT)
+                a(r, 15) = k.Item(COL_BURN_INDEX)
+                a(r, 16) = k.Item(COL_RATE_FC)
+                a(r, 17) = k.Item(COL_FC_PT_ENDE)
+                a(r, 18) = k.Item(COL_FC_EUR_ENDE)
+                a(r, 19) = k.Item(COL_FC_ABW_PCT)
+                a(r, 20) = k.Item(COL_REICHWEITE_DATUM)
+                a(r, 21) = k.Item(COL_RESTREICHWEITE_MONATE)
+                a(r, 22) = k.Item(COL_ENTSCHEIDUNG_BIS)
+                a(r, 23) = Txt(k.Item(COL_AMPEL_GRUND))
+            End If
+            a(r, 24) = CStr(ma(id))
         Next r
     End If
     WriteList SHEET_L_VERTRAG, LIST_VERTRAG, modText.T("LISTE_VERTRAEGE"), _
-              Array("SP_ID", "SP_BEZEICHNUNG", "SP_PROJEKT", "SP_LIEFERANT", "SP_ART", "SP_STATUS", "SP_START", "SP_ENDE", _
-                    "SP_BUDGET_PT", "SP_BUDGET_EUR", "SP_MITARBEITER", "SP_SAP_BESTELLUNG"), _
-              Array("@", "@", "@", "@", "@", "@", "dd.mm.yyyy", "dd.mm.yyyy", "#,##0.00", "#,##0.00", "@", "@"), a, n
+              Array("SP_ID", "SP_AMPEL", "SP_BEZEICHNUNG", "SP_PROJEKT", "SP_LIEFERANT", "SP_ART", "SP_STATUS", "SP_START", _
+                    "SP_ENDE", "SP_BUDGET_PT", "SP_BUDGET_EUR", "SP_IST_PT", "SP_VERBRAUCH_PT", "SP_ZEIT_PCT", "SP_BURN_INDEX", _
+                    "SP_RATE_FC", "SP_FC_PT", "SP_FC_EUR", "SP_FC_ABW_PCT", "SP_REICHWEITE", "SP_RESTREICHWEITE", _
+                    "SP_ENTSCHEIDUNG_BIS", "SP_AMPEL_GRUND", "SP_MITARBEITER"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_DATUM, FMT_DATUM, FMT_ZAHL, _
+                    FMT_EUR, FMT_ZAHL, FMT_PCT, FMT_PCT, FMT_ZAHL, FMT_RATE, FMT_ZAHL, FMT_EUR, FMT_PCT, FMT_DATUM, _
+                    FmtRestreichweite(), FMT_DATUM, FMT_TEXT, FMT_TEXT), a, n, , stand, 2
+End Sub
+
+' Gelbe/rote/graue Vertraege nach Risiko-Score (Managementfragen 10/12, Top-Risiken)
+Public Sub RefreshRisiken(Optional ByVal kz As Collection = Nothing)
+    Dim lst As Collection, k As Object, a() As Variant, r As Long, n As Long
+    If kz Is Nothing Then Set kz = LoadRows(T_KENNZAHL)
+    Set lst = RisikoListe(kz)
+    n = lst.Count
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 15)
+        For Each k In lst
+            r = r + 1
+            a(r, 1) = CStr(k.Item(COL_VERTRAG_ID))
+            a(r, 2) = AmpelText(k.Item(COL_AMPEL))
+            a(r, 3) = r
+            a(r, 4) = Txt(k.Item(COL_BEZEICHNUNG))
+            a(r, 5) = Txt(k.Item(COL_PROJEKT_ID))
+            a(r, 6) = Txt(k.Item(COL_LIEFERANT_ID))
+            a(r, 7) = Txt(k.Item(COL_VERTRAGSART))
+            a(r, 8) = k.Item(COL_ENDE)
+            a(r, 9) = k.Item(COL_BUDGET_EUR)
+            a(r, 10) = k.Item(COL_FC_EUR_ENDE)
+            a(r, 11) = k.Item(COL_MEHRKOSTEN_EUR)
+            a(r, 12) = k.Item(COL_EXPOSURE_EUR)
+            a(r, 13) = k.Item(COL_RISIKO_SCORE)
+            a(r, 14) = Txt(k.Item(COL_AMPEL_GRUND))
+            a(r, 15) = Txt(k.Item(COL_MA_NAMEN))
+        Next k
+    End If
+    WriteList SHEET_L_RISIKEN, LIST_RISIKEN, modText.T("LISTE_RISIKEN"), _
+              Array("SP_ID", "SP_AMPEL", "SP_RANG", "SP_BEZEICHNUNG", "SP_PROJEKT", "SP_LIEFERANT", "SP_ART", "SP_ENDE", _
+                    "SP_BUDGET_EUR", "SP_FC_EUR", "SP_MEHRKOSTEN", "SP_EXPOSURE", "SP_RISIKO_SCORE", "SP_AMPEL_GRUND", _
+                    "SP_MITARBEITER"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_GANZ, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_DATUM, FMT_EUR, FMT_EUR, _
+                    FMT_EUR, FMT_EUR, FMT_EUR, FMT_TEXT, FMT_TEXT), a, n, , KennzahlStand(kz), 2
+End Sub
+
+' Auslaufende Vertraege und faellige Verlaengerungsentscheidungen (Managementfragen 7/8)
+Public Sub RefreshAuslauf(Optional ByVal kz As Collection = Nothing, Optional ByVal vt As Object = Nothing)
+    Dim lst As Collection, x As Variant, k As Object, info As Variant, a() As Variant, r As Long, n As Long
+    Dim D As Variant, vid As String
+    If kz Is Nothing Then Set kz = LoadRows(T_KENNZAHL)
+    If vt Is Nothing Then Set vt = RowsById(LoadRows(T_VERTRAG), COL_VERTRAG_ID)
+    D = KennzahlStand(kz)
+    If VarType(D) = vbDate Then
+        Set lst = AuslaufListe(kz, vt, D, modConfig.GetNum("VERL_HINWEIS_FC_QUOTE", 0.9))
+    Else
+        Set lst = New Collection
+    End If
+    n = lst.Count
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 17)
+        For Each x In lst
+            Set k = x(0)
+            info = x(1)
+            r = r + 1
+            vid = CStr(k.Item(COL_VERTRAG_ID))
+            a(r, 1) = vid
+            a(r, 2) = AmpelText(k.Item(COL_AMPEL))
+            a(r, 3) = Txt(k.Item(COL_BEZEICHNUNG))
+            a(r, 4) = Txt(k.Item(COL_PROJEKT_ID))
+            a(r, 5) = Txt(k.Item(COL_LIEFERANT_ID))
+            a(r, 6) = Txt(k.Item(COL_STATUS))
+            a(r, 7) = k.Item(COL_ENDE)
+            a(r, 8) = info(AI_TAGE_ENDE)
+            a(r, 9) = KlasseText(CStr(info(AI_KLASSE_ENDE)))
+            a(r, 10) = k.Item(COL_ENTSCHEIDUNG_BIS)
+            a(r, 11) = info(AI_TAGE_ENTSCHEIDUNG)
+            a(r, 12) = KlasseText(CStr(info(AI_KLASSE_ENTSCHEIDUNG)))
+            If vt.Exists(vid) Then a(r, 13) = Txt(vt(vid).Item(COL_VERL_BEDARF))
+            a(r, 14) = IIf(info(AI_VERLAENGERUNG), modText.T("LST_JA"), modText.T("LST_NEIN"))
+            a(r, 15) = Quote(k.Item(COL_FC_PT_ENDE), k.Item(COL_BUDGET_PT))
+            a(r, 16) = Txt(k.Item(COL_TREND))
+            a(r, 17) = Txt(k.Item(COL_MA_NAMEN))
+        Next x
+    End If
+    WriteList SHEET_L_AUSLAUF, LIST_AUSLAUF, modText.T("LISTE_AUSLAUF"), _
+              Array("SP_ID", "SP_AMPEL", "SP_BEZEICHNUNG", "SP_PROJEKT", "SP_LIEFERANT", "SP_STATUS", "SP_ENDE", _
+                    "SP_TAGE_ENDE", "SP_AUSLAUF", "SP_ENTSCHEIDUNG_BIS", "SP_TAGE_ENTSCHEIDUNG", "SP_ENTSCHEIDUNG", _
+                    "SP_VERL_BEDARF", "SP_VERLAENGERUNG", "SP_FC_QUOTE_PT", "SP_TREND", "SP_MITARBEITER"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_DATUM, FMT_GANZ, FMT_TEXT, FMT_DATUM, _
+                    FMT_GANZ, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_PCT, FMT_TEXT, FMT_TEXT), a, n, , D, 2
+End Sub
+
+Private Function KlasseText(ByVal code As String) As String
+    Select Case code
+        Case "": KlasseText = ""
+        Case "UEBERFAELLIG": KlasseText = modText.T("LST_UEBERFAELLIG")
+        Case Else: KlasseText = modText.T("LST_BIS_TAGE", code)
+    End Select
+End Function
+
+' Restreichweite in Monaten; ueber 60 Monate nur "> 60" (Zahl bleibt sortierbar)
+Private Function FmtRestreichweite() As String
+    FmtRestreichweite = "[>60]""> 60"";0.0"
+End Function
+
+' Importhistorie (neueste zuerst), nur Ansicht
+Public Sub RefreshImportHistorie()
+    Dim tb As clsTable, r As Long, i As Long, a() As Variant, n As Long, ges As Variant, zu As Variant
+    Set tb = New clsTable
+    tb.Init T_IMPORT
+    tb.Load
+    n = tb.RowCount
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 18)
+        For r = n To 1 Step -1
+            i = i + 1
+            a(i, 1) = Txt(tb.Value(r, COL_IMPORT_ID))
+            a(i, 2) = Txt(tb.Value(r, COL_IMPORT_TYP))
+            a(i, 3) = tb.Value(r, COL_ZEITPUNKT)
+            a(i, 4) = Txt(tb.Value(r, COL_BENUTZER))
+            a(i, 5) = Txt(tb.Value(r, COL_STATUS))
+            a(i, 6) = Txt(tb.Value(r, COL_DATEINAME))
+            a(i, 7) = tb.Value(r, COL_PERIODE_VON)
+            a(i, 8) = tb.Value(r, COL_PERIODE_BIS)
+            a(i, 9) = tb.Value(r, COL_ZEILEN_GELESEN)
+            a(i, 10) = tb.Value(r, COL_ZEILEN_NEU)
+            a(i, 11) = tb.Value(r, COL_ZEILEN_GEAENDERT)
+            a(i, 12) = tb.Value(r, COL_ZEILEN_ERSETZT)
+            a(i, 13) = tb.Value(r, COL_ZEILEN_FEHLER)
+            a(i, 14) = tb.Value(r, COL_ZEILEN_OFFEN)
+            ges = tb.Value(r, COL_STD_GESAMT)
+            zu = tb.Value(r, COL_STD_ZUGEORDNET)
+            a(i, 15) = ges
+            a(i, 16) = zu
+            a(i, 17) = Quote(zu, ges)
+            a(i, 18) = Txt(tb.Value(r, COL_BEMERKUNG))
+        Next r
+    End If
+    WriteList SHEET_L_IMPORT, LIST_IMPORT, modText.T("LISTE_IMPORTHISTORIE"), _
+              Array("SP_IMPORT_ID", "SP_TYP", "SP_ZEITPUNKT", "SP_BENUTZER", "SP_STATUS", "SP_DATEI", "SP_VON", "SP_BIS", _
+                    "SP_ZEILEN_GELESEN", "SP_ZEILEN_NEU", "SP_ZEILEN_GEAENDERT", "SP_ZEILEN_ERSETZT", "SP_ZEILEN_FEHLER", _
+                    "SP_ZEILEN_OFFEN", "SP_STD_GESAMT", "SP_STD_ZUGEORDNET", "SP_ZUORDNUNGSQUOTE", "SP_BEMERKUNG"), _
+              Array(FMT_TEXT, FMT_TEXT, "dd.mm.yyyy hh:mm", FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_DATUM, FMT_DATUM, FMT_GANZ, _
+                    FMT_GANZ, FMT_GANZ, FMT_GANZ, FMT_GANZ, FMT_GANZ, FMT_ZAHL, FMT_ZAHL, FMT_PCT, FMT_TEXT), a, n, _
+              "LISTE_HINWEIS_ANSICHT"
 End Sub
 
 Public Sub RefreshMitarbeiter()
@@ -172,9 +591,13 @@ Public Sub RefreshKlaerung()
 End Sub
 
 ' Schreibt Titel, Hinweis und Tabelle auf ein Listenblatt (vorhandener Inhalt wird ersetzt).
+' hinweisKey: Text der Hinweiszeile; stand: Datenstand der Kennzahlen (Empty = keiner);
+' ampelSpalte: Spalte mit Ampeltexten fuer die bedingte Formatierung (0 = keine)
 Private Sub WriteList(ByVal sheetName As String, ByVal listName As String, ByVal title As String, _
-                      ByVal headerKeys As Variant, ByVal formats As Variant, ByRef data() As Variant, ByVal rowCount As Long)
-    Dim ws As Worksheet, tbl As ListObject, n As Long, j As Long, hdr() As Variant, rng As Range
+                      ByVal headerKeys As Variant, ByVal formats As Variant, ByRef data() As Variant, ByVal rowCount As Long, _
+                      Optional ByVal hinweisKey As String = "LISTE_HINWEIS", Optional ByVal stand As Variant, _
+                      Optional ByVal ampelSpalte As Long = 0)
+    Dim ws As Worksheet, tbl As ListObject, n As Long, j As Long, hdr() As Variant, rng As Range, hinweis As String
 
     Set ws = ThisWorkbook.Worksheets(sheetName)
     modApp.UnprotectSheet ws
@@ -195,8 +618,16 @@ Private Sub WriteList(ByVal sheetName As String, ByVal listName As String, ByVal
         .Font.Size = 14
         .Font.Bold = True
     End With
+    hinweis = modText.T(hinweisKey, Format$(Now, "dd.mm.yyyy hh:nn"))
+    If Not IsMissing(stand) Then
+        If VarType(stand) = vbDate Then
+            hinweis = modText.T("LISTE_DATENSTAND", Format$(stand, "dd.mm.yyyy")) & " " & hinweis
+        Else
+            hinweis = modText.T("LISTE_OHNE_KENNZAHLEN") & " " & hinweis
+        End If
+    End If
     With ws.Range("A2")
-        .Value = modText.T("LISTE_HINWEIS", Format$(Now, "dd.mm.yyyy hh:nn"))
+        .Value = hinweis
         .Font.Italic = True
         .NumberFormat = "@"
     End With
@@ -222,4 +653,22 @@ Private Sub WriteList(ByVal sheetName As String, ByVal listName As String, ByVal
         If ws.Columns(j).ColumnWidth > 50 Then ws.Columns(j).ColumnWidth = 50
         If ws.Columns(j).ColumnWidth < 10 Then ws.Columns(j).ColumnWidth = 10
     Next j
+    If ampelSpalte > 0 Then AmpelFormat ws.Range(ws.Cells(HEADER_ROW + 1, ampelSpalte), ws.Cells(ws.Rows.Count, ampelSpalte))
+End Sub
+
+' Bedingte Formatierung der Ampelspalte (wirkt auch nach Sortieren und Filtern)
+Private Sub AmpelFormat(ByVal rng As Range)
+    rng.FormatConditions.Delete
+    AmpelRegel rng, modAmpel.ROT, RGB(255, 199, 206), RGB(156, 0, 6)
+    AmpelRegel rng, modAmpel.GELB, RGB(255, 235, 156), RGB(156, 87, 0)
+    AmpelRegel rng, modAmpel.GRAU, RGB(217, 217, 217), RGB(64, 64, 64)
+    AmpelRegel rng, modAmpel.GRUEN, RGB(198, 239, 206), RGB(0, 97, 0)
+End Sub
+
+Private Sub AmpelRegel(ByVal rng As Range, ByVal code As String, ByVal hinten As Long, ByVal schrift As Long)
+    Dim fc As Object
+    Set fc = rng.FormatConditions.Add(Type:=xlCellValue, Operator:=xlEqual, _
+                                      Formula1:="=" & Chr$(34) & AmpelText(code) & Chr$(34))
+    fc.Interior.Color = hinten
+    fc.Font.Color = schrift
 End Sub

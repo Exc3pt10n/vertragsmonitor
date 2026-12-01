@@ -100,3 +100,34 @@ eigenes Dashboard.
 - Keine volatilen Funktionen (`INDIREKT`, `BEREICH.VERSCHIEBEN`, `HEUTE`) → schnelle Neuberechnung,
   keine Änderungsmarkierung beim bloßen Öffnen im Browser.
 - Export: Button „Als PDF“ (VBA, Desktop) für Lenkungskreise.
+
+## 16.8 Umsetzung Phase 7b – Auswertungslisten
+
+Die Listen sind Wertetabellen auf `L_`-Blättern (Variante B, Kap. 6.3), die `modListen` nach jeder
+Neuberechnung (`L_Vertraege`, `L_Risiken`, `L_Auslauf`) bzw. nach Importen (`L_ImportHistorie`) neu schreibt.
+Spezifikation und Erwartungswerte: `tools/reference_listen.py` → `tests/golden/listen.csv`.
+Bezugstag aller Tagesangaben ist wie bei den Ampeln der Datenstand `D` (steht in Zeile 2 jeder Liste).
+
+| Liste | Inhalt | Auswahl und Reihenfolge |
+|---|---|---|
+| `L_Vertraege` | alle Verträge mit Ampel, Verbrauch, Zeit %, Burn-Index, Rate, Forecast, Reichweite, Entscheidung, Grund | Tabellenreihenfolge |
+| `L_Risiken` | Ampel, Rang, Ende, Budget, Forecast, Mehrkosten, Exposure, Risiko-Score, Grund, Mitarbeiter | Ampel ROT/GELB/GRAU; `RISIKO_SCORE` absteigend, dann `VERTRAG_ID` |
+| `L_Auslauf` | Ende, Tage bis Ende, Auslaufklasse, Entscheidungstermin, Tage, Entscheidungsklasse, Verlängerungsbedarf, „Verlängerung vermutlich“, Forecast/Budget, Trend | siehe unten; `ENDE` aufsteigend, dann `VERTRAG_ID` |
+| `L_ImportHistorie` | alle Spalten von `tbl_Import` und Zuordnungsquote (Stunden zugeordnet / gesamt) | neueste zuerst |
+
+Regeln `L_Auslauf` (Managementfragen 7 und 8):
+- Nur Status AKTIV oder ENTWURF mit Start und Ende (wie die Ampelindikatoren Laufzeit/Entscheidung).
+- Auslaufklasse „bis 30/60/90 Tage“ für `0 ≤ ENDE − D ≤ 30/60/90`.
+- Entscheidungsklasse „überfällig“ (`ENTSCHEIDUNG_BIS < D`) oder „bis 30/60/90 Tage“, nur wenn
+  `VERL_BEDARF ≠ NEIN` und der Vertrag nach `D` endet.
+- Aufgenommen wird ein Vertrag mit Auslauf- oder Entscheidungsklasse.
+- **Verlängerung vermutlich** = Entscheidung steht an **und** (`FC_PT_ENDE/BUDGET_PT ≥ q` oder
+  `FC_EUR_ENDE/BUDGET_EUR ≥ q` oder Trend STEIGEND oder `VERL_BEDARF = JA`), `q` = Parameter
+  `VERL_HINWEIS_FC_QUOTE` (0,9). *Begründung:* Heuristik „Leistung wird weiter gebraucht“ aus 16.2/8; die
+  Quote ist konfigurierbar, weil sie mit echten Daten zu prüfen ist.
+
+Darstellung: Ampelspalten zeigen Symbol und Text (● Rot, ▲ Gelb, ■ Grau, ○ Grün) und sind über bedingte
+Formatierung eingefärbt – das bleibt beim Sortieren und Filtern erhalten. Raten mit 4 Nachkommastellen,
+Restreichweite über 60 Monate als „> 60“ (Zahlenformat, der Wert bleibt sortierbar). Doppelklick in
+`L_Risiken` und `L_Auslauf` öffnet den Vertrag.
+*Abweichung zum Konzept:* Kein `clsListService`; die Listen schreibt das Modul `modListen`.

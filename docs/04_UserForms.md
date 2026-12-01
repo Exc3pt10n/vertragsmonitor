@@ -137,6 +137,16 @@ Mindestmonate, Saison an/aus, Dämpfung), Schwellwerte (Raster aus `tbl_Schwellw
 Feiertage (Liste + „Feiertage für Jahr X generieren“ – bewegliche Feiertage über Osterformel),
 Saisonfaktoren (manuell/berechnet, Button „aus Historie berechnen“).
 
+*Umsetzung Phase 7b:* Reiter **Parameter** (alle Zeilen von `tbl_Config` mit Typprüfung und Wertebereichen,
+z. B. Gewichte 0..1, Mindestmonate ganzzahlig, Bundesland-Kürzel, `DATENSTAND_MANUELL` leer oder Datum;
+`SCHEMA_VERSION` nicht änderbar) und **Ampel-Schwellwerte** (Aktiv, Gelb ab, Rot ab; Reihenfolge passend zur
+Vergleichsrichtung). Änderungen werden vorgemerkt („Übernehmen“) und gemeinsam gespeichert, damit z. B. die
+Forecastgewichte zusammen geändert werden können (Summe 1). Speichern nur mit Rolle ADMIN, Protokoll in
+`tbl_Aenderung`; danach wird eine Neuberechnung angeboten. Änderung von Bundesland oder Faktoren 24./31.12.
+ergänzt fehlende Feiertage (vorhandene Zeilen in `S_Feiertag` bleiben). Fachlogik: `modKonfiguration`.
+Die Reiter Feiertage und Saisonfaktoren folgen später (bis dahin `S_Feiertag`/`S_Saison` bzw.
+`Admin_FeiertageErzeugen`).
+
 ### `frmAuswahl`
 Generisch: Typ wird übergeben; Filtertextbox + ListBox; Rückgabe Schlüssel. Wird von allen Formularen
 für Auswahlen mit > 50 Einträgen verwendet, weil ComboBoxen bei Hunderten Einträgen unbedienbar werden.

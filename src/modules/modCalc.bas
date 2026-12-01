@@ -1233,6 +1233,8 @@ Public Function Recalculate() As String
     WriteSnapshot D, res("VERTRAG")
     WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
     WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
+    ' Auswertungslisten (L_Vertraege, L_Risiken, L_Auslauf) zeigen den neuen Stand
+    modListen.RefreshAuswertungen
     modApp.EndBulk
     modLog.LogInfo "modCalc", "Recalculate", "Datenstand " & Format$(D, "yyyy-mm-dd") & ", " & res("VERTRAG").Count & _
                    " Vertraege, " & Format$(Timer - t0, "0.0") & " s"

@@ -337,3 +337,99 @@ AMP_DQ_OFFEN;{0} offene Stunden der zugeordneten Mitarbeiter
 AMP_DQ_VERTRAEGE;Datenqualität einzelner Verträge eingeschränkt
 AMP_LAUFZEIT_VORBEI;Vertragsende seit {0} Tagen überschritten ({1}), Vertrag noch aktiv
 AMP_ENTSCHEIDUNG_VORBEI;Verlängerungsentscheidung seit {1} Tagen überfällig (fällig am {0})
+LISTE_RISIKEN;Risiken (gelbe, rote und graue Verträge nach Risiko-Score)
+LISTE_AUSLAUF;Auslauf und Verlängerungsentscheidungen (30/60/90 Tage)
+LISTE_IMPORTHISTORIE;Importhistorie
+LISTE_DATENSTAND;Datenstand {0}.
+LISTE_OHNE_KENNZAHLEN;Noch keine Kennzahlen – bitte „Neu berechnen“.
+LISTE_HINWEIS_ANSICHT;Nur Ansicht – Stand {0}. Filtern und Sortieren über die Spaltenköpfe.
+LST_AMPEL_ROT;Rot
+LST_AMPEL_GELB;Gelb
+LST_AMPEL_GRAU;Grau
+LST_AMPEL_GRUEN;Grün
+LST_AMPEL_NA;nicht bewertet
+LST_JA;ja
+LST_NEIN;nein
+LST_UEBERFAELLIG;überfällig
+LST_BIS_TAGE;bis {0} Tage
+SP_AMPEL;Ampel
+SP_AMPEL_GRUND;Begründung
+SP_IST_PT;Ist PT
+SP_VERBRAUCH_PT;Verbrauch PT %
+SP_ZEIT_PCT;Zeit %
+SP_BURN_INDEX;Burn-Index
+SP_RATE_FC;Rate PT/AT
+SP_FC_PT;Forecast PT
+SP_FC_EUR;Forecast EUR
+SP_FC_ABW_PCT;Abweichung EUR %
+SP_REICHWEITE;Budget reicht bis
+SP_RESTREICHWEITE;Restreichweite Monate
+SP_ENTSCHEIDUNG_BIS;Entscheidung bis
+SP_RANG;Rang
+SP_MEHRKOSTEN;Mehrkosten EUR
+SP_EXPOSURE;Exposure EUR
+SP_RISIKO_SCORE;Risiko-Score
+SP_TAGE_ENDE;Tage bis Ende
+SP_AUSLAUF;Auslauf
+SP_TAGE_ENTSCHEIDUNG;Tage bis Entscheidung
+SP_ENTSCHEIDUNG;Entscheidung
+SP_VERL_BEDARF;Verlängerungsbedarf
+SP_VERLAENGERUNG;Verlängerung vermutlich
+SP_FC_QUOTE_PT;Forecast/Budget PT
+SP_TREND;Trend
+SP_IMPORT_ID;Import
+SP_TYP;Typ
+SP_ZEITPUNKT;Zeitpunkt
+SP_BENUTZER;Benutzer
+SP_DATEI;Datei
+SP_ZEILEN_GELESEN;Zeilen gelesen
+SP_ZEILEN_NEU;neu
+SP_ZEILEN_GEAENDERT;geändert
+SP_ZEILEN_ERSETZT;ersetzt
+SP_ZEILEN_FEHLER;Fehler
+SP_ZEILEN_OFFEN;offen
+SP_STD_GESAMT;Stunden gesamt
+SP_STD_ZUGEORDNET;Stunden zugeordnet
+SP_ZUORDNUNGSQUOTE;Zuordnungsquote
+SP_BEMERKUNG;Bemerkung
+START_BEREICH_AUSWERTUNG;Auswertungen
+START_BEREICH_VERWALTUNG;Verwaltung
+BTN_LISTE_RISIKEN;Risiken
+BTN_LISTE_AUSLAUF;Auslauf und Verlängerung
+BTN_IMPORTHISTORIE;Importhistorie
+BTN_KONFIGURATION;Konfiguration
+FRM_KONFIGURATION;Konfiguration – Parameter und Schwellwerte
+KF_INFO;Zeile wählen, Wert ändern, „Übernehmen“, dann „Speichern“ speichert alle vorgemerkten Änderungen gemeinsam. Neue Werte wirken ab der nächsten Neuberechnung.
+KF_NUR_ADMIN;Nur Ansicht – Änderungen sind der Rolle Administrator vorbehalten.
+KF_OFFEN;{0} Änderung(en) vorgemerkt (mit * markiert) – noch nicht gespeichert.
+KF_NICHTS_OFFEN;Es sind keine Änderungen vorgemerkt.
+KF_GESPEICHERT;{0} Änderung(en) gespeichert. Sie wirken ab der nächsten Neuberechnung.
+KF_GESPEICHERT_NEU;{0} Änderung(en) gespeichert.{n}{n}Jetzt neu berechnen? (Kennzahlen, Ampeln und Listen)
+KF_SCHLIESSEN_FRAGE;Vorgemerkte Änderungen gehen verloren. Trotzdem schließen?
+KF_KEIN_PARAMETER;Bitte einen Parameter wählen.
+KF_KEINE_SCHWELLE;Bitte einen Indikator wählen.
+KF_PARAM_HINWEIS;{0}{n}Typ: {1}
+KF_SCHWELLE_HINWEIS;{0}{n}Vergleich: Messwert {1} Schwelle. Leere Schwelle = Stufe nicht verwendet.
+KF_TYP_NUM;Zahl
+KF_TYP_BOOL;ja/nein
+KF_TYP_DATUM;Datum
+KF_TYP_TEXT;Text
+KF_GELB;Gelb ab
+KF_ROT;Rot ab
+KF_KLEINER;kleiner oder gleich
+KF_GROESSER;größer oder gleich
+KF_ERR_NICHT_AENDERBAR;{0} wird beim Build gesetzt und ist hier nicht änderbar.
+KF_ERR_ZAHL;{0}: Bitte eine Zahl eingeben.
+KF_ERR_BOOL;{0}: Bitte „ja“ oder „nein“ eingeben.
+KF_ERR_DATUM;{0}: Bitte ein Datum eingeben (TT.MM.JJJJ).
+KF_ERR_BEREICH;{0}: Der Wert muss zwischen {1} und {2} liegen.
+KF_ERR_GANZZAHL;{0}: Bitte eine ganze Zahl ab {1} eingeben.
+KF_ERR_NEGATIV;{0}: Der Wert darf nicht negativ sein.
+KF_ERR_BUNDESLAND;Unbekanntes Bundesland „{0}“ (Kürzel wie NW, BY, HE).
+KF_ERR_WERTE;{0}: Erlaubt sind {1}.
+KF_ERR_TRENNZEICHEN;Das Trennzeichen muss genau ein Zeichen sein.
+KF_ERR_GEWICHTE;Die Forecastgewichte (3 Monate, 6 Monate, gesamt) müssen zusammen 1 ergeben (aktuell {0}).
+KF_ERR_SCHWELLE_ZAHL;{0}: Bitte eine Zahl eingeben oder das Feld leer lassen.
+KF_ERR_SCHWELLE_LEER;Ein aktiver Indikator braucht mindestens eine Schwelle (Gelb oder Rot).
+KF_ERR_SCHWELLE_FOLGE;Bei Vergleich {0} muss die Gelb-Schwelle {1} der Rot-Schwelle sein.
+KF_ERR_SCHWELLE_FEHLT;Schwellwertzeile {0} nicht gefunden.

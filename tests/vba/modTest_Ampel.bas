@@ -17,7 +17,7 @@ Public Sub RunTests()
 End Sub
 
 ' Schwellen aus der Vorbelegung (Kommentarzeilen mit # werden uebersprungen)
-Private Function Schwellen() As Object
+Public Function Schwellen() As Object
     Dim a As Variant, r As Long, c As Long, hdr As Long, rec As Object, recs As Collection, col As String, v As Variant
     a = modFile.ReadCsvFile(RepoPath() & "\schema\seeds\schwellwerte.csv", ";", "utf-8")
     Set recs = New Collection

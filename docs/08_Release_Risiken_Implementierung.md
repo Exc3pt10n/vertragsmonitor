@@ -266,8 +266,14 @@ Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapsho
 - **7a ✅ abgenommen** (Handtest und Performance 01.12.2026): `modAmpel` – 13 Vertragsindikatoren, Gesamtampel, Begründung, Exposure, Risiko-Score,
   `tbl_Ampel_Detail`, Mitarbeiter- (inkl. Überbuchung, Datenschutzschalter) und Projektampel (inkl. Projektbudget);
   `tools/reference_ampel.py`. Präzisierungen in Kap. 14.5a. *Abweichung:* Modul statt `IRiskIndicator`/`clsRiskService`.
-- **7b:** Listen `L_Vertraege` (mit Ampel), `L_Risiken`, `L_Auslauf`, `L_ImportHistorie`, `frmKonfiguration`,
-  Zahlenformate für Raten.
+- **7b – umgesetzt, Abnahme unter Windows steht aus:** Listen `L_Vertraege` (KPIs mit Ampel), `L_Risiken`,
+  `L_Auslauf`, `L_ImportHistorie` (Regeln Kap. 16.8, `tools/reference_listen.py`), `frmKonfiguration` mit Reitern
+  Parameter und Ampel-Schwellwerte (`modKonfiguration`), Zahlenformate (Raten 4 Nachkommastellen,
+  Restreichweite „> 60“). Neuer Parameter `VERL_HINWEIS_FC_QUOTE`.
+  *Performance:* Vor 7b wurden alle verbleibenden Dictionaries je Datensatz ersetzt: Tabellen-, Ergebnis- und
+  Importzeilen sind `clsRow` (Werte-Array mit gemeinsamem Feldindex), Ist je Vertrag als `MON_VP`
+  („Vertrag|Periode“), Hilfs-Dictionaries werden je Durchgang wiederverwendet. Damit sind auch Neuberechnung
+  (`Recalculate`) und CATS-Import (ein Dictionary je Excel-Zeile) entlastet.
 - **Claude Code:** `IRiskIndicator` + Indikatoren, `clsRiskService`, Begründungstexte, Risiko-Score,
   `tbl_Ampel_Detail`, `clsListService` (`L_*`), `frmKonfiguration` (Schwellwerte).
 - **Abnahme:** Ampel-Szenarien gegen Golden Files; Schwellwertänderung wirkt nach Neuberechnung.
