@@ -147,7 +147,7 @@ Private Sub TestVariant(ByVal variante As String, ByVal r4 As Boolean, ByVal r5 
         ElseIf art = "FEHLER" And variante = "STANDARD" Then
             AssertTrue HasError(plan, schluessel, feld), "Fehler Zeile " & schluessel & " Feld " & feld
             n = n + 1
-        ElseIf art = "COUNT" And v = variante Then
+        ElseIf art = "COUNT" And v = variante And schluessel = "MONAT" Then
             AssertEqual CLng(wert), agg.Count, "Anzahl Monatszeilen"
             n = n + 1
         ElseIf art = "ZEILE" And v = variante Then
