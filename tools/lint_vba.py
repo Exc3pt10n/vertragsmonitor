@@ -1,0 +1,118 @@
+"""Statische Pruefungen fuer VBA-Quelltexte.
+
+Aufruf: python3 tools/lint_vba.py   (Exitcode 1 bei Fehlern)
+Ausnahme fuer eine Zeile: Kommentar  ' lint:allow
+"""
+import glob
+import os
+import re
+import sys
+
+from schema_lib import ROOT
+
+PATTERNS = ["src/**/*.bas", "src/**/*.cls", "build/*.bas", "tools/smoketest/*.bas"]
+FORBIDDEN = [
+    (r"\.Select\b", "Select vermeiden"),
+    (r"\.Activate\b", "Activate vermeiden"),
+    (r"\bActiveSheet\b", "ActiveSheet vermeiden"),
+    (r"\bActiveWorkbook\b", "ActiveWorkbook vermeiden (ThisWorkbook verwenden)"),
+    (r"\bSelection\b", "Selection vermeiden"),
+    (r"^\s*Stop\b", "Stop-Anweisung entfernen"),
+]
+MAX_LINE = 1023
+MAX_CONT = 24
+
+
+def strip_code(line):
+    """Entfernt String-Literale und Kommentare aus einer Codezeile."""
+    out, in_str = [], False
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if in_str:
+            if ch == '"':
+                if i + 1 < len(line) and line[i + 1] == '"':
+                    i += 1
+                else:
+                    in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            out.append('""')
+        elif ch == "'":
+            break
+        else:
+            out.append(ch)
+        i += 1
+    code = "".join(out)
+    if re.match(r"\s*Rem\b", code):
+        return ""
+    return code
+
+
+def lint(path):
+    errs = []
+    rel = os.path.relpath(path, ROOT)
+    raw = open(path, "rb").read()
+    try:
+        text = raw.decode("ascii")
+    except UnicodeDecodeError as e:
+        return ["%s: Nicht-ASCII-Zeichen an Byte %d (Umlaute nur in schema/seeds/texte.csv)" % (rel, e.start)]
+    if b"\n" in raw.replace(b"\r\n", b""):
+        errs.append("%s: Zeilenenden muessen CRLF sein (python3 tools/normalize_vba.py)" % rel)
+    lines = text.replace("\r\n", "\n").split("\n")
+    stem = os.path.splitext(os.path.basename(path))[0]
+    is_cls = path.endswith(".cls")
+    start = 0
+    if is_cls:
+        if not lines[0].startswith("VERSION 1.0 CLASS"):
+            errs.append("%s: Klassen-Header 'VERSION 1.0 CLASS' fehlt" % rel)
+    name_lines = [l for l in lines[:12] if l.startswith("Attribute VB_Name")]
+    if not name_lines:
+        errs.append("%s: 'Attribute VB_Name' fehlt" % rel)
+    elif name_lines[0] != 'Attribute VB_Name = "%s"' % stem:
+        errs.append("%s: VB_Name passt nicht zum Dateinamen (%s)" % (rel, name_lines[0]))
+    if not any(l.strip() == "Option Explicit" for l in lines):
+        errs.append("%s: 'Option Explicit' fehlt" % rel)
+    cont = 0
+    for n, line in enumerate(lines, 1):
+        if len(line) > MAX_LINE:
+            errs.append("%s:%d: Zeile laenger als %d Zeichen" % (rel, n, MAX_LINE))
+        if line.rstrip().endswith(" _"):
+            cont += 1
+            if cont > MAX_CONT:
+                errs.append("%s:%d: mehr als %d Zeilenfortsetzungen" % (rel, n, MAX_CONT))
+        else:
+            cont = 0
+        if "lint:allow" in line:
+            continue
+        code = strip_code(line)
+        for pat, msg in FORBIDDEN:
+            if re.search(pat, code, re.IGNORECASE):
+                errs.append("%s:%d: %s" % (rel, n, msg))
+    # Bloecke grob pruefen
+    joined = "\n".join(strip_code(l) for l in lines)
+    for opener, closer in (("Sub", "End Sub"), ("Function", "End Function")):
+        o = len(re.findall(r"^\s*(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?%s\s+\w+" % opener, joined, re.M | re.I))
+        c = len(re.findall(r"^\s*%s\b" % closer, joined, re.M | re.I))
+        if o != c:
+            errs.append("%s: %d x '%s' aber %d x '%s'" % (rel, o, opener, c, closer))
+    return errs
+
+
+def main():
+    files = sorted({p for pat in PATTERNS for p in glob.glob(os.path.join(ROOT, pat), recursive=True)})
+    errs = []
+    for f in files:
+        errs.extend(lint(f))
+    if errs:
+        print("\n".join("FEHLER " + e for e in errs))
+        print("%d Fehler in %d Dateien" % (len(errs), len(files)))
+        return 1
+    print("OK: %d VBA-Dateien ohne Befund" % len(files))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,36 @@
+# Alle Blätter in Anzeigereihenfolge. Sichtbarkeit ergibt sich aus dem Präfix (siehe docs Kap. 6).
+BLATT;TABELLE;BESCHREIBUNG
+UI_Start;;Startseite und Navigation
+D_Mitarbeiter;tbl_Mitarbeiter;Interne und externe Mitarbeiter
+D_Lieferant;tbl_Lieferant;Lieferanten (SAP-Kreditoren)
+D_Projekt;tbl_Projekt;Projekte
+D_Kontierung;tbl_Kontierung;Zuordnung Kontierungsobjekt (PSP) zu Projekt, Muster mit *
+D_Vertrag;tbl_Vertrag;Verträge (eine Zeile je SAP-Bestellposition)
+D_Vertragsgruppe;tbl_Vertragsgruppe;Bündelung von Bestellpositionen (K3)
+D_Kondition;tbl_Kondition;Tagessätze mit Gültigkeit
+D_VertragAend;tbl_Vertragsaenderung;Nachträge und Änderungen an Verträgen
+D_Zuordnung;tbl_Zuordnung;Mitarbeiter je Vertrag mit Gültigkeit (n:m)
+D_CATS;tbl_CATS;CATS-Einzelbuchungen
+D_CATS_Override;tbl_CATS_Override;Manuelle Zuordnungsregeln (Klärungen)
+D_CATS_Monat;tbl_CATS_Monat;Verdichtung je Vertrag/MA/Monat
+D_Massnahme;tbl_Massnahme;Maßnahmen zu Verträgen
+D_FcOverride;tbl_ForecastOverride;Manuelle Forecast-Korrekturen
+R_Kennzahl;tbl_Kennzahl;Kennzahlen je Vertrag zum Datenstand
+R_AmpelDetail;tbl_Ampel_Detail;Ergebnis je Ampelindikator
+R_ForecastMonat;tbl_Forecast_Monat;Ist- und Forecastverlauf je Vertrag und Monat
+R_Snapshot;tbl_Snapshot;Historisierte Kennzahlen je Datenstand
+R_MaKennzahl;tbl_MA_Kennzahl;Aggregation je Mitarbeiter
+R_ProjektKennzahl;tbl_Projekt_Kennzahl;Aggregation je Projekt
+S_Config;tbl_Config;Konfigurationsparameter
+S_Schwellwert;tbl_Schwellwert;Ampel-Schwellwerte
+S_Feiertag;tbl_Feiertag;Feiertage
+S_Saison;tbl_Saison;Saisonfaktoren je Kalendermonat
+S_ImportMapping;tbl_ImportMapping;Spaltenmapping für Importe
+S_Import;tbl_Import;Importhistorie
+S_ImportFehler;tbl_ImportFehler;Fehler und Warnungen je Import
+S_Aenderung;tbl_Aenderung;Änderungsprotokoll
+S_Log;tbl_Log;Anwendungsprotokoll
+S_Benutzer;tbl_Benutzer;Benutzer und Rollen (nur UI-Steuerung)
+S_Nummernkreis;tbl_Nummernkreis;Nummernkreise für technische Schlüssel
+S_System;tbl_Sperre;Single-Writer-Sperre
+S_Text;tbl_Text;Benutzertexte (mit Umlauten, {0} Platzhalter, {n} Zeilenumbruch)

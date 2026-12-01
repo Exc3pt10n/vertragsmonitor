@@ -1,0 +1,26 @@
+# Zahlen mit Punkt als Dezimaltrennzeichen, BOOL als TRUE/FALSE
+SCHLUESSEL;WERT;TYP;BESCHREIBUNG
+STD_JE_PT_DEFAULT;8;NUM;Stunden je Personentag (K2)
+BESCHAFF_VORLAUF_TAGE;42;NUM;Beschaffungsvorlauf in Tagen für den Entscheidungstermin
+BUNDESLAND;NW;TEXT;Bundesland für den Feiertagskalender (K9)
+FC_GEWICHT_3M;0.5;NUM;Forecastgewicht Rate letzte 3 Monate
+FC_GEWICHT_6M;0.3;NUM;Forecastgewicht Rate letzte 6 Monate
+FC_GEWICHT_GES;0.2;NUM;Forecastgewicht Rate gesamte Laufzeit
+FC_MIN_MONATE_IST;3;NUM;Ab dieser Anzahl abgeschlossener Monate zählt die Ist-Rate voll
+FC_SAISON_AKTIV;FALSE;BOOL;Saisonfaktoren im Forecast verwenden
+FC_SAISON_DAEMPFUNG;0.5;NUM;Dämpfung der berechneten Saisonfaktoren (0..1)
+TREND_SCHWELLE;0.05;NUM;Relative Steigung je Monat ab der ein Trend steigend/fallend ist
+BURN_MIN_ZEIT_PCT;0.1;NUM;Burn-Index erst ab diesem Zeitfortschritt bewerten
+UNTERAUSSCH_MIN_ZEIT_PCT;0.25;NUM;Unterausschöpfung erst ab diesem Zeitfortschritt bewerten
+CATS_STATUS_FILTER;30;TEXT;Nur CATS-Buchungen mit diesem Status importieren (leer = alle)
+ZUORD_R4_AKTIV;FALSE;BOOL;Zuordnungsregel R4 (nur MA + Datum) aktiv
+ZUORD_R5_AUTO;FALSE;BOOL;Zuordnungsregel R5 (Mehrdeutigkeit automatisch auflösen) aktiv
+INTERN_PERSONENBEZUG;TRUE;BOOL;Interne Mitarbeiter personenbezogen auswerten (Datenschutzschalter, K6)
+AUFBEWAHRUNG_MONATE_EINZEL;24;NUM;CATS-Einzelbuchungen danach auf Monatswerte verdichten
+IMPORT_FEHLERQUOTE_MAX;0.05;NUM;Ab dieser Fehlerquote wird ein Importabbruch empfohlen
+CSV_CHARSET;windows-1252;TEXT;Zeichensatz für CSV ohne BOM (utf-8 oder windows-1252)
+CSV_TRENNZEICHEN;";";TEXT;Trennzeichen für CSV-Importe
+LOG_MAX_ZEILEN;5000;NUM;Maximale Zeilen im Anwendungsprotokoll
+SPERRE_MAX_STUNDEN;2;NUM;Sperren älter als diese Stundenzahl gelten als verwaist
+DEV_MODUS;TRUE;BOOL;Entwicklermodus: alle Blätter sichtbar (für den POC)
+SCHEMA_VERSION;1;NUM;Wird beim Build gesetzt

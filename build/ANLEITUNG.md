@@ -1,0 +1,60 @@
+# Build-Anleitung (Windows, Excel 365)
+
+Der Build erzeugt die Arbeitsmappe `Vertragsmonitor.xlsm` vollständig aus diesem Repository:
+VBA-Code, Blätter, Tabellen und Vorbelegungen. Er kann beliebig oft wiederholt werden.
+Daten in den Tabellen bleiben dabei erhalten.
+
+## Einmalige Vorbereitung
+
+1. **Repository auf den PC holen**
+   - GitHub → Branch `claude/gifted-davinci-wbsh4n` → **Code → Download ZIP** → entpacken,
+     z. B. nach `C:\Projekte\vertragsmonitor`
+   - oder `git clone`, falls Git vorhanden ist.
+   Wichtig ist der oberste Ordner, in dem `schema`, `src` und `build` liegen.
+2. **Zugriff auf das VBA-Projektobjektmodell** ist bei dir bereits erlaubt (Makro-Prüftest).
+   Sonst: Datei → Optionen → Trust Center → Einstellungen für das Trust Center →
+   Makroeinstellungen → „Zugriff auf das VBA-Projektobjektmodell vertrauen“.
+3. **Leere Arbeitsmappe anlegen:** Excel → Neue leere Arbeitsmappe → speichern als
+   **Excel-Arbeitsmappe mit Makros (*.xlsm)**, z. B. `C:\Projekte\Vertragsmonitor.xlsm`.
+   Bitte **nicht** in den Repository-Ordner legen, damit keine Arbeitsdaten im Repo landen.
+4. `Alt+F11` → **Datei → Datei importieren…** → `build\modBootstrap.bas` wählen → VBA-Editor schließen.
+
+## Build ausführen
+
+1. `Alt+F8` → `Build_Run` → **Ausführen**.
+2. Den Repository-Ordner wählen. Beim nächsten Build ist er vorbelegt.
+3. Die Sicherheitsabfrage bestätigen.
+4. Am Ende erscheint eine Meldung mit der Zahl der Fehler und Warnungen. Die Datei wird gespeichert.
+
+Das Protokoll liegt unter `tests\results\build_JJJJMMTT_HHMMSS.txt` im Repository-Ordner.
+
+## Was du prüfen kannst
+
+- Startseite `UI_Start` mit Programmversion `0.1.0`, Schemaversion `1` und Build-Zeitpunkt.
+- Es gibt 33 Tabellenblätter (`D_…`, `R_…`, `S_…`), jedes mit einer leeren, formatierten Tabelle.
+  `S_Config`, `S_Schwellwert`, `S_ImportMapping`, `S_Nummernkreis`, `S_Saison` und `S_Text`
+  sind vorbelegt.
+- Im Entwicklermodus (`DEV_MODUS = WAHR` in `S_Config`, Standard für den POC) sind alle Blätter
+  sichtbar und ungeschützt. Mit `Alt+F8` → `Admin_DevModusUmschalten` werden Daten- und Systemblätter
+  ausgeblendet und geschützt, so wie es später für Anwender vorgesehen ist.
+- **Zweiter Build (Idempotenz):** `Build_Run` erneut ausführen. Im Protokoll muss bei jeder Tabelle
+  „Tabelle vorhanden“ und bei den Vorbelegungen „0 neu“ stehen.
+- Datei schließen und wieder öffnen: Es darf keine Meldung erscheinen (Prüfung der Schemaversion),
+  Excel springt auf die Startseite.
+
+## Was ich zurückbrauche
+
+Den Inhalt der Datei `tests\results\build_….txt` von **beiden** Builds, als Text in den Chat
+einfügen oder als Datei hochladen. Die Protokolle enthalten keine Benutzernamen und keine
+vollständigen Pfade.
+
+Erscheint stattdessen eine Meldung „**Fehler beim Kompilieren**“, brauche ich:
+- den Text der Meldung,
+- Modulname und markierte Zeile, also was im VBA-Editor gelb oder blau hervorgehoben ist.
+Danach mit **OK** und dem Stopp-Symbol (■) im VBA-Editor beenden.
+
+## Änderungen im VBA-Editor zurück ins Repository
+
+Wer im VBA-Editor direkt etwas ändert, sichert das mit `Alt+F8` → `Build_ExportAll`. Das schreibt
+alle Module zurück in den Repository-Ordner. `modSchema` wird dabei bewusst nicht exportiert, weil
+es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run` die Änderungen.

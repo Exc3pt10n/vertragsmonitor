@@ -1,0 +1,5 @@
+# Arbeitsmappen und Excel-Sperrdateien nicht ins Repository
+*.xlsm
+*.xlsx
+~$*
+__pycache__/

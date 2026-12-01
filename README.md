@@ -4,7 +4,19 @@ Excel-VBA-Anwendung zur Vertrags-, Budget- und Forecastüberwachung für interne
 Mitarbeiter auf Basis von SAP-Exporten (Bestellungen, CATS). SAP bleibt führend, Excel ist das
 Analyse-, Forecast- und Steuerungswerkzeug.
 
-**Status:** Konzeptphase – noch kein Anwendungscode. Vorhanden: Makro-Prüftest (`tools/smoketest`).
+**Status:** Phase 0 und 1 umgesetzt – Schema, Prüfwerkzeuge und automatischer Build.
+Noch keine Fachfunktionen. Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
+
+## Repository-Struktur
+
+| Ordner | Inhalt |
+|---|---|
+| `docs/` | Konzept (Kap. 1–20), Entwurf Verfahrensbeschreibung für BR/DSB |
+| `schema/` | Single Source of Truth: Blätter, Spalten, Vorbelegungen (CSV, UTF-8) |
+| `src/` | VBA-Quelltext (`modules/`, `classes/`, `workbook/`); `modSchema.bas` ist generiert |
+| `build/` | `modBootstrap.bas` (Build/Export) und Build-Anleitung |
+| `tools/` | Python-Prüfungen (`check_all.py`), Generator für `modSchema`, Makro-Prüftest |
+| `tests/results/` | Build- und Testprotokolle aus Windows |
 
 ## Konzept
 
@@ -18,6 +30,7 @@ Analyse-, Forecast- und Steuerungswerkzeug.
 | F | 13 Forecastmodell · 14 Ampellogik · 15 Berechnungslogik | [docs/06_Forecast_Ampel_Berechnung.md](docs/06_Forecast_Ampel_Berechnung.md) |
 | G | 16 Dashboards | [docs/07_Dashboards.md](docs/07_Dashboards.md) |
 | H | 17 MVP · 18 Roadmap 2.0 · 19 Risiken · 20 Implementierungsplan | [docs/08_Release_Risiken_Implementierung.md](docs/08_Release_Risiken_Implementierung.md) |
+| – | Verfahrensbeschreibung (Entwurf für BR/DSB) | [docs/09_Verfahrensbeschreibung_Entwurf.md](docs/09_Verfahrensbeschreibung_Entwurf.md) |
 
 ## Die wichtigsten Entscheidungen auf einen Blick
 

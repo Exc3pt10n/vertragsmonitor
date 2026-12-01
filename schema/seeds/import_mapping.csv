@@ -1,0 +1,25 @@
+# Vorschläge. VERTRAG (ZDP90) und CATS werden mit den Beispielexporten bestätigt bzw. angepasst.
+IMPORT_TYP;ZIELFELD;QUELLSPALTE;PFLICHT;FORMAT;BESCHREIBUNG
+VERTRAG;SAP_EBELN;Einkaufsbeleg|Bestellung|Bestellnummer|Bestell-Nr.|EBELN;TRUE;TEXT;ZDP90 - Vorschlag, mit Beispielexport bestätigen
+VERTRAG;SAP_EBELP;Position|Bestellposition|Pos.|EBELP;FALSE;TEXT;ZDP90 - Vorschlag
+VERTRAG;BUDGET_EUR;Nettobestellwert|Bestellwert|Nettowert|NETWR;TRUE;ZAHL_SAP;ZDP90 - Vorschlag
+VERTRAG;LIEFERANT_ID;Lieferant|Kreditor|LIFNR;FALSE;TEXT;ZDP90 - Vorschlag
+VERTRAG;LIEFERANT_NAME;Name des Lieferanten|Lieferantenname|Name 1|NAME1;FALSE;TEXT;ZDP90 - Vorschlag
+VERTRAG;BEZEICHNUNG;Kurztext|Bezeichnung|TXZ01;FALSE;TEXT;ZDP90 - Vorschlag
+VERTRAG;KONTIERUNG;PSP-Element|PSP Element|Projektstrukturplanelement|PS_PSP_PNR|POSID;FALSE;TEXT;ZDP90 - Vorschlag, sehr wichtig für CATS-Zuordnung
+VERTRAG;START;Gültigkeitsbeginn|Beginn|Leistungsbeginn|KDATB;FALSE;DATUM_DE;ZDP90 - Vorschlag
+VERTRAG;ENDE;Gültigkeitsende|Ende|Leistungsende|KDATE;FALSE;DATUM_DE;ZDP90 - Vorschlag
+VERTRAG;MENGE;Bestellmenge|Menge|MENGE;FALSE;ZAHL_SAP;ZDP90 - Vorschlag
+VERTRAG;MENGENEINHEIT;Bestellmengeneinheit|BestellME|Mengeneinheit|MEINS;FALSE;TEXT;ZDP90 - Vorschlag
+VERTRAG;TAGESSATZ;Nettopreis|Preis|NETPR;FALSE;ZAHL_SAP;ZDP90 - Vorschlag
+VERTRAG;SAP_KONTRAKT;Kontrakt|Rahmenvertrag|KONNR;FALSE;TEXT;ZDP90 - Vorschlag
+VERTRAG;LOESCHKZ;Löschkennzeichen|LOEKZ;FALSE;TEXT;ZDP90 - Vorschlag
+CATS;PERNR;Personalnummer|Pers.-Nr.|PersNr|PERNR;TRUE;TEXT;CATS - Vorschlag
+CATS;DATUM;Datum|Arbeitsdatum|Buchungsdatum|WORKDATE;TRUE;DATUM_DE;CATS - Vorschlag
+CATS;STUNDEN;Stunden|Anzahl|Anzahl Stunden|CATSHOURS;TRUE;ZAHL_SAP;CATS - Vorschlag
+CATS;KONTIERUNG;Empfänger-PSP-Element|PSP-Element|PSP Element|RPROJ|POSID;TRUE;TEXT;CATS - Vorschlag
+CATS;SAP_EBELN;Einkaufsbeleg|Bestellung|EBELN;FALSE;TEXT;CATS - laut K1 voraussichtlich nicht vorhanden
+CATS;SAP_EBELP;Position|EBELP;FALSE;TEXT;CATS - laut K1 voraussichtlich nicht vorhanden
+CATS;LEISTUNGSART;Leistungsart|LSTAR;FALSE;TEXT;CATS - Vorschlag
+CATS;CATS_STATUS;Status|Bearbeitungsstatus|STATUS;FALSE;TEXT;CATS - Vorschlag
+CATS;CATS_KEY;Zähler|COUNTER;FALSE;TEXT;CATS - Vorschlag

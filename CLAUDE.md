@@ -4,19 +4,26 @@ Das fachliche und technische Konzept liegt in `docs/` (Index im `README.md`). Es
 Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
 
 ## Grundsätzliches
-- Zielplattform: Excel 365 für **Windows**, VBA, Datei auf SharePoint. Keine Add-ins, keine Drittsoftware.
+- Zielplattform: Excel 365 für **Windows**, VBA. POC lokal, später SharePoint (Phase 10). Keine Add-ins, keine Drittsoftware.
 - Claude Code kann Excel/VBA **nicht ausführen**. Alles Prüfbare wird in Python geprüft
   (`tools/`), VBA-Tests führt der Entwickler unter Windows aus und legt die Protokolle in
   `tests/results/` ab. Jede Änderung endet mit einer kurzen Anleitung, was unter Windows zu testen ist.
-- Schema-Quelle ist `schema/tables.csv`; `modSchema.bas` wird daraus generiert, nie von Hand editiert.
+- Schema-Quelle: `schema/sheets.csv` (Blätter, Tabellen), `schema/columns.csv` (Spalten),
+  `schema/seeds.csv` + `schema/seeds/*.csv` (Vorbelegungen), `schema/schema_version.txt`.
+  `src/modules/modSchema.bas` wird mit `python3 tools/gen_modschema.py` erzeugt, nie von Hand editiert.
+  Strukturänderung = CSV anpassen, `schema_version.txt` erhöhen, modSchema neu erzeugen.
+- Build: `build/modBootstrap.bas` (Anleitung `build/ANLEITUNG.md`) erzeugt die Arbeitsmappe aus dem Repo.
+  Das Bootstrap-Modul ist bewusst eigenständig und darf keine anderen Module referenzieren.
 
 ## VBA-Konventionen
 - `Option Explicit` in jedem Modul. Keine `Select`/`Activate`/`ActiveSheet`-Logik.
-- Quelltext **nur ASCII**. Benutzertexte mit Umlauten über `T("schluessel")` aus `schema/texte.csv`.
+- Quelltext **nur ASCII**. Benutzertexte mit Umlauten über `T("schluessel")` aus `schema/seeds/texte.csv`.
 - Dateien `.bas`/`.cls` werden mit CRLF-Zeilenenden **im Repository** gespeichert (`.gitattributes`: `-text`), damit sie direkt importierbar sind; Klassen mit korrektem `VERSION 1.0 CLASS`-Header und
   `Attribute VB_Name`.
 - Tabellen-/Spaltennamen nur über Konstanten aus `modSchema`.
-- Datenzugriff nur über `clsTable`/Repositories, immer arraybasiert; Formulare enthalten keine
+- Datenzugriff nur über `clsTable`/Repositories (ab Phase 2; Infrastruktur nutzt `modData`), immer arraybasiert.
+  Tabellen auf geschützten Blättern lassen sich auch mit `UserInterfaceOnly` nicht erweitern – schreibende
+  Funktionen heben den Blattschutz kurz auf (siehe `modData`); Formulare enthalten keine
   Fachlogik und greifen nie direkt auf Blätter zu.
 - Late Binding für `Scripting.Dictionary`, `ADODB.Stream`, `VBIDE` usw.; keine zusätzlichen Verweise.
 - Jede öffentliche Einstiegsprozedur hat `On Error GoTo EH` und stellt im Fehlerpfad über
@@ -25,6 +32,6 @@ Abweichungen werden im Konzept nachgezogen, nicht nur im Code.
   Blätter `UI_`, `DB_`, `L_`, `D_`, `R_`, `S_`, `X_`.
 
 ## Prüfungen vor jedem Commit
-- `python3 tools/check_schema.py`
-- `python3 tools/lint_vba.py`
-- `python3 tools/reference_calc.py --check` (sobald vorhanden)
+- `python3 tools/normalize_vba.py` (CRLF setzen, nach dem Schreiben von VBA-Dateien)
+- `python3 tools/check_all.py` (modSchema aktuell, Schema-Konsistenz, VBA-Lint)
+- `python3 tools/reference_calc.py --check` (ab Phase 5/6)

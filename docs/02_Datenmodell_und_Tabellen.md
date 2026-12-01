@@ -422,6 +422,11 @@ Rotierend (max. 5.000 Zeilen).
 #### `tbl_Nummernkreis` (Blatt `S_Nummernkreis`)
 `OBJEKT`, `PRAEFIX`, `STELLEN`, `LETZTE_NR`.
 
+#### `tbl_Text` (Blatt `S_Text`)
+`SCHLUESSEL`, `TEXT` – alle Benutzertexte (mit Umlauten, Platzhalter `{0}`…, `{n}` = Zeilenumbruch).
+*Begründung:* Der VBA-Editor importiert Quelltext als ANSI; Umlaute im Code würden beim Import aus
+UTF-8-Dateien zerstört. Texte liegen deshalb als Daten vor und sind zentral pflegbar.
+
 #### `tbl_Sperre` (Blatt `S_System`) – Single-Writer-Sperre
 `GESPERRT_VON`, `GESPERRT_SEIT`, `VORGANG`. Sperren älter als 2 h gelten als verwaist und dürfen
 von ADMIN gelöst werden.

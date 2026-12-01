@@ -1,0 +1,15 @@
+# Benutzertexte. {0}..{9} = Platzhalter, {n} = Zeilenumbruch
+SCHLUESSEL;TEXT
+APP_TITEL;Vertragsmonitor
+ERR_UNERWARTET;Es ist ein unerwarteter Fehler aufgetreten.{n}{n}Modul: {0}{n}Prozedur: {1}{n}Fehler {2}: {3}{n}{n}Der Fehler wurde im Protokoll gespeichert.
+ERR_TABELLE_FEHLT;Die Tabelle „{0}“ wurde nicht gefunden. Bitte den Build erneut ausführen.
+ERR_SPALTE_FEHLT;Die Spalte „{1}“ fehlt in Tabelle „{0}“.
+ERR_CONFIG_FEHLT;Der Konfigurationsparameter „{0}“ fehlt.
+WARN_SCHEMA_VERSION;Die Datenstruktur dieser Datei (Version {0}) passt nicht zur Programmversion (Schema {1}). Bitte den Build erneut ausführen.
+START_TITEL;Vertragsmonitor
+START_UNTERTITEL;Vertrags-, Budget- und Forecastüberwachung auf Basis von SAP-Exporten
+START_VERSION;Programmversion
+START_SCHEMA;Schemaversion
+START_BUILD;Letzter Build
+START_HINWEIS;Proof of Concept – Funktionen folgen in den nächsten Phasen.
+SELFCHECK_OK;Selbsttest erfolgreich.

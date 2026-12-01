@@ -113,12 +113,12 @@ vertragsmonitor/
 ├── README.md                    Übersicht + Konzeptindex
 ├── docs/                        Dieses Konzept, später Anwender-/Admin-/Entwicklerhandbuch
 ├── schema/
-│   ├── tables.csv               Tabelle;Spalte;Typ;Pflicht;Quelle;Format;Beschreibung (Single Source of Truth)
-│   ├── config_defaults.csv      Default-Konfiguration
-│   ├── thresholds.csv           Default-Schwellwerte
-│   ├── import_mapping.csv       Default-Spaltenmapping
-│   ├── texte.csv                UI-Texte (UTF-8, mit Umlauten)
-│   └── forms/*.yaml|csv         Formular-Layoutdefinitionen (Controls, Position, Eigenschaften)
+│   ├── sheets.csv               Blätter in Reihenfolge, zugehörige Tabelle
+│   ├── columns.csv              Tabelle;Spalte;Typ;Pflicht;Quelle;Schlüssel;Beschreibung (Single Source of Truth)
+│   ├── schema_version.txt       Schemaversion
+│   ├── seeds.csv                Zuordnung Vorbelegungsdatei -> Tabelle
+│   ├── seeds/*.csv              Konfiguration, Schwellwerte, Import-Mapping, Nummernkreise, Saison, Texte
+│   └── forms/                   Formular-Layoutdefinitionen (ab Phase 3)
 ├── src/
 │   ├── modules/*.bas            Standardmodule
 │   ├── classes/*.cls            Klassenmodule
@@ -143,9 +143,9 @@ vertragsmonitor/
 | Regel | Grund |
 |---|---|
 | `.bas/.cls`-Dateien mit **CRLF** (`.gitattributes: *.bas *.cls text eol=crlf`) | VBE-Import erwartet CRLF |
-| VBA-Quelltext **nur ASCII**; Texte mit Umlauten über `T("schluessel")` aus `tbl_Text` (geladen aus `schema/texte.csv` per `ADODB.Stream` UTF-8) | VBE importiert ANSI; UTF-8-Umlaute würden zerstört. Nebeneffekt: Texte zentral pflegbar |
+| VBA-Quelltext **nur ASCII**; Texte mit Umlauten über `T("schluessel")` aus `tbl_Text` (geladen aus `schema/seeds/texte.csv`) | VBE importiert ANSI; UTF-8-Umlaute würden zerstört. Nebeneffekt: Texte zentral pflegbar |
 | `Option Explicit` in jedem Modul; keine `Select`/`Activate`; keine impliziten Blattreferenzen | Robustheit |
-| Tabellen- und Spaltennamen nur über Konstanten aus `modSchema` (generiert aus `tables.csv`) | Eine Wahrheit; `check_schema.py` prüft |
+| Tabellen- und Spaltennamen nur über Konstanten aus `modSchema` (generiert aus `columns.csv`) | Eine Wahrheit; `check_schema.py` prüft |
 | Jede öffentliche Einstiegsprozedur: Fehlerhandler + `modApp.EndBulk` im Fehlerpfad | Excel nie im Handmodus zurücklassen |
 | Late Binding für alle externen Objekte | Keine Verweisprobleme |
 | Klassen-Header-Attribute (`VERSION 1.0 CLASS`, `Attribute VB_Name` …) korrekt | Sonst importiert VBE Klassen als Standardmodule |
@@ -164,12 +164,12 @@ menschlicher Tests und Abstimmung.
   (Spaltenüberschriften + 20 Zeilen) bereitstellen; **Makro-Prüftest** ausführen
   (`tools/smoketest/ANLEITUNG.md`) → klärt K7; Verfahrensbeschreibung für BR/DSB abstimmen
   (Zweck, Datenfelder, Auswertungen, Zugriffe, Löschfristen – Claude Code liefert den Entwurf).
-- **Claude Code:** `CLAUDE.md`, `.gitattributes`, Ordnerstruktur, `schema/tables.csv` aus Kap. 9,
+- **Claude Code:** `CLAUDE.md`, `.gitattributes`, Ordnerstruktur, `schema/` (sheets, columns, seeds) aus Kap. 9,
   `check_schema.py`, `lint_vba.py`.
 - **Abnahme:** Schema vollständig, Skripte laufen grün.
 
 #### Phase 1 – Bootstrap & Build (3–4 PT)
-- **Claude Code:** `modBootstrap` (Run: Module importieren, Blätter/ListObjects aus `tables.csv`
+- **Claude Code:** `modBootstrap` (Run: Module importieren, Blätter/ListObjects aus `schema/`
   anlegen, Defaults laden, Schutz setzen; ExportAll: Module zurück ins Repo), `modSchema` (generiert
   per Python aus CSV), `modApp`, `modErr`, `modLog`, `modConfig`, `modText`.
 - **Mensch:** Leere `.xlsm` anlegen, Bootstrap importieren, `Build.Run` ausführen, Ergebnis/Log melden.
@@ -252,7 +252,7 @@ eher am unteren Ende, der menschliche Test- und Klärungsanteil bleibt jedoch be
 ### 20.6 Beispiel-Auftrag für die erste Umsetzungssitzung
 
 > Setze Phase 0 und Phase 1 aus `docs/08_Release_Risiken_Implementierung.md` um.
-> Lege `schema/tables.csv` vollständig gemäß `docs/02_Datenmodell_und_Tabellen.md` Kap. 9 an,
+> Lege `schema/columns.csv` vollständig gemäß `docs/02_Datenmodell_und_Tabellen.md` Kap. 9 an,
 > erstelle `tools/check_schema.py`, `tools/lint_vba.py` und den Generator für `modSchema.bas`.
 > Implementiere `build/modBootstrap.bas` sowie `modApp`, `modErr`, `modLog`, `modConfig`, `modText`
 > gemäß den Regeln in `CLAUDE.md`. Liefere am Ende eine Schritt-für-Schritt-Anleitung, wie ich den

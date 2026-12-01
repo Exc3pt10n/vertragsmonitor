@@ -1,0 +1,371 @@
+# Spaltendefinitionen aller Tabellen (Single Source of Truth). Reihenfolge = Spaltenreihenfolge.
+# TYP: TEXT DATUM DATUMZEIT ZAHL GANZZAHL PROZENT BOOL WERT | PFLICHT/SCHLUESSEL: 1/0 | QUELLE: S=SAP E=Excel C=berechnet Y=System
+TABELLE;SPALTE;TYP;PFLICHT;QUELLE;SCHLUESSEL;BESCHREIBUNG
+tbl_Mitarbeiter;MA_ID;TEXT;1;Y;1;Technischer Schlüssel MA000001
+tbl_Mitarbeiter;PERNR;TEXT;0;S;0;SAP-Personalnummer (Pflicht wenn CATS_RELEVANT)
+tbl_Mitarbeiter;NACHNAME;TEXT;1;E;0;Nachname
+tbl_Mitarbeiter;VORNAME;TEXT;1;E;0;Vorname
+tbl_Mitarbeiter;MA_ART;TEXT;1;E;0;INTERN oder EXTERN
+tbl_Mitarbeiter;OE;TEXT;0;E;0;Organisationseinheit
+tbl_Mitarbeiter;KOSTENSTELLE;TEXT;0;E;0;Kostenstelle
+tbl_Mitarbeiter;LIEFERANT_ID;TEXT;0;E;0;Default-Lieferant (extern)
+tbl_Mitarbeiter;EINTRITT;DATUM;0;E;0;Eintrittsdatum
+tbl_Mitarbeiter;AUSTRITT;DATUM;0;E;0;Austrittsdatum (begrenzt Forecast)
+tbl_Mitarbeiter;STATUS;TEXT;1;E;0;AKTIV / INAKTIV / AUSGESCHIEDEN
+tbl_Mitarbeiter;CATS_RELEVANT;BOOL;1;E;0;Werden CATS-Buchungen erwartet
+tbl_Mitarbeiter;BEMERKUNG;TEXT;0;E;0;Freitext
+tbl_Mitarbeiter;AKTIV;BOOL;1;Y;0;Soft-Delete-Kennzeichen
+tbl_Mitarbeiter;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Mitarbeiter;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Mitarbeiter;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Mitarbeiter;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Lieferant;LIEFERANT_ID;TEXT;1;S;1;SAP-Kreditornummer
+tbl_Lieferant;NAME;TEXT;1;S;0;Name
+tbl_Lieferant;AKTIV;BOOL;1;Y;0;Soft-Delete
+tbl_Lieferant;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Lieferant;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Lieferant;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Lieferant;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Projekt;PROJEKT_ID;TEXT;1;E;1;Projektdefinition oder eigener Schlüssel
+tbl_Projekt;PROJEKTNAME;TEXT;1;E;0;Name
+tbl_Projekt;VERANTWORTLICHER;TEXT;0;E;0;Projektverantwortlicher
+tbl_Projekt;BUDGET_EUR;ZAHL;0;E;0;Projektbudget
+tbl_Projekt;STATUS;TEXT;1;E;0;PLANUNG / AKTIV / ABGESCHLOSSEN
+tbl_Projekt;AKTIV;BOOL;1;Y;0;Soft-Delete
+tbl_Projekt;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Projekt;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Projekt;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Projekt;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Kontierung;KONTIERUNG;TEXT;1;E;1;PSP-Element/Auftrag/KST oder Muster
+tbl_Kontierung;KONT_TYP;TEXT;1;E;0;PSP / AUFTRAG / KST
+tbl_Kontierung;PROJEKT_ID;TEXT;1;E;0;Projekt
+tbl_Kontierung;PRIORITAET;GANZZAHL;1;E;0;Niedrigste gewinnt bei mehreren Treffern
+tbl_Kontierung;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Kontierung;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Kontierung;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Kontierung;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Vertrag;VERTRAG_ID;TEXT;1;Y;1;Technischer Schlüssel V000001
+tbl_Vertrag;VERTRAGSNR;TEXT;0;E;0;Interne Vertragsnummer
+tbl_Vertrag;SAP_EBELN;TEXT;0;S;0;Bestellnummer
+tbl_Vertrag;SAP_EBELP;TEXT;0;S;0;Bestellposition
+tbl_Vertrag;SAP_KONTRAKT;TEXT;0;S;0;Kontrakt/Rahmenvertrag
+tbl_Vertrag;KONTIERUNG;TEXT;0;S;0;PSP-Element der Position (Hauptregel CATS-Zuordnung)
+tbl_Vertrag;VERTRAGSGRUPPE_ID;TEXT;0;E;0;Bündelung mehrerer Positionen
+tbl_Vertrag;BEZEICHNUNG;TEXT;1;S;0;Kurztext
+tbl_Vertrag;PROJEKT_ID;TEXT;1;E;0;Projekt
+tbl_Vertrag;PROJEKTLEITER;TEXT;0;E;0;Projektleiter
+tbl_Vertrag;VERTRAGSVERANTW;TEXT;1;E;0;Entscheidet über Verlängerung
+tbl_Vertrag;LIEFERANT_ID;TEXT;0;S;0;Lieferant (leer bei intern)
+tbl_Vertrag;VERTRAGSART;TEXT;1;E;0;EXTERN_DL / EXTERN_ANUE / EXTERN_WERK / INTERN
+tbl_Vertrag;STATUS;TEXT;1;E;0;ENTWURF / AKTIV / ABGELAUFEN / GEKUENDIGT / STORNIERT / ABGESCHLOSSEN
+tbl_Vertrag;START;DATUM;1;S;0;Vertragsbeginn
+tbl_Vertrag;ENDE;DATUM;1;S;0;Vertragsende
+tbl_Vertrag;VERL_OPTION;BOOL;1;E;0;Verlängerungsoption vorhanden
+tbl_Vertrag;VERL_OPTION_BIS;DATUM;0;E;0;Spätestes Ende bei Ausübung
+tbl_Vertrag;VERL_BEDARF;TEXT;0;E;0;UNKLAR / JA / NEIN
+tbl_Vertrag;KUEND_FRIST_TAGE;GANZZAHL;0;E;0;Kündigungsfrist in Tagen
+tbl_Vertrag;BESCHAFF_VORLAUF_TAGE;GANZZAHL;0;E;0;Leer = Default aus Konfiguration
+tbl_Vertrag;ABRECH_EINHEIT;TEXT;1;E;0;TAG / STUNDE
+tbl_Vertrag;STD_JE_PT;ZAHL;0;E;0;Leer = Default (8)
+tbl_Vertrag;BUDGET_PT;ZAHL;1;S;0;Beauftragte Menge in PT
+tbl_Vertrag;BUDGET_EUR;ZAHL;1;S;0;Bestellwert
+tbl_Vertrag;MAX_PT;ZAHL;0;E;0;Obergrenze inkl. Optionen
+tbl_Vertrag;MAX_EUR;ZAHL;0;E;0;Obergrenze inkl. Optionen
+tbl_Vertrag;VORGAENGER_ID;TEXT;0;E;0;Vorgängervertrag
+tbl_Vertrag;BEMERKUNG;TEXT;0;E;0;Freitext
+tbl_Vertrag;IMPORT_ID;TEXT;0;Y;0;Letzter ändernder Import
+tbl_Vertrag;AKTIV;BOOL;1;Y;0;Soft-Delete
+tbl_Vertrag;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Vertrag;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Vertrag;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Vertrag;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Vertragsgruppe;VERTRAGSGRUPPE_ID;TEXT;1;Y;1;Technischer Schlüssel G000001
+tbl_Vertragsgruppe;BEZEICHNUNG;TEXT;1;E;0;Bezeichnung
+tbl_Vertragsgruppe;GRUPPIERUNG;TEXT;1;E;0;BESTELLUNG / KONTRAKT / MANUELL
+tbl_Vertragsgruppe;SAP_REFERENZ;TEXT;0;S;0;Bestell- oder Kontraktnummer
+tbl_Vertragsgruppe;AKTIV;BOOL;1;Y;0;Soft-Delete
+tbl_Vertragsgruppe;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Vertragsgruppe;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Vertragsgruppe;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Vertragsgruppe;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Kondition;KONDITION_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_Kondition;VERTRAG_ID;TEXT;1;E;0;Vertrag
+tbl_Kondition;GUELTIG_AB;DATUM;1;E;0;Gültig ab
+tbl_Kondition;GUELTIG_BIS;DATUM;1;E;0;Gültig bis
+tbl_Kondition;TAGESSATZ;ZAHL;1;E;0;EUR je PT
+tbl_Kondition;STUNDENSATZ;ZAHL;0;E;0;Informativ
+tbl_Kondition;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Kondition;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Kondition;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Kondition;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Vertragsaenderung;AEND_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_Vertragsaenderung;VERTRAG_ID;TEXT;1;Y;0;Vertrag
+tbl_Vertragsaenderung;DATUM;DATUM;1;Y;0;Datum
+tbl_Vertragsaenderung;ART;TEXT;1;Y;0;BUDGET / LAUFZEIT / SATZ / STATUS
+tbl_Vertragsaenderung;WERT_ALT;TEXT;0;Y;0;Alter Wert
+tbl_Vertragsaenderung;WERT_NEU;TEXT;0;Y;0;Neuer Wert
+tbl_Vertragsaenderung;GRUND;TEXT;0;E;0;Begründung
+tbl_Vertragsaenderung;QUELLE;TEXT;1;Y;0;IMPORT / MANUELL
+tbl_Vertragsaenderung;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Vertragsaenderung;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Vertragsaenderung;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Vertragsaenderung;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Zuordnung;ZUORDNUNG_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_Zuordnung;VERTRAG_ID;TEXT;1;E;0;Vertrag
+tbl_Zuordnung;MA_ID;TEXT;1;E;0;Mitarbeiter
+tbl_Zuordnung;GUELTIG_AB;DATUM;1;E;0;Gültig ab
+tbl_Zuordnung;GUELTIG_BIS;DATUM;1;E;0;Gültig bis
+tbl_Zuordnung;KONTINGENT_PT;ZAHL;0;E;0;Personenanteil am Budget
+tbl_Zuordnung;AUSLASTUNG_PCT;PROZENT;0;E;0;Geplante Auslastung
+tbl_Zuordnung;AKTIV;BOOL;1;Y;0;Soft-Delete
+tbl_Zuordnung;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Zuordnung;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Zuordnung;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Zuordnung;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_CATS;CATS_KEY;TEXT;0;S;0;SAP-Zähler falls exportiert
+tbl_CATS;PERNR;TEXT;1;S;0;Personalnummer
+tbl_CATS;MA_ID;TEXT;0;C;0;Aufgelöst über PERNR
+tbl_CATS;DATUM;DATUM;1;S;0;Leistungsdatum
+tbl_CATS;STUNDEN;ZAHL;1;S;0;Stunden (vorzeichenbehaftet)
+tbl_CATS;KONTIERUNG;TEXT;0;S;0;PSP/Auftrag/KST
+tbl_CATS;SAP_EBELN;TEXT;0;S;0;Bestellbezug
+tbl_CATS;SAP_EBELP;TEXT;0;S;0;Bestellposition
+tbl_CATS;LEISTUNGSART;TEXT;0;S;0;Leistungsart
+tbl_CATS;CATS_STATUS;TEXT;0;S;0;Status
+tbl_CATS;PROJEKT_ID;TEXT;0;C;0;Über tbl_Kontierung
+tbl_CATS;VERTRAG_ID;TEXT;0;C;0;Über Regelkaskade
+tbl_CATS;ZUORD_REGEL;TEXT;0;C;0;R0..R5 / OFFEN
+tbl_CATS;PT;ZAHL;0;C;0;Personentage
+tbl_CATS;EUR;ZAHL;0;C;0;Bewertung mit Tagessatz am Datum
+tbl_CATS;JAHR;GANZZAHL;0;C;0;Aus Datum
+tbl_CATS;MONAT;GANZZAHL;0;C;0;Aus Datum
+tbl_CATS;IMPORT_ID;TEXT;1;Y;0;Import
+tbl_CATS_Override;OVERRIDE_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_CATS_Override;PERNR;TEXT;1;E;0;Personalnummer
+tbl_CATS_Override;KONTIERUNG;TEXT;0;E;0;Leer = alle
+tbl_CATS_Override;GUELTIG_AB;DATUM;1;E;0;Gültig ab
+tbl_CATS_Override;GUELTIG_BIS;DATUM;1;E;0;Gültig bis
+tbl_CATS_Override;VERTRAG_ID;TEXT;1;E;0;Zielvertrag oder IGNORIEREN
+tbl_CATS_Override;BEGRUENDUNG;TEXT;1;E;0;Begründung
+tbl_CATS_Override;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_CATS_Override;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_CATS_Override;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_CATS_Override;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_CATS_Monat;VERTRAG_ID;TEXT;1;C;0;Vertrag oder OFFEN
+tbl_CATS_Monat;MA_ID;TEXT;0;C;0;Mitarbeiter
+tbl_CATS_Monat;PROJEKT_ID;TEXT;0;C;0;Projekt
+tbl_CATS_Monat;PERIODE;GANZZAHL;1;C;0;JJJJMM
+tbl_CATS_Monat;STUNDEN;ZAHL;0;C;0;Stunden
+tbl_CATS_Monat;PT;ZAHL;0;C;0;Personentage
+tbl_CATS_Monat;EUR;ZAHL;0;C;0;Bewertung
+tbl_CATS_Monat;ARBEITSTAGE;ZAHL;0;C;0;Arbeitstage im Vertragszeitraum
+tbl_Massnahme;MASSNAHME_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_Massnahme;VERTRAG_ID;TEXT;1;E;0;Vertrag
+tbl_Massnahme;TITEL;TEXT;1;E;0;Titel
+tbl_Massnahme;BESCHREIBUNG;TEXT;0;E;0;Beschreibung
+tbl_Massnahme;VERANTWORTLICH;TEXT;1;E;0;Verantwortlich
+tbl_Massnahme;FAELLIG;DATUM;1;E;0;Fällig
+tbl_Massnahme;STATUS;TEXT;1;E;0;OFFEN / IN_ARBEIT / ERLEDIGT
+tbl_Massnahme;ERGEBNIS;TEXT;0;E;0;Ergebnis
+tbl_Massnahme;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_Massnahme;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_Massnahme;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_Massnahme;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_ForecastOverride;OVERRIDE_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_ForecastOverride;VERTRAG_ID;TEXT;1;E;0;Vertrag
+tbl_ForecastOverride;ART;TEXT;1;E;0;RATE / END_PT / ENDE_EINSATZ
+tbl_ForecastOverride;WERT;WERT;1;E;0;Zahl oder Datum je nach ART
+tbl_ForecastOverride;GUELTIG_BIS;DATUM;1;E;0;Läuft automatisch aus
+tbl_ForecastOverride;BEGRUENDUNG;TEXT;1;E;0;Begründung
+tbl_ForecastOverride;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
+tbl_ForecastOverride;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
+tbl_ForecastOverride;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
+tbl_ForecastOverride;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
+tbl_Kennzahl;VERTRAG_ID;TEXT;1;C;1;Vertrag
+tbl_Kennzahl;PROJEKT_ID;TEXT;0;C;0;
+tbl_Kennzahl;LIEFERANT_ID;TEXT;0;C;0;
+tbl_Kennzahl;VERTRAGSART;TEXT;0;C;0;
+tbl_Kennzahl;STATUS;TEXT;0;C;0;
+tbl_Kennzahl;BEZEICHNUNG;TEXT;0;C;0;
+tbl_Kennzahl;MA_NAMEN;TEXT;0;C;0;Zugeordnete Mitarbeiter
+tbl_Kennzahl;DATENSTAND;DATUM;0;C;0;
+tbl_Kennzahl;START;DATUM;0;C;0;
+tbl_Kennzahl;ENDE;DATUM;0;C;0;
+tbl_Kennzahl;ENTSCHEIDUNG_BIS;DATUM;0;C;0;
+tbl_Kennzahl;LAUFZEIT_AT;ZAHL;0;C;0;
+tbl_Kennzahl;VERGANGEN_AT;ZAHL;0;C;0;
+tbl_Kennzahl;REST_AT;ZAHL;0;C;0;
+tbl_Kennzahl;REST_KT;GANZZAHL;0;C;0;
+tbl_Kennzahl;ZEIT_PCT;PROZENT;0;C;0;
+tbl_Kennzahl;BUDGET_PT;ZAHL;0;C;0;
+tbl_Kennzahl;BUDGET_EUR;ZAHL;0;C;0;
+tbl_Kennzahl;IST_PT;ZAHL;0;C;0;
+tbl_Kennzahl;IST_EUR;ZAHL;0;C;0;
+tbl_Kennzahl;VERBRAUCH_PT_PCT;PROZENT;0;C;0;
+tbl_Kennzahl;VERBRAUCH_EUR_PCT;PROZENT;0;C;0;
+tbl_Kennzahl;REST_PT;ZAHL;0;C;0;
+tbl_Kennzahl;REST_EUR;ZAHL;0;C;0;
+tbl_Kennzahl;SOLL_PT;ZAHL;0;C;0;
+tbl_Kennzahl;BURN_INDEX;ZAHL;0;C;0;
+tbl_Kennzahl;AVG_PT_MONAT;ZAHL;0;C;0;
+tbl_Kennzahl;AVG_EUR_MONAT;ZAHL;0;C;0;
+tbl_Kennzahl;RATE_3M;ZAHL;0;C;0;
+tbl_Kennzahl;RATE_6M;ZAHL;0;C;0;
+tbl_Kennzahl;RATE_GES;ZAHL;0;C;0;
+tbl_Kennzahl;RATE_FC;ZAHL;0;C;0;
+tbl_Kennzahl;FC_PT_ENDE;ZAHL;0;C;0;
+tbl_Kennzahl;FC_EUR_ENDE;ZAHL;0;C;0;
+tbl_Kennzahl;FC_PT_MIN;ZAHL;0;C;0;
+tbl_Kennzahl;FC_PT_MAX;ZAHL;0;C;0;
+tbl_Kennzahl;FC_ABW_PT;ZAHL;0;C;0;
+tbl_Kennzahl;FC_ABW_EUR;ZAHL;0;C;0;
+tbl_Kennzahl;FC_ABW_PCT;PROZENT;0;C;0;
+tbl_Kennzahl;MEHRKOSTEN_EUR;ZAHL;0;C;0;
+tbl_Kennzahl;PT_UEBERSCHREITUNG;ZAHL;0;C;0;
+tbl_Kennzahl;REICHWEITE_DATUM;DATUM;0;C;0;
+tbl_Kennzahl;RESTREICHWEITE_MONATE;ZAHL;0;C;0;
+tbl_Kennzahl;TREND;TEXT;0;C;0;
+tbl_Kennzahl;TREND_STEIGUNG;ZAHL;0;C;0;
+tbl_Kennzahl;FC_METHODE;TEXT;0;C;0;
+tbl_Kennzahl;OVERRIDE_AKTIV;BOOL;0;C;0;
+tbl_Kennzahl;AMPEL;TEXT;0;C;0;
+tbl_Kennzahl;AMPEL_WERT;GANZZAHL;0;C;0;
+tbl_Kennzahl;AMPEL_GRUND;TEXT;0;C;0;
+tbl_Kennzahl;EXPOSURE_EUR;ZAHL;0;C;0;
+tbl_Kennzahl;RISIKO_SCORE;ZAHL;0;C;0;
+tbl_Ampel_Detail;VERTRAG_ID;TEXT;1;C;0;
+tbl_Ampel_Detail;INDIKATOR;TEXT;1;C;0;
+tbl_Ampel_Detail;MESSWERT;WERT;0;C;0;
+tbl_Ampel_Detail;GELB_AB;ZAHL;0;C;0;
+tbl_Ampel_Detail;ROT_AB;ZAHL;0;C;0;
+tbl_Ampel_Detail;ERGEBNIS;TEXT;1;C;0;GRUEN / GELB / ROT / GRAU / NA
+tbl_Ampel_Detail;TEXT;TEXT;0;C;0;Begründung
+tbl_Forecast_Monat;VERTRAG_ID;TEXT;1;C;0;
+tbl_Forecast_Monat;PERIODE;GANZZAHL;1;C;0;JJJJMM
+tbl_Forecast_Monat;TYP;TEXT;1;C;0;IST / FC
+tbl_Forecast_Monat;PT;ZAHL;0;C;0;
+tbl_Forecast_Monat;EUR;ZAHL;0;C;0;
+tbl_Forecast_Monat;KUM_PT;ZAHL;0;C;0;
+tbl_Forecast_Monat;KUM_EUR;ZAHL;0;C;0;
+tbl_Forecast_Monat;BUDGET_PT;ZAHL;0;C;0;
+tbl_Forecast_Monat;BUDGET_EUR;ZAHL;0;C;0;
+tbl_Snapshot;DATENSTAND;DATUM;1;C;1;
+tbl_Snapshot;VERTRAG_ID;TEXT;1;C;1;
+tbl_Snapshot;IST_PT;ZAHL;0;C;0;
+tbl_Snapshot;IST_EUR;ZAHL;0;C;0;
+tbl_Snapshot;FC_PT_ENDE;ZAHL;0;C;0;
+tbl_Snapshot;FC_EUR_ENDE;ZAHL;0;C;0;
+tbl_Snapshot;BUDGET_PT;ZAHL;0;C;0;
+tbl_Snapshot;BUDGET_EUR;ZAHL;0;C;0;
+tbl_Snapshot;AMPEL;TEXT;0;C;0;
+tbl_Snapshot;RATE_FC;ZAHL;0;C;0;
+tbl_Snapshot;IMPORT_ID;TEXT;0;C;0;
+tbl_MA_Kennzahl;MA_ID;TEXT;1;C;1;
+tbl_MA_Kennzahl;NAME;TEXT;0;C;0;
+tbl_MA_Kennzahl;MA_ART;TEXT;0;C;0;
+tbl_MA_Kennzahl;DATENSTAND;DATUM;0;C;0;
+tbl_MA_Kennzahl;ANZ_VERTRAEGE_AKTIV;GANZZAHL;0;C;0;
+tbl_MA_Kennzahl;IST_PT;ZAHL;0;C;0;
+tbl_MA_Kennzahl;FC_PT;ZAHL;0;C;0;
+tbl_MA_Kennzahl;IST_EUR;ZAHL;0;C;0;
+tbl_MA_Kennzahl;FC_EUR;ZAHL;0;C;0;
+tbl_MA_Kennzahl;AUSLASTUNG_PCT;PROZENT;0;C;0;
+tbl_MA_Kennzahl;ANZ_KRITISCH;GANZZAHL;0;C;0;
+tbl_MA_Kennzahl;AMPEL;TEXT;0;C;0;
+tbl_MA_Kennzahl;AMPEL_WERT;GANZZAHL;0;C;0;
+tbl_MA_Kennzahl;AMPEL_GRUND;TEXT;0;C;0;
+tbl_Projekt_Kennzahl;PROJEKT_ID;TEXT;1;C;1;
+tbl_Projekt_Kennzahl;PROJEKTNAME;TEXT;0;C;0;
+tbl_Projekt_Kennzahl;VERANTWORTLICHER;TEXT;0;C;0;
+tbl_Projekt_Kennzahl;DATENSTAND;DATUM;0;C;0;
+tbl_Projekt_Kennzahl;BUDGET_EUR;ZAHL;0;C;0;Projektbudget
+tbl_Projekt_Kennzahl;SUMME_VERTRAGSBUDGET_EUR;ZAHL;0;C;0;
+tbl_Projekt_Kennzahl;IST_EUR;ZAHL;0;C;0;
+tbl_Projekt_Kennzahl;FC_EUR;ZAHL;0;C;0;
+tbl_Projekt_Kennzahl;MEHRKOSTEN_EUR;ZAHL;0;C;0;
+tbl_Projekt_Kennzahl;EXPOSURE_EUR;ZAHL;0;C;0;
+tbl_Projekt_Kennzahl;ANZ_VERTRAEGE;GANZZAHL;0;C;0;
+tbl_Projekt_Kennzahl;ANZ_ROT;GANZZAHL;0;C;0;
+tbl_Projekt_Kennzahl;ANZ_GELB;GANZZAHL;0;C;0;
+tbl_Projekt_Kennzahl;ANZ_GRAU;GANZZAHL;0;C;0;
+tbl_Projekt_Kennzahl;AMPEL;TEXT;0;C;0;
+tbl_Projekt_Kennzahl;AMPEL_WERT;GANZZAHL;0;C;0;
+tbl_Projekt_Kennzahl;AMPEL_GRUND;TEXT;0;C;0;
+tbl_Config;SCHLUESSEL;TEXT;1;E;1;Parametername
+tbl_Config;WERT;WERT;0;E;0;Wert (Typ siehe TYP)
+tbl_Config;TYP;TEXT;1;E;0;NUM / TEXT / BOOL / DATUM
+tbl_Config;BESCHREIBUNG;TEXT;0;E;0;Beschreibung
+tbl_Schwellwert;INDIKATOR;TEXT;1;E;1;Indikatorcode
+tbl_Schwellwert;GILT_FUER_ART;TEXT;0;E;1;Leer = alle Vertragsarten
+tbl_Schwellwert;AKTIV;BOOL;1;E;0;Indikator aktiv
+tbl_Schwellwert;GELB_AB;ZAHL;0;E;0;Schwelle Gelb
+tbl_Schwellwert;ROT_AB;ZAHL;0;E;0;Schwelle Rot
+tbl_Schwellwert;RICHTUNG;TEXT;1;E;0;Vergleich: >= <= > <
+tbl_Schwellwert;BESCHREIBUNG;TEXT;0;E;0;Beschreibung
+tbl_Feiertag;DATUM;DATUM;1;E;1;Datum
+tbl_Feiertag;BUNDESLAND;TEXT;1;E;1;ALLE oder Kürzel
+tbl_Feiertag;BEZEICHNUNG;TEXT;1;E;0;Name
+tbl_Feiertag;FAKTOR;ZAHL;1;E;0;1 = frei, 0,5 = halber Tag
+tbl_Saison;MONAT;GANZZAHL;1;E;1;1-12
+tbl_Saison;FAKTOR_MANUELL;ZAHL;0;E;0;
+tbl_Saison;FAKTOR_BERECHNET;ZAHL;0;C;0;
+tbl_Saison;FAKTOR_AKTIV;ZAHL;0;C;0;
+tbl_ImportMapping;IMPORT_TYP;TEXT;1;E;1;VERTRAG / CATS / MITARBEITER
+tbl_ImportMapping;ZIELFELD;TEXT;1;E;1;Feld im Tool
+tbl_ImportMapping;QUELLSPALTE;TEXT;1;E;0;Spaltenüberschriften, Alternativen mit | getrennt
+tbl_ImportMapping;PFLICHT;BOOL;1;E;0;Pflichtfeld
+tbl_ImportMapping;FORMAT;TEXT;1;E;0;TEXT / DATUM_DE / ZAHL_DE / ZAHL_SAP
+tbl_ImportMapping;BESCHREIBUNG;TEXT;0;E;0;
+tbl_Import;IMPORT_ID;TEXT;1;Y;1;
+tbl_Import;IMPORT_TYP;TEXT;1;Y;0;
+tbl_Import;ZEITPUNKT;DATUMZEIT;1;Y;0;
+tbl_Import;BENUTZER;TEXT;1;Y;0;
+tbl_Import;DATEINAME;TEXT;0;Y;0;
+tbl_Import;DATEIGROESSE;ZAHL;0;Y;0;
+tbl_Import;DATEI_AENDERUNG;DATUMZEIT;0;Y;0;
+tbl_Import;DATEI_HASH;TEXT;0;Y;0;
+tbl_Import;PERIODE_VON;DATUM;0;Y;0;
+tbl_Import;PERIODE_BIS;DATUM;0;Y;0;
+tbl_Import;ZEILEN_GELESEN;GANZZAHL;0;Y;0;
+tbl_Import;ZEILEN_NEU;GANZZAHL;0;Y;0;
+tbl_Import;ZEILEN_GEAENDERT;GANZZAHL;0;Y;0;
+tbl_Import;ZEILEN_ERSETZT;GANZZAHL;0;Y;0;
+tbl_Import;ZEILEN_FEHLER;GANZZAHL;0;Y;0;
+tbl_Import;ZEILEN_OFFEN;GANZZAHL;0;Y;0;
+tbl_Import;STD_GESAMT;ZAHL;0;Y;0;
+tbl_Import;STD_ZUGEORDNET;ZAHL;0;Y;0;
+tbl_Import;STATUS;TEXT;1;Y;0;
+tbl_Import;BEMERKUNG;TEXT;0;Y;0;
+tbl_ImportFehler;IMPORT_ID;TEXT;1;Y;0;
+tbl_ImportFehler;ZEILE;GANZZAHL;0;Y;0;
+tbl_ImportFehler;FELD;TEXT;0;Y;0;
+tbl_ImportFehler;WERT;TEXT;0;Y;0;
+tbl_ImportFehler;SCHWERE;TEXT;1;Y;0;FEHLER / WARNUNG
+tbl_ImportFehler;MELDUNG;TEXT;1;Y;0;
+tbl_Aenderung;ZEITPUNKT;DATUMZEIT;1;Y;0;
+tbl_Aenderung;BENUTZER;TEXT;1;Y;0;
+tbl_Aenderung;TABELLE;TEXT;1;Y;0;
+tbl_Aenderung;SCHLUESSEL;TEXT;1;Y;0;
+tbl_Aenderung;FELD;TEXT;1;Y;0;
+tbl_Aenderung;WERT_ALT;TEXT;0;Y;0;
+tbl_Aenderung;WERT_NEU;TEXT;0;Y;0;
+tbl_Aenderung;QUELLE;TEXT;1;Y;0;FORM / IMPORT
+tbl_Log;ZEITPUNKT;DATUMZEIT;1;Y;0;
+tbl_Log;BENUTZER;TEXT;1;Y;0;
+tbl_Log;LEVEL;TEXT;1;Y;0;INFO / WARN / ERROR
+tbl_Log;MODUL;TEXT;0;Y;0;
+tbl_Log;PROZEDUR;TEXT;0;Y;0;
+tbl_Log;MELDUNG;TEXT;0;Y;0;
+tbl_Log;ERR_NR;GANZZAHL;0;Y;0;
+tbl_Benutzer;KENNUNG;TEXT;1;E;1;Windows-Anmeldename
+tbl_Benutzer;NAME;TEXT;0;E;0;
+tbl_Benutzer;ROLLE;TEXT;1;E;0;ADMIN / PFLEGE / LESER
+tbl_Nummernkreis;OBJEKT;TEXT;1;E;1;
+tbl_Nummernkreis;PRAEFIX;TEXT;1;E;0;
+tbl_Nummernkreis;STELLEN;GANZZAHL;1;E;0;
+tbl_Nummernkreis;LETZTE_NR;GANZZAHL;1;Y;0;
+tbl_Sperre;GESPERRT_VON;TEXT;0;Y;0;
+tbl_Sperre;GESPERRT_SEIT;DATUMZEIT;0;Y;0;
+tbl_Sperre;VORGANG;TEXT;0;Y;0;
+tbl_Text;SCHLUESSEL;TEXT;1;E;1;
+tbl_Text;TEXT;TEXT;1;E;0;

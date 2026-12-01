@@ -1,0 +1,17 @@
+# RICHTUNG: Messwert <Vergleich> Schwelle -> Farbe. Leere Schwelle = Stufe nicht verwendet.
+INDIKATOR;GILT_FUER_ART;AKTIV;GELB_AB;ROT_AB;RICHTUNG;BESCHREIBUNG
+LAUFZEIT;;TRUE;90;0;<=;Kalendertage bis Vertragsende
+ENTSCHEIDUNG;;TRUE;30;0;<=;Tage bis Entscheidungstermin (nur wenn Verlängerungsbedarf nicht NEIN)
+BUDGET_PT;;TRUE;0.8;1;>=;Verbrauch PT in Prozent des Budgets
+BUDGET_EUR;;TRUE;0.8;1;>=;Verbrauch EUR in Prozent des Budgets
+REST_PT;;TRUE;;0;<;Rest-PT negativ
+BURN_INDEX;;TRUE;1.1;1.25;>=;Verbrauch in Prozent geteilt durch Zeitfortschritt in Prozent
+FORECAST;;TRUE;1;1.1;>;Forecast zum Vertragsende geteilt durch Budget (zusätzlich Rot bei Überschreitung MAX)
+REICHWEITE;;TRUE;36500;60;<=;Tage bis Budgeterschöpfung, nur wenn vor Vertragsende
+UNTERAUSSCHOEPFUNG;;TRUE;0.7;;<;Forecast geteilt durch Budget
+NACH_ENDE;;TRUE;;0;>;Stunden mit Datum nach Vertragsende
+DATENQUALITAET;;TRUE;8;;>;Offene (nicht zugeordnete) Stunden der zugeordneten Mitarbeiter, ergibt GRAU
+EINSATZDAUER;EXTERN_ANUE;FALSE;15;18;>=;Kumulierte Einsatzmonate über Vorgängerverträge
+KONDITION;;TRUE;0.05;;>;Abweichung Budget PT x Tagessatz zu Budget EUR
+UEBERBUCHUNG;;TRUE;1;1.2;>;Summe geplanter Auslastung eines Mitarbeiters
+PROJEKTBUDGET;;TRUE;1;1.1;>;Summe Forecast EUR der Verträge geteilt durch Projektbudget

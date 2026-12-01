@@ -24,6 +24,10 @@ Kapitel 6, 7 und 8.
 
 Blattschutz mit `UserInterfaceOnly:=True` (bei jedem Öffnen neu gesetzt, da diese Einstellung nicht
 gespeichert wird) – VBA darf schreiben, Benutzer nicht.
+**Einschränkung:** Excel-Tabellen (ListObjects) lassen sich auf geschützten Blättern auch mit
+`UserInterfaceOnly` nicht vergrößern. Schreibende Datenzugriffe heben den Schutz daher kurz auf
+und setzen ihn sofort wieder (`modData`). Im Entwicklermodus (`DEV_MODUS`) sind alle Blätter sichtbar
+und ungeschützt.
 
 ### 6.2 Blattübersicht
 
