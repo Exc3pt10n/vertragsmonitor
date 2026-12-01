@@ -174,7 +174,15 @@ VBA_BUILTINS = {x.lower() for x in (
     "Space", "String", "Hex", "Timer", "TypeName", "VarType", "IIf", "Choose", "Switch", "Error", "Filter",
     "Environ", "FileLen", "FileDateTime", "Kill", "MkDir", "Name", "Shell", "StrComp", "StrConv",
     "Rate", "PV", "FV", "NPV", "Pmt", "IPmt", "PPmt", "NPer", "IRR", "DDB", "SLN", "SYD", "Partition", "Input",
-    "Exp", "Log", "Sqr", "Sin", "Cos", "Tan", "Atn", "Rnd", "Oct", "CurDir", "Erl", "Command")}
+    "Exp", "Log", "Sqr", "Sin", "Cos", "Tan", "Atn", "Rnd", "Oct", "CurDir", "Erl", "Command",
+    # reservierte Woerter/Operatoren (Syntaxfehler als Bezeichner, Windows-Test 01.12.2026: "imp")
+    "Imp", "Eqv", "Xor", "Mod", "And", "Or", "Not", "Is", "Like", "Me", "New", "Nothing", "Empty", "Null",
+    "Type", "Enum", "Get", "Let", "Set", "Call", "To", "Until", "Wend", "Resume", "Stop", "Option",
+    "Print", "Open", "Close", "Lock", "Unlock", "Seek", "Write", "Put", "Width", "Erase", "ReDim",
+    "Preserve", "Static", "Friend", "Event", "RaiseEvent", "Implements", "Declare", "Lib", "Alias", "Const",
+    "Global", "Private", "Public", "Dim", "Exit", "GoTo", "GoSub", "Return", "With", "Select", "Case", "Else",
+    "ElseIf", "End", "Next", "Loop", "Do", "While", "For", "Each", "In", "If", "Then", "Sub", "Function",
+    "Property", "ByVal", "ByRef", "Optional", "ParamArray", "As", "TypeOf", "AddressOf", "On", "Error")}
 
 
 def split_args(s):

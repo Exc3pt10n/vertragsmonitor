@@ -238,7 +238,7 @@ End Function
 '------------------------------------------------------------------------------
 
 Private Sub Header(ByVal ws As Worksheet)
-    Dim imp As String
+    Dim impMaske As String
     With ws.Range("B1")
         .Value = modText.T("DB_M_TITEL")
         .Font.Size = 18
@@ -248,12 +248,12 @@ Private Sub Header(ByVal ws As Worksheet)
     SetF ws, C_D, "IF(MAX(" & K(COL_DATENSTAND) & ")=0,""""," & "MAX(" & K(COL_DATENSTAND) & "))", PFX & "D", "dd.mm.yyyy"
     ws.Range("F2").Value = modText.T("DB_ZUORDNUNG")
     ' letzter nicht abgebrochener CATS-Import
-    imp = "(" & TC(T_IMPORT, COL_IMPORT_TYP) & "=" & Q(modImportCATS.IMPORT_TYP) & ")*(" & TC(T_IMPORT, COL_STATUS) & _
+    impMaske = "(" & TC(T_IMPORT, COL_IMPORT_TYP) & "=" & Q(modImportCATS.IMPORT_TYP) & ")*(" & TC(T_IMPORT, COL_STATUS) & _
           "<>""ABGEBROCHEN"")"
-    SetF ws, C_QUOTE, "LET(t_," & imp & ",z_,XLOOKUP(1,t_," & TC(T_IMPORT, COL_STD_ZUGEORDNET) & ","""",0,-1)," & _
+    SetF ws, C_QUOTE, "LET(t_," & impMaske & ",z_,XLOOKUP(1,t_," & TC(T_IMPORT, COL_STD_ZUGEORDNET) & ","""",0,-1)," & _
          "g_,XLOOKUP(1,t_," & TC(T_IMPORT, COL_STD_GESAMT) & ","""",0,-1),IFERROR(z_/g_,""""))", PFX & "K_QUOTE", "0.0%"
     ws.Range("I2").Value = modText.T("DB_IMPORT_VOM")
-    SetF ws, C_IMPORT, "XLOOKUP(1," & imp & "," & TC(T_IMPORT, COL_ZEITPUNKT) & ","""",0,-1)", , "dd.mm.yyyy"
+    SetF ws, C_IMPORT, "XLOOKUP(1," & impMaske & "," & TC(T_IMPORT, COL_ZEITPUNKT) & ","""",0,-1)", , "dd.mm.yyyy"
     ws.Range("C2,F2,I2").HorizontalAlignment = xlRight
     ws.Range("B2:M2").Font.Color = RGB(89, 89, 89)
 
