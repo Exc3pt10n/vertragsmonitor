@@ -52,13 +52,26 @@ Private Sub LoadData()
     txtName.Value = CStr(rec(COL_PROJEKTNAME))
     txtVerantw.Value = CStr(rec(COL_VERANTWORTLICHER))
     txtBudget.Value = modUI.FormatUserNumber(rec(COL_BUDGET_EUR))
-    If Len(CStr(rec(COL_STATUS))) > 0 Then cboStatus.Value = CStr(rec(COL_STATUS))
+    SelectListValue cboStatus, CStr(rec(COL_STATUS))
     lblInfo.Caption = modText.T("INFO_AUDIT", modMaint.ValueText(rec(COL_ANGELEGT_AM)), CStr(rec(COL_ANGELEGT_VON)), _
                                 modMaint.ValueText(rec(COL_GEAENDERT_AM)), CStr(rec(COL_GEAENDERT_VON)))
     For Each k In modProjekt.LoadKontierungen(mId)
         mKont.Add k
     Next k
     RefreshKontList
+End Sub
+
+' Waehlt den Listeneintrag ohne Gross-/Kleinschreibung und Leerzeichen aus; unbekannte Werte
+' bleiben unausgewaehlt (Style=2 wuerde beim direkten Setzen einen Laufzeitfehler ausloesen).
+Private Sub SelectListValue(ByVal cbo As MSForms.ComboBox, ByVal v As String)
+    Dim i As Long
+    cbo.ListIndex = -1
+    For i = 0 To cbo.ListCount - 1
+        If StrComp(Trim$(cbo.List(i)), Trim$(v), vbTextCompare) = 0 Then
+            cbo.ListIndex = i
+            Exit Sub
+        End If
+    Next i
 End Sub
 
 Private Sub RefreshKontList()

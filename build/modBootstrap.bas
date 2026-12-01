@@ -20,7 +20,7 @@ Option Explicit
 Private Const BOOT_NAME As String = "modBootstrap"
 ' Bei jeder Aenderung an diesem Modul erhoehen: Build_Run bricht ab, wenn das
 ' Modul im Repository neuer ist (der Build kann sich nicht selbst ersetzen).
-Private Const BOOT_VERSION As Long = 3
+Private Const BOOT_VERSION As Long = 4
 Private Const SCHEMA_MODULE As String = "modSchema"
 Private Const REPO_NAME_KEY As String = "BUILD_REPO_PATH"
 Private Const SHEET_PWD As String = ""          ' identisch mit modApp.SHEET_PWD
@@ -39,7 +39,7 @@ Private mCols As Object         ' Dictionary: Tabelle -> Collection von Array(Sp
 
 Public Sub Build_Run()
     Dim t0 As Double, reportPath As String, msg As String
-    Dim repoKeep As String, logKeep As Collection, warnKeep As Long, errKeep As Long
+    Dim repoKeep As String, logKeep As Collection
 
     Set mLog = New Collection
     mWarn = 0
@@ -76,17 +76,11 @@ Public Sub Build_Run()
     Info "--- 1 VBA-Code importieren"
     repoKeep = mRepo
     Set logKeep = mLog
-    warnKeep = mWarn
-    errKeep = mErr
     ImportCode
-    mRepo = repoKeep
-    Set mLog = logKeep
+    RestoreState repoKeep, logKeep
     Info "--- 1b Formulare erzeugen"
-    BuildForms
-    mRepo = repoKeep
-    Set mLog = logKeep
-    mWarn = warnKeep
-    mErr = errKeep
+    BuildForms repoKeep
+    RestoreState repoKeep, logKeep
     Info "--- 2 Schema lesen"
     LoadSchema
     Info "--- 3 Blaetter anlegen"
@@ -150,8 +144,9 @@ Public Sub Build_ExportAll()
                 End If
             Case 2  ' Klassenmodul
                 target = mRepo & "\src\classes\" & comp.Name & ".cls"
-            Case 3  ' UserForm (ab Phase 3 ueber Formular-Builder)
-                target = mRepo & "\src\forms\" & comp.Name & ".frm"
+            Case 3  ' UserForm: nur der Code; das Layout steht in schema\forms\*.csv
+                ExportFormCode comp, mRepo & "\src\forms\" & comp.Name & ".bas"
+                n = n + 1
             Case 100 ' Dokumentmodul
                 If comp.Name = ThisWorkbook.CodeName Then
                     ExportWorkbookModule comp, mRepo & "\src\workbook\ThisWorkbook.cls"
@@ -267,9 +262,23 @@ End Sub
 ' Erzeugt bzw. aktualisiert alle UserForms aus schema\forms\*.csv.
 ' Vorhandene Formulare werden nicht entfernt (Remove wirkt erst nach Makroende),
 ' sondern geleert und neu befuellt. Der Code kommt aus src\forms\<Name>.bas.
-Private Sub BuildForms()
+' Stellt Repo-Pfad, Protokoll und Zaehler wieder her, falls Aenderungen am laufenden
+' VBA-Projekt die Modulvariablen zurueckgesetzt haben. Zaehler kommen aus dem Protokoll.
+Private Sub RestoreState(ByVal repo As String, ByVal logKeep As Collection)
+    Dim l As Variant
+    mRepo = repo
+    Set mLog = logKeep
+    mWarn = 0
+    mErr = 0
+    For Each l In mLog
+        If Left$(l, 4) = "WARN" Then mWarn = mWarn + 1
+        If Left$(l, 6) = "FEHLER" Then mErr = mErr + 1
+    Next l
+End Sub
+
+Private Sub BuildForms(ByVal repo As String)
     Dim folder As String, f As String, files As Collection, i As Long
-    folder = mRepo & "\schema\forms"
+    folder = repo & "\schema\forms"
     If Not FolderExists(folder) Then
         Info "Ordner nicht vorhanden (ok): schema\forms"
         Exit Sub
@@ -281,11 +290,11 @@ Private Sub BuildForms()
         f = Dir$()
     Loop
     For i = 1 To files.Count
-        BuildForm folder & "\" & files(i)
+        BuildForm folder & "\" & files(i), repo
     Next i
 End Sub
 
-Private Sub BuildForm(ByVal path As String)
+Private Sub BuildForm(ByVal path As String, ByVal repo As String)
     Dim rows As Collection, hdr As Variant, r As Variant, i As Long, vbp As Object, comp As Object
     Dim des As Object, formName As String, ctls As Object, ctl As Object, container As Object
     Dim typ As String, codePath As String, n As Long
@@ -350,7 +359,7 @@ Private Sub BuildForm(ByVal path As String)
         End If
     Next i
 
-    codePath = mRepo & "\src\forms\" & formName & ".bas"
+    codePath = repo & "\src\forms\" & formName & ".bas"
     If Len(Dir$(codePath)) > 0 Then
         ReplaceCode comp, codePath
     Else
@@ -1035,6 +1044,18 @@ End Function
 Private Function FolderName(ByVal path As String) As String
     FolderName = Mid$(path, InStrRev(path, "\") + 1)
 End Function
+
+Private Sub ExportFormCode(ByVal comp As Object, ByVal target As String)
+    Dim f As Integer, cm As Object, code As String
+    Set cm = comp.CodeModule
+    If cm.CountOfLines > 0 Then code = cm.Lines(1, cm.CountOfLines)
+    EnsureFolder ParentFolder(target)
+    f = FreeFile
+    Open target For Output As #f
+    Print #f, "Attribute VB_Name = """ & comp.Name & """"
+    Print #f, code
+    Close #f
+End Sub
 
 Private Sub ExportWorkbookModule(ByVal comp As Object, ByVal target As String)
     Dim f As Integer, cm As Object, code As String

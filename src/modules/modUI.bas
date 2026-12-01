@@ -141,7 +141,7 @@ Private Sub AddButton(ByVal ws As Worksheet, ByVal nm As String, ByVal caption A
     Dim shp As Shape
     Set shp = ws.Shapes.AddShape(5, anchor.Left, anchor.Top + 2, 170, 30)   ' msoShapeRoundedRectangle
     shp.Name = nm
-    shp.OnAction = "'" & ThisWorkbook.Name & "'!" & macroName
+    shp.OnAction = macroName   ' ohne Dateinamen: bleibt nach Umbenennen/Kopieren gueltig
     shp.Placement = xlFreeFloating
     With shp.Fill
         .Visible = msoTrue
