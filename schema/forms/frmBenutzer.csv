@@ -1,0 +1,17 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Benutzer und Rollen (tbl_Benutzer), nur ADMIN
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmBenutzer;;;;480;400;Benutzer und Rollen;StartUpPosition=1
+LABEL;lblAktuell;;12;10;450;28;;WordWrap=True
+LISTBOX;lstBenutzer;;12;42;450;160;;"ColumnCount=3|ColumnWidths=130 pt;200 pt;80 pt"
+LABEL;lblKennung;;12;214;100;14;Kennung *;
+TEXTBOX;txtKennung;;115;212;180;18;;MaxLength=100
+COMMANDBUTTON;cmdIch;;302;210;160;22;Meine Kennung;
+LABEL;lblName;;12;238;100;14;Name;
+TEXTBOX;txtName;;115;236;347;18;;MaxLength=100
+LABEL;lblRolle;;12;262;100;14;Rolle *;
+COMBOBOX;cboRolle;;115;260;180;18;;"Style=2|ColumnCount=2|ColumnWidths=0 pt;180 pt|TextColumn=2"
+LABEL;lblInfo;;12;290;450;56;;WordWrap=True
+COMMANDBUTTON;cmdSpeichern;;12;352;110;26;Speichern;
+COMMANDBUTTON;cmdLoeschen;;130;352;110;26;Entfernen;
+COMMANDBUTTON;cmdClose;;352;352;110;26;Schließen;Cancel=True

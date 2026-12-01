@@ -22,7 +22,7 @@ Private mSuitePass As Long
 Private mSuiteFail As Long
 
 Public Sub Test_RunAll()
-    RunList Array("modTest_Parse", "modTest_Calendar", "modTest_File", "modTest_Table", "modTest_Ids", "modTest_Maint", "modTest_Forms", "modTest_Mitarbeiter", "modTest_Vertrag", "modTest_Import", "modTest_Cats", "modTest_Calc", "modTest_Ampel", "modTest_Listen", "modTest_Freigabe", "modTest_Massnahme", "modTest_Saison")
+    RunList Array("modTest_Parse", "modTest_Calendar", "modTest_File", "modTest_Table", "modTest_Ids", "modTest_Maint", "modTest_Forms", "modTest_Mitarbeiter", "modTest_Vertrag", "modTest_Import", "modTest_Cats", "modTest_Calc", "modTest_Ampel", "modTest_Listen", "modTest_Freigabe", "modTest_Massnahme", "modTest_Saison", "modTest_Benutzer")
 End Sub
 
 ' Massendaten-Test (Kriterium 17.3-4) - dauert laenger, daher nicht in Test_RunAll
@@ -127,6 +127,7 @@ Private Sub RunSuite(ByVal nm As String)
         Case "modTest_Freigabe": modTest_Freigabe.RunTests
         Case "modTest_Massnahme": modTest_Massnahme.RunTests
         Case "modTest_Saison": modTest_Saison.RunTests
+        Case "modTest_Benutzer": modTest_Benutzer.RunTests
         Case "modTest_Perf": modTest_Perf.RunTests
         Case "modTest_Hand": modTest_Hand.RunTests
         Case "modTest_Dashboard": modTest_Dashboard.RunTests

@@ -623,3 +623,12 @@ KF_SAISON_FAKTOR;Saisonfaktor
 KF_SAISON_MONAT;Monat
 KF_SAISON_ZU_WENIG;Zu wenig Historie: mindestens ein Kalendermonat hat nur {0} Beobachtungen (nötig: 20). Es wurde nichts geändert.
 KF_SAISON_BERECHNET;Saisonfaktoren berechnet (mindestens {0} Beobachtungen je Monat) und gespeichert.
+FRM_BENUTZER;Benutzer und Rollen
+BTN_BENUTZER;Benutzer und Rollen
+BN_KENNUNG;Kennung
+BN_ROLLE;Rolle
+BN_AKTUELL;Angemeldet als {0} – Rolle {1}.
+BN_INFO;Kennung wie in Windows (Benutzername). Ist die Liste leer, gelten alle als Administrator, sonst erhalten nicht eingetragene Benutzer die Rolle Lesen. Rollen sind Bedienkomfort, keine Sicherheitsgrenze.
+BN_ERR_AUSSPERREN;Nach dieser Änderung wäre „{0}“ (Sie) kein Administrator mehr. Tragen Sie sich zuerst selbst als Administrator ein.
+BN_LOESCHEN_FRAGE;Benutzer {0} entfernen?
+MELDUNG_KOPIERT;Kopiert

@@ -601,7 +601,35 @@ Public Sub ShowErrors(ByVal errs As Collection)
     For Each e In errs
         s = s & vbLf & "- " & e
     Next e
-    MsgBox modText.T("VAL_TITEL") & vbLf & s, vbExclamation, modText.T("APP_TITEL")
+    If errs.Count > 8 Then
+        ShowMeldung modText.T("VAL_TITEL"), Mid$(Replace(s, vbLf, vbCrLf), 3)   ' lange Listen scrollbar/kopierbar
+    Else
+        MsgBox modText.T("VAL_TITEL") & vbLf & s, vbExclamation, modText.T("APP_TITEL")
+    End If
+End Sub
+
+' Lange Meldung in einem scrollbaren, kopierbaren Dialog
+Public Sub ShowMeldung(ByVal titel As String, ByVal text As String)
+    Dim f As frmMeldung
+    Set f = New frmMeldung
+    f.Zeige titel, text
+    Unload f
+End Sub
+
+' Benutzer und Rollen (nur ADMIN aendert)
+Public Sub Btn_Benutzer()
+    Dim f As frmBenutzer, ws As Worksheet, wasProt As Boolean
+    On Error GoTo EH
+    Set f = New frmBenutzer
+    f.OpenFor Not modSecurity.IsAdmin()
+    Unload f
+    Set ws = ThisWorkbook.Worksheets(modApp.SHEET_START)
+    wasProt = modApp.UnprotectSheet(ws)
+    UpdateUserInfo ws
+    If wasProt Then modApp.ProtectSheet ws
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Benutzer"
 End Sub
 
 ' Zahl aus einer Benutzereingabe gemaess Dezimaltrennzeichen des PCs.
@@ -730,6 +758,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
 
     SectionLabel ws, "A45", modText.T("START_BEREICH_VERWALTUNG")
     AddButton ws, "btnKonfiguration", modText.T("BTN_KONFIGURATION"), "modUI.Btn_Konfiguration", x0, ws.Range("A46").Top
+    AddButton ws, "btnBenutzer", modText.T("BTN_BENUTZER"), "modUI.Btn_Benutzer", x1, ws.Range("A46").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
         SectionLabel ws, "A50", modText.T("START_BEREICH_ENTWICKLUNG")

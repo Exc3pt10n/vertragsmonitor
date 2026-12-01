@@ -1,0 +1,8 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Ergebnis-/Fehlerdialog mit scrollbarem, kopierbarem Text
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmMeldung;;;;520;380;Meldung;StartUpPosition=1
+LABEL;lblTitel;;12;10;490;28;;WordWrap=True|FontBold=True
+TEXTBOX;txtText;;12;42;490;270;;MultiLine=True|ScrollBars=3|WordWrap=True|Locked=True
+COMMANDBUTTON;cmdKopieren;;12;322;180;26;In Zwischenablage kopieren;
+COMMANDBUTTON;cmdOk;;392;322;110;26;OK;Default=True|Cancel=True
