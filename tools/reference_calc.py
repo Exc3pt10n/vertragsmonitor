@@ -60,6 +60,11 @@ def fmt(v):
     return str(v)
 
 
+def q(s):
+    """CSV-Feld: Werte mit Semikolon oder Anfuehrungszeichen in Anfuehrungszeichen (z. B. MA_NAMEN)"""
+    return '"' + s.replace('"', '""') + '"' if (";" in s or '"' in s) else s
+
+
 def per(d):
     return d.year * 100 + d.month
 
@@ -294,16 +299,16 @@ def build():
             out.append("COUNT;%s;%s;;%d" % (var, name, len(d)))
         for k in sorted(res):
             for f in VERTRAG_FELDER:
-                out.append("VERTRAG;%s;%s;%s;%s" % (var, k, f, fmt(res[k].get(f))))
+                out.append("VERTRAG;%s;%s;%s;%s" % (var, k, f, q(fmt(res[k].get(f)))))
         for k in sorted(ist):
             for f in IST_FELDER:
                 out.append("IST;%s;%s;%s;%s" % (var, k, f, fmt(ist[k][f])))
         for k in sorted(mas):
             for f in MA_FELDER:
-                out.append("MA;%s;%s;%s;%s" % (var, k, f, fmt(mas[k][f])))
+                out.append("MA;%s;%s;%s;%s" % (var, k, f, q(fmt(mas[k][f]))))
         for k in sorted(prs):
             for f in PROJEKT_FELDER:
-                out.append("PROJEKT;%s;%s;%s;%s" % (var, k, f, fmt(prs[k][f])))
+                out.append("PROJEKT;%s;%s;%s;%s" % (var, k, f, q(fmt(prs[k][f]))))
     return "\n".join(out) + "\n"
 
 
