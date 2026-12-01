@@ -13,6 +13,7 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
     Select Case sh.Name
         Case modListen.SHEET_L_MA: listName = modListen.LIST_MA
         Case modListen.SHEET_L_PROJEKT: listName = modListen.LIST_PROJEKT
+        Case modListen.SHEET_L_VERTRAG: listName = modListen.LIST_VERTRAG
         Case Else: Exit Sub
     End Select
 
@@ -27,6 +28,7 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
     Select Case sh.Name
         Case modListen.SHEET_L_MA: modUI.OpenMitarbeiter key
         Case modListen.SHEET_L_PROJEKT: modUI.OpenProjekt key
+        Case modListen.SHEET_L_VERTRAG: modUI.OpenVertrag key
     End Select
     Exit Sub
 EH:

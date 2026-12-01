@@ -61,6 +61,38 @@ EH:
     modErr.Handle "modUI", "Btn_MitarbeiterBearbeiten"
 End Sub
 
+Public Sub Btn_VertragNeu()
+    On Error GoTo EH
+    If Not modSecurity.RequireEdit() Then Exit Sub
+    OpenVertrag ""
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_VertragNeu"
+End Sub
+
+Public Sub Btn_VertragBearbeiten()
+    Dim items As Variant, id As String
+    On Error GoTo EH
+    items = modVertrag.ListVertraege()
+    If IsEmpty(items) Then
+        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LISTE_VERTRAEGE")), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    id = PickFromList(modText.T("FRM_AUSWAHL_VERTRAG"), items, "60 pt;150 pt;70 pt;60 pt;55 pt;60 pt")
+    If Len(id) > 0 Then OpenVertrag id
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_VertragBearbeiten"
+End Sub
+
+Public Sub Btn_ListeVertraege()
+    On Error GoTo EH
+    GotoSheet modListen.SHEET_L_VERTRAG
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeVertraege"
+End Sub
+
 Public Sub Btn_Suche()
     Dim f As frmSuche
     On Error GoTo EH
@@ -113,6 +145,19 @@ Public Sub OpenProjekt(ByVal projektId As String)
     If saved Then modListen.RefreshProjekte
 End Sub
 
+' Oeffnet den Vertragsassistenten (leere ID = neu); ohne Schreibrecht nur zur Ansicht.
+Public Sub OpenVertrag(ByVal vertragId As String)
+    Dim f As frmVertrag, saved As Boolean
+    Set f = New frmVertrag
+    f.OpenFor vertragId, Not modSecurity.CanEdit()
+    saved = f.Saved
+    Unload f
+    If saved Then
+        modListen.RefreshVertraege
+        modListen.RefreshProjekte
+    End If
+End Sub
+
 ' Oeffnet die Mitarbeitermaske (leere ID = neu); ohne Schreibrecht nur zur Ansicht.
 Public Sub OpenMitarbeiter(ByVal maId As String)
     Dim f As frmMitarbeiter, saved As Boolean
@@ -120,7 +165,10 @@ Public Sub OpenMitarbeiter(ByVal maId As String)
     f.OpenFor maId, Not modSecurity.CanEdit()
     saved = f.Saved
     Unload f
-    If saved Then modListen.RefreshMitarbeiter
+    If saved Then
+        modListen.RefreshMitarbeiter
+        modListen.RefreshVertraege
+    End If
 End Sub
 
 '------------------------------------------------------------------------------
@@ -231,16 +279,22 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnMitarbeiterBearbeiten", modText.T("BTN_MITARBEITER_BEARBEITEN"), _
               "modUI.Btn_MitarbeiterBearbeiten", x1, ws.Range("A14").Top
 
-    SectionLabel ws, "A18", modText.T("START_BEREICH_SUCHE")
-    AddButton ws, "btnSuche", modText.T("BTN_SUCHE"), "modUI.Btn_Suche", x0, ws.Range("A19").Top
+    AddButton ws, "btnVertragNeu", modText.T("BTN_VERTRAG_NEU"), "modUI.Btn_VertragNeu", x0, ws.Range("A17").Top
+    AddButton ws, "btnVertragBearbeiten", modText.T("BTN_VERTRAG_BEARBEITEN"), "modUI.Btn_VertragBearbeiten", _
+              x1, ws.Range("A17").Top
+
+    SectionLabel ws, "A21", modText.T("START_BEREICH_SUCHE")
+    AddButton ws, "btnSuche", modText.T("BTN_SUCHE"), "modUI.Btn_Suche", x0, ws.Range("A22").Top
+    AddButton ws, "btnListeVertraege", modText.T("BTN_LISTE_VERTRAEGE"), "modUI.Btn_ListeVertraege", _
+              x1, ws.Range("A22").Top
     AddButton ws, "btnListeMitarbeiter", modText.T("BTN_LISTE_MITARBEITER"), "modUI.Btn_ListeMitarbeiter", _
-              x1, ws.Range("A19").Top
+              x2, ws.Range("A22").Top
     AddButton ws, "btnListeProjekte", modText.T("BTN_LISTE_PROJEKTE"), "modUI.Btn_ListeProjekte", _
-              x2, ws.Range("A19").Top
+              x2, ws.Range("A25").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A23", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A24").Top
+        SectionLabel ws, "A28", modText.T("START_BEREICH_ENTWICKLUNG")
+        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A29").Top
     End If
 End Sub
 

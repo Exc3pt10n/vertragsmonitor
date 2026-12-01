@@ -19,7 +19,8 @@ Private Sub RunSearch()
         cmdOeffnen.Enabled = False
         Exit Sub
     End If
-    res = modSuche.Search(txtSuche.Value, CBool(chkMitarbeiter.Value), CBool(chkProjekte.Value), CBool(chkInaktive.Value))
+    res = modSuche.Search(txtSuche.Value, CBool(chkMitarbeiter.Value), CBool(chkProjekte.Value), _
+                          CBool(chkVertraege.Value), CBool(chkInaktive.Value))
     If Not IsEmpty(res) Then
         lstErgebnis.List = res
         lstErgebnis.ListIndex = 0
@@ -38,6 +39,7 @@ Private Sub OpenSelected()
     Select Case typ
         Case modSuche.TYP_MA: modUI.OpenMitarbeiter key
         Case modSuche.TYP_PROJEKT: modUI.OpenProjekt key
+        Case modSuche.TYP_VERTRAG: modUI.OpenVertrag key
     End Select
     RunSearch
     If idx < lstErgebnis.ListCount Then lstErgebnis.ListIndex = idx

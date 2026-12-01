@@ -1,0 +1,100 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Vertragsassistent: MultiPage mit 5 Seiten (mpgVertrag:0 .. mpgVertrag:4)
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmVertrag;;;;640;520;Vertrag;StartUpPosition=1
+MULTIPAGE;mpgVertrag;;6;6;620;420;;Pages=1 Stammdaten,2 Laufzeit,3 Budget und Sätze,4 Mitarbeiter,5 Prüfung
+LABEL;lblBez;mpgVertrag:0;12;14;120;14;Bezeichnung *;
+TEXTBOX;txtBez;mpgVertrag:0;140;12;450;18;;MaxLength=200
+LABEL;lblVertragsnr;mpgVertrag:0;12;38;120;14;Vertragsnummer;
+TEXTBOX;txtVertragsnr;mpgVertrag:0;140;36;150;18;;MaxLength=40
+LABEL;lblEbeln;mpgVertrag:0;305;38;90;14;SAP-Bestellung;
+TEXTBOX;txtEbeln;mpgVertrag:0;400;36;110;18;;MaxLength=20
+LABEL;lblEbelp;mpgVertrag:0;515;38;25;14;Pos.;
+TEXTBOX;txtEbelp;mpgVertrag:0;545;36;45;18;;MaxLength=10
+LABEL;lblKontrakt;mpgVertrag:0;12;62;120;14;Kontrakt;
+TEXTBOX;txtKontrakt;mpgVertrag:0;140;60;150;18;;MaxLength=20
+LABEL;lblKontierung;mpgVertrag:0;305;62;90;14;PSP-Element;
+TEXTBOX;txtKontierung;mpgVertrag:0;400;60;190;18;;MaxLength=60
+LABEL;lblProjekt;mpgVertrag:0;12;86;120;14;Projekt *;
+COMBOBOX;cboProjekt;mpgVertrag:0;140;84;450;18;;Style=2
+LABEL;lblPl;mpgVertrag:0;12;110;120;14;Projektleiter;
+TEXTBOX;txtPl;mpgVertrag:0;140;108;190;18;;MaxLength=100
+LABEL;lblVerantw;mpgVertrag:0;340;110;90;14;Verantwortlich *;
+TEXTBOX;txtVerantw;mpgVertrag:0;430;108;160;18;;MaxLength=100
+LABEL;lblArt;mpgVertrag:0;12;134;120;14;Vertragsart *;
+COMBOBOX;cboArt;mpgVertrag:0;140;132;190;18;;Style=2
+LABEL;lblStatus;mpgVertrag:0;340;134;90;14;Status *;
+COMBOBOX;cboStatus;mpgVertrag:0;430;132;160;18;;Style=2
+LABEL;lblLieferant;mpgVertrag:0;12;158;120;14;Lieferant;
+COMBOBOX;cboLieferant;mpgVertrag:0;140;156;450;18;;Style=0
+LABEL;lblBemerkung;mpgVertrag:0;12;182;120;14;Bemerkung;
+TEXTBOX;txtBemerkung;mpgVertrag:0;140;180;450;60;;MultiLine=True|WordWrap=True|EnterKeyBehavior=True|MaxLength=500
+LABEL;lblSapHinweis;mpgVertrag:0;140;248;450;28;;WordWrap=True|FontSize=8
+LABEL;lblStart;mpgVertrag:1;12;14;140;14;Vertragsbeginn *;
+TEXTBOX;txtStart;mpgVertrag:1;160;12;90;18;;
+LABEL;lblEnde;mpgVertrag:1;270;14;90;14;Vertragsende *;
+TEXTBOX;txtEnde;mpgVertrag:1;365;12;90;18;;
+LABEL;lblDatumHinweis;mpgVertrag:1;160;32;430;14;Datum als TT.MM.JJJJ, „heute“ oder +/- Tage (z. B. +365);FontSize=8
+CHECKBOX;chkVerlOption;mpgVertrag:1;12;52;240;20;Verlängerungsoption vorhanden;
+LABEL;lblVerlBis;mpgVertrag:1;270;56;90;14;Option bis;
+TEXTBOX;txtVerlBis;mpgVertrag:1;365;54;90;18;;
+LABEL;lblVerlBedarf;mpgVertrag:1;12;84;140;14;Verlängerungsbedarf;
+COMBOBOX;cboVerlBedarf;mpgVertrag:1;160;82;120;18;;Style=2
+LABEL;lblKuend;mpgVertrag:1;12;110;140;14;Kündigungsfrist (Tage);
+TEXTBOX;txtKuend;mpgVertrag:1;160;108;60;18;;TextAlign=3
+LABEL;lblVorlauf;mpgVertrag:1;12;134;140;14;Beschaffungsvorlauf (Tage);
+TEXTBOX;txtVorlauf;mpgVertrag:1;160;132;60;18;;TextAlign=3
+LABEL;lblVorlaufHinweis;mpgVertrag:1;230;136;360;14;leer = Standard aus der Konfiguration;FontSize=8
+FRAME;fraLaufzeit;mpgVertrag:1;12;164;580;100;Berechnet;
+LABEL;lblLaufzeitInfo;fraLaufzeit;8;6;560;70;;WordWrap=True
+LABEL;lblAbrech;mpgVertrag:2;12;14;135;14;Abrechnungseinheit *;
+COMBOBOX;cboAbrech;mpgVertrag:2;150;12;90;18;;Style=2
+LABEL;lblStdPt;mpgVertrag:2;260;14;110;14;Stunden je PT;
+TEXTBOX;txtStdPt;mpgVertrag:2;375;12;60;18;;TextAlign=3
+LABEL;lblStdPtHinweis;mpgVertrag:2;440;16;150;14;leer = Standard;FontSize=8
+LABEL;lblBudgetPt;mpgVertrag:2;12;40;135;14;Budget PT *;
+TEXTBOX;txtBudgetPt;mpgVertrag:2;150;38;90;18;;TextAlign=3
+LABEL;lblBudgetEur;mpgVertrag:2;260;40;110;14;Budget EUR *;
+TEXTBOX;txtBudgetEur;mpgVertrag:2;375;38;110;18;;TextAlign=3
+LABEL;lblMaxPt;mpgVertrag:2;12;64;135;14;Max. PT (inkl. Optionen);
+TEXTBOX;txtMaxPt;mpgVertrag:2;150;62;90;18;;TextAlign=3
+LABEL;lblMaxEur;mpgVertrag:2;260;64;110;14;Max. EUR;
+TEXTBOX;txtMaxEur;mpgVertrag:2;375;62;110;18;;TextAlign=3
+LABEL;lblPlausi;mpgVertrag:2;12;88;580;28;;WordWrap=True|FontSize=8
+FRAME;fraKond;mpgVertrag:2;12;120;580;250;Tagessätze (lückenlos über die Laufzeit);
+LISTBOX;lstKond;fraKond;8;6;562;110;;"ColumnCount=4|ColumnWidths=110 pt;110 pt;130 pt;130 pt"
+LABEL;lblKondAb;fraKond;8;126;30;14;Ab;
+TEXTBOX;txtKondAb;fraKond;35;124;80;18;;
+LABEL;lblKondBis;fraKond;125;126;30;14;Bis;
+TEXTBOX;txtKondBis;fraKond;150;124;80;18;;
+LABEL;lblKondSatz;fraKond;240;126;60;14;Tagessatz;
+TEXTBOX;txtTagessatz;fraKond;300;124;80;18;;TextAlign=3
+LABEL;lblKondStd;fraKond;390;126;70;14;Stundensatz;
+TEXTBOX;txtStdSatz;fraKond;460;124;80;18;;TextAlign=3
+COMMANDBUTTON;cmdKondAdd;fraKond;8;152;100;22;Hinzufügen;
+COMMANDBUTTON;cmdKondDel;fraKond;114;152;100;22;Entfernen;
+LABEL;lblKondHinweis;fraKond;222;150;348;48;Ab/Bis leer = Vertragsbeginn/-ende. Nur Stundensatz angegeben: Tagessatz = Stundensatz × Stunden je PT.;WordWrap=True|FontSize=8
+LISTBOX;lstZu;mpgVertrag:3;12;10;580;180;;"ColumnCount=6|ColumnWidths=70 pt;170 pt;80 pt;80 pt;70 pt;80 pt"
+LABEL;lblZuMa;mpgVertrag:3;12;202;70;14;Mitarbeiter;
+COMBOBOX;cboMa;mpgVertrag:3;85;200;300;18;;Style=2
+COMMANDBUTTON;cmdMaNeu;mpgVertrag:3;395;198;130;22;Neuer Mitarbeiter …;
+LABEL;lblZuAb;mpgVertrag:3;12;228;70;14;Ab;
+TEXTBOX;txtZuAb;mpgVertrag:3;85;226;80;18;;
+LABEL;lblZuBis;mpgVertrag:3;175;228;25;14;Bis;
+TEXTBOX;txtZuBis;mpgVertrag:3;205;226;80;18;;
+LABEL;lblAuslastung;mpgVertrag:3;295;228;75;14;Auslastung %;
+TEXTBOX;txtAuslastung;mpgVertrag:3;372;226;50;18;;TextAlign=3
+LABEL;lblKontingent;mpgVertrag:3;432;228;80;14;Kontingent PT;
+TEXTBOX;txtKontingent;mpgVertrag:3;515;226;77;18;;TextAlign=3
+COMMANDBUTTON;cmdZuAdd;mpgVertrag:3;85;254;100;22;Hinzufügen;
+COMMANDBUTTON;cmdZuDel;mpgVertrag:3;191;254;100;22;Entfernen;
+LABEL;lblZuSumme;mpgVertrag:3;12;286;580;40;;WordWrap=True|FontSize=8
+COMMANDBUTTON;cmdPruefen;mpgVertrag:4;12;10;120;24;Jetzt prüfen;
+LISTBOX;lstPruefung;mpgVertrag:4;12;40;580;230;;
+LABEL;lblGrund;mpgVertrag:4;12;280;580;14;Änderungsgrund (Pflicht bei Änderung von Budget, Laufzeit, Status oder Tagessatz);
+TEXTBOX;txtGrund;mpgVertrag:4;12;296;580;50;;MultiLine=True|WordWrap=True|EnterKeyBehavior=True|MaxLength=500
+LABEL;lblInfo;;12;434;270;44;;WordWrap=True
+COMMANDBUTTON;cmdZurueck;;290;440;75;24;< Zurück;
+COMMANDBUTTON;cmdWeiter;;370;440;75;24;Weiter >;
+COMMANDBUTTON;cmdSave;;455;440;80;24;Speichern;
+COMMANDBUTTON;cmdCancel;;540;440;80;24;Abbrechen;Cancel=True

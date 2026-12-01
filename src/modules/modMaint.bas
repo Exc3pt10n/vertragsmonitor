@@ -6,7 +6,9 @@ Attribute VB_Name = "modMaint"
 '   - legt neue Zeilen an oder aktualisiert vorhandene (Suche ueber den Index von tb),
 '   - setzt ANGELEGT_/GEAENDERT_-Spalten,
 '   - setzt die Feldhoheit durch: Felder mit Quelle S (SAP) duerfen aus Formularen
-'     (quelle "FORM") nicht ueberschrieben werden, sobald sie einen Wert haben,
+'     (quelle "FORM") nicht ueberschrieben werden, sobald sie einen Wert haben und der
+'     Datensatz aus einem Import stammt (IMPORT_ID gefuellt; Tabellen ohne IMPORT_ID
+'     gelten immer als SAP-gefuehrt). Von Hand angelegte Vertraege bleiben korrigierbar,
 '   - sammelt Aenderungen fuer tbl_Aenderung (CommitChanges schreibt sie in einem Vorgang).
 '
 ' Ablauf:
@@ -133,7 +135,7 @@ Public Function SaveRecord(ByVal tb As clsTable, ByVal tableName As String, ByVa
             If Not ValuesEqual(oldV, newV) Then
                 m = ColumnMeta(tableName, CStr(k))
                 If IsArray(m) And quelle = QUELLE_FORM Then
-                    If m(2) = "S" And Not IsBlankValue(oldV) Then
+                    If m(2) = "S" And Not IsBlankValue(oldV) And IsFromImport(tb, r) Then
                         modErr.RaiseErr ERR_VALIDATION, "modMaint.SaveRecord", modText.T("ERR_FELDHOHEIT", k)
                     End If
                 End If
@@ -148,6 +150,15 @@ Public Function SaveRecord(ByVal tb As clsTable, ByVal tableName As String, ByVa
         End If
     End If
     SaveRecord = r
+End Function
+
+' Stammt die Zeile aus einem SAP-Import? Ohne Spalte IMPORT_ID: ja (strenge Feldhoheit).
+Public Function IsFromImport(ByVal tb As clsTable, ByVal row As Long) As Boolean
+    If tb.HasColumn(COL_IMPORT_ID) Then
+        IsFromImport = Not IsBlankValue(tb.Value(row, COL_IMPORT_ID))
+    Else
+        IsFromImport = True
+    End If
 End Function
 
 ' Loescht eine Zeile (nur fuer Tabellen ohne Soft-Delete) und protokolliert das.

@@ -15,11 +15,58 @@ Public Const SHEET_L_MA As String = "L_Mitarbeiter"
 Public Const SHEET_L_PROJEKT As String = "L_Projekte"
 Public Const LIST_MA As String = "lstMitarbeiter"
 Public Const LIST_PROJEKT As String = "lstProjekte"
+Public Const SHEET_L_VERTRAG As String = "L_Vertraege"
+Public Const LIST_VERTRAG As String = "lstVertraege"
 Private Const HEADER_ROW As Long = 4
 
 Public Sub RefreshAll()
     RefreshMitarbeiter
     RefreshProjekte
+    RefreshVertraege
+End Sub
+
+Public Sub RefreshVertraege()
+    Dim tb As clsTable, tbZ As clsTable, r As Long, a() As Variant, n As Long, ma As Object, names As Object
+    Dim id As String
+    Set names = modVertrag.MaNames()
+    Set ma = CreateObject("Scripting.Dictionary")
+    ma.CompareMode = vbTextCompare
+    Set tbZ = New clsTable
+    tbZ.Init T_ZUORDNUNG
+    tbZ.Load
+    For r = 1 To tbZ.RowCount
+        If Not (VarType(tbZ.Value(r, COL_AKTIV)) = vbBoolean And tbZ.Value(r, COL_AKTIV) = False) Then
+            id = CStr(tbZ.Value(r, COL_VERTRAG_ID))
+            ma(id) = ma(id) & IIf(Len(ma(id)) > 0, "; ", "") & names(CStr(tbZ.Value(r, COL_MA_ID)))
+        End If
+    Next r
+
+    Set tb = New clsTable
+    tb.Init T_VERTRAG
+    tb.Load
+    n = tb.RowCount
+    If n > 0 Then
+        ReDim a(1 To n, 1 To 12)
+        For r = 1 To n
+            id = CStr(tb.Value(r, COL_VERTRAG_ID))
+            a(r, 1) = id
+            a(r, 2) = CStr(tb.Value(r, COL_BEZEICHNUNG))
+            a(r, 3) = CStr(tb.Value(r, COL_PROJEKT_ID))
+            a(r, 4) = CStr(tb.Value(r, COL_LIEFERANT_ID))
+            a(r, 5) = CStr(tb.Value(r, COL_VERTRAGSART))
+            a(r, 6) = CStr(tb.Value(r, COL_STATUS))
+            a(r, 7) = tb.Value(r, COL_START)
+            a(r, 8) = tb.Value(r, COL_ENDE)
+            a(r, 9) = tb.Value(r, COL_BUDGET_PT)
+            a(r, 10) = tb.Value(r, COL_BUDGET_EUR)
+            a(r, 11) = CStr(ma(id))
+            a(r, 12) = CStr(tb.Value(r, COL_SAP_EBELN)) & IIf(Len(CStr(tb.Value(r, COL_SAP_EBELP))) > 0, "/" & tb.Value(r, COL_SAP_EBELP), "")
+        Next r
+    End If
+    WriteList SHEET_L_VERTRAG, LIST_VERTRAG, modText.T("LISTE_VERTRAEGE"), _
+              Array("SP_ID", "SP_BEZEICHNUNG", "SP_PROJEKT", "SP_LIEFERANT", "SP_ART", "SP_STATUS", "SP_START", "SP_ENDE", _
+                    "SP_BUDGET_PT", "SP_BUDGET_EUR", "SP_MITARBEITER", "SP_SAP_BESTELLUNG"), _
+              Array("@", "@", "@", "@", "@", "@", "dd.mm.yyyy", "dd.mm.yyyy", "#,##0.00", "#,##0.00", "@", "@"), a, n
 End Sub
 
 Public Sub RefreshMitarbeiter()

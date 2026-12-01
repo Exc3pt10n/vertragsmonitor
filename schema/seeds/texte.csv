@@ -123,3 +123,73 @@ ROLLE_PFLEGE;Pflege
 ROLLE_LESER;Lesen
 MSG_KEINE_BERECHTIGUNG;Für diese Funktion fehlt die Berechtigung (Ihre Rolle: {0}).
 INFO_NUR_LESEN;Nur Ansicht – Ihre Rolle erlaubt keine Änderungen.
+LBL_VERTRAG;Vertrag
+LBL_BEZEICHNUNG;Bezeichnung
+LBL_VERANTWORTLICH;Vertragsverantwortlicher
+LBL_VERTRAGSART;Vertragsart
+LBL_START;Vertragsbeginn
+LBL_ENDE;Vertragsende
+LBL_VERL_BIS;Verlängerungsoption bis
+LBL_KUEND;Kündigungsfrist
+LBL_VORLAUF;Beschaffungsvorlauf
+LBL_ABRECH;Abrechnungseinheit
+LBL_STD_JE_PT;Stunden je PT
+LBL_BUDGET_PT;Budget PT
+LBL_MAX_PT;Max. PT
+LBL_MAX_EUR;Max. EUR
+LBL_TAGESSATZ;Tagessatz
+LBL_STUNDENSATZ;Stundensatz
+LBL_AUSLASTUNG;Auslastung
+LBL_KONTINGENT;Kontingent PT
+LBL_GUELTIG_AB;Gültig ab
+LBL_GUELTIG_BIS;Gültig bis
+VAL_ENDE_VOR_START;Das Vertragsende liegt vor dem Beginn.
+VAL_OPTION_VOR_ENDE;Die Verlängerungsoption endet vor dem Vertragsende.
+VAL_MAX_KLEINER;„{0}“ ist kleiner als das Budget.
+VAL_LIEFERANT_EXTERN;Für externe Verträge ist ein Lieferant Pflicht.
+VAL_LIEFERANT_INTERN_VERTRAG;Interne Beauftragungen haben keinen Lieferanten.
+VAL_KOND_FEHLT;Es ist kein Tagessatz erfasst (nur im Status ENTWURF erlaubt).
+VAL_KOND_ZEITRAUM;Tagessatz {0}: „Ab“ liegt nach „Bis“.
+VAL_KOND_SATZ;Tagessatz {0}: Der Satz muss größer als 0 sein.
+VAL_KOND_LUECKE;Die Tagessätze haben eine Lücke zwischen {0} und {1}.
+VAL_KOND_UEBERLAPPUNG;Die Tagessätze überschneiden sich am {0}.
+VAL_KOND_ABDECKUNG;Die Tagessätze decken die Laufzeit nicht ab ({0}).
+VAL_ZU_ZEITRAUM;Zuordnung {0}: „Ab“ liegt nach „Bis“.
+VAL_ZU_AUSSERHALB;Zuordnung {0}: Der Zeitraum liegt außerhalb der Vertragslaufzeit.
+VAL_ZU_DOPPELT;{0} ist für überschneidende Zeiträume doppelt zugeordnet.
+VAL_ZU_AUSLASTUNG;Zuordnung {0}: Die Auslastung muss zwischen 0 und 100 % liegen.
+VAL_SAP_DOPPELT;Die SAP-Bestellung {0} ist bereits Vertrag {1} zugeordnet.
+VAL_GRUND_PFLICHT;Bitte einen Änderungsgrund angeben (Seite „Prüfung“): {0}
+WARN_PLAUSI_SATZ;Budget PT × Tagessatz = {0} EUR weicht um {1} vom Budget EUR ab.
+WARN_KONTINGENT;Die Summe der Personenkontingente ({0} PT) übersteigt das Budget ({1} PT).
+WARN_UEBERBUCHUNG;{0} ist im Zeitraum {1} zu {2} ausgelastet (inkl. anderer Verträge).
+WARN_ENTSCHEIDUNG_VORBEI;Der Entscheidungstermin ({0}) ist bereits überschritten.
+PRUEF_OK;Keine Fehler gefunden.
+PRUEF_FEHLER;FEHLER: {0}
+PRUEF_HINWEIS;HINWEIS: {0}
+PRUEF_AENDERUNG;ÄNDERUNG: {0}
+INFO_LAUFZEIT;Laufzeit {0} Arbeitstage ({1} bis {2}).{n}Entscheidungstermin: {3} (Ende − {4} Tage Kündigungsfrist − {5} Tage Beschaffungsvorlauf).{n}Noch {6} Kalendertage bis zum Entscheidungstermin.
+INFO_LAUFZEIT_UNVOLLSTAENDIG;Beginn und Ende eingeben, um Laufzeit und Entscheidungstermin zu berechnen.
+INFO_PLAUSI;Budget PT × erster Tagessatz = {0} EUR ({1} zum Budget EUR).
+INFO_ZU_SUMME;Summe Kontingente: {0} PT von {1} PT Budget. Summe Auslastung: {2}.
+INFO_SAP_GESPERRT;Dieser Vertrag stammt aus einem SAP-Import: SAP-Felder sind gesperrt und werden nur per Import geändert.
+AEND_BUDGET;Budget
+AEND_LAUFZEIT;Laufzeit
+AEND_STATUS;Status
+AEND_SATZ;Tagessätze
+FRM_VERTRAG_NEU;Vertrag anlegen
+FRM_VERTRAG_BEARBEITEN;Vertrag bearbeiten: {0}
+FRM_AUSWAHL_VERTRAG;Vertrag auswählen
+SUCHE_TYP_VERTRAG;Vertrag
+LISTE_VERTRAEGE;Verträge
+SP_BEZEICHNUNG;Bezeichnung
+SP_PROJEKT;Projekt
+SP_START;Beginn
+SP_ENDE;Ende
+SP_BUDGET_PT;Budget PT
+SP_BUDGET_EUR;Budget EUR
+SP_MITARBEITER;Mitarbeiter
+SP_SAP_BESTELLUNG;SAP-Bestellung
+BTN_VERTRAG_NEU;Vertrag anlegen
+BTN_VERTRAG_BEARBEITEN;Vertrag bearbeiten
+BTN_LISTE_VERTRAEGE;Liste Verträge

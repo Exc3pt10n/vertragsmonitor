@@ -12,16 +12,18 @@ Option Explicit
 
 Public Const TYP_MA As String = "MA"
 Public Const TYP_PROJEKT As String = "PROJEKT"
+Public Const TYP_VERTRAG As String = "VERTRAG"
 Private Const MAX_TREFFER As Long = 500
 
 Public Function Search(ByVal text As String, ByVal inclMa As Boolean, ByVal inclProjekt As Boolean, _
-                       ByVal inclInactive As Boolean) As Variant
+                       ByVal inclVertrag As Boolean, ByVal inclInactive As Boolean) As Variant
     Dim hits As Collection, a() As Variant, i As Long, j As Long
     text = Trim$(text)
     Set hits = New Collection
     If Len(text) = 0 Then Exit Function
     If inclMa Then SearchMitarbeiter text, inclInactive, hits
     If inclProjekt Then SearchProjekte text, inclInactive, hits
+    If inclVertrag Then SearchVertraege text, inclInactive, hits
     If hits.Count = 0 Then Exit Function
     ReDim a(0 To hits.Count - 1, 0 To 4)
     For i = 1 To hits.Count
@@ -90,6 +92,37 @@ Private Sub SearchProjekte(ByVal text As String, ByVal inclInactive As Boolean, 
                 info = CStr(tb.Value(r, COL_STATUS))
                 If Len(kont(id)) > 0 Then info = info & " / " & kont(id)
                 hits.Add Array(TYP_PROJEKT, modText.T("SUCHE_TYP_PROJEKT"), id, CStr(tb.Value(r, COL_PROJEKTNAME)), info)
+            End If
+        End If
+    Next r
+End Sub
+
+Private Sub SearchVertraege(ByVal text As String, ByVal inclInactive As Boolean, ByVal hits As Collection)
+    Dim tb As clsTable, tbZ As clsTable, r As Long, ma As Object, names As Object, id As String, info As String
+    Set names = modVertrag.MaNames()
+    Set ma = CreateObject("Scripting.Dictionary")
+    ma.CompareMode = vbTextCompare
+    Set tbZ = New clsTable
+    tbZ.Init T_ZUORDNUNG
+    tbZ.Load
+    For r = 1 To tbZ.RowCount
+        id = CStr(tbZ.Value(r, COL_VERTRAG_ID))
+        ma(id) = ma(id) & " " & names(CStr(tbZ.Value(r, COL_MA_ID)))
+    Next r
+
+    Set tb = New clsTable
+    tb.Init T_VERTRAG
+    tb.Load
+    For r = 1 To tb.RowCount
+        If hits.Count >= MAX_TREFFER Then Exit Sub
+        id = CStr(tb.Value(r, COL_VERTRAG_ID))
+        If inclInactive Or Not modVertrag.IsClosedStatus(tb.Value(r, COL_STATUS)) Then
+            If Matches(text, id, tb.Value(r, COL_VERTRAGSNR), tb.Value(r, COL_BEZEICHNUNG), tb.Value(r, COL_SAP_EBELN), _
+                       tb.Value(r, COL_PROJEKT_ID), tb.Value(r, COL_LIEFERANT_ID), tb.Value(r, COL_KONTIERUNG), CStr(ma(id))) Then
+                info = CStr(tb.Value(r, COL_STATUS)) & " / " & tb.Value(r, COL_PROJEKT_ID)
+                If Len(CStr(tb.Value(r, COL_LIEFERANT_ID))) > 0 Then info = info & " / " & tb.Value(r, COL_LIEFERANT_ID)
+                If IsDate(tb.Value(r, COL_ENDE)) Then info = info & " / bis " & modUI.FormatUserDate(tb.Value(r, COL_ENDE))
+                hits.Add Array(TYP_VERTRAG, modText.T("SUCHE_TYP_VERTRAG"), id, CStr(tb.Value(r, COL_BEZEICHNUNG)), info)
             End If
         End If
     Next r

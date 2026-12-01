@@ -151,7 +151,7 @@ Public Function ResolveLieferant(ByVal eingabe As String) As String
 End Function
 
 ' Legt einen unbekannten Lieferanten an (Name = ID, bis der SAP-Import den Namen liefert).
-Private Sub EnsureLieferant(ByVal lieferantId As String)
+Public Sub EnsureLieferant(ByVal lieferantId As String)
     Dim tb As clsTable, rec As Object
     If Len(lieferantId) = 0 Then Exit Sub
     Set tb = New clsTable

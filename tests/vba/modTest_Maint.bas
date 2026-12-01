@@ -106,5 +106,28 @@ Private Sub TestSaveRecord()
 
     modMaint.DiscardChanges
     AssertEqual 0, modMaint.PendingChanges, "verworfen"
+    CaseName "Feldhoheit nur bei Importdaten"
+    Dim tb2 As clsTable, rec2 As Object
+    DropTempTable
+    CreateTempTable Array("VERTRAG_ID", "BUDGET_EUR", "IMPORT_ID"), Array("VERTRAG_ID", "IMPORT_ID")
+    Set tb2 = New clsTable
+    tb2.Init TEST_TABLE
+    tb2.Load
+    tb2.BuildIndex "VERTRAG_ID"
+    Set rec2 = modMaint.NewRecord()
+    rec2("VERTRAG_ID") = "V2"
+    rec2("BUDGET_EUR") = 100
+    modMaint.SaveRecord tb2, T_VERTRAG, Array("VERTRAG_ID"), rec2, modMaint.QUELLE_FORM
+    rec2("BUDGET_EUR") = 200
+    modMaint.SaveRecord tb2, T_VERTRAG, Array("VERTRAG_ID"), rec2, modMaint.QUELLE_FORM
+    AssertEqual 200, tb2.Value(1, "BUDGET_EUR"), "manuell angelegt: SAP-Feld per Formular aenderbar"
+    tb2.SetValue 1, "IMPORT_ID", "I1"
+    rec2("BUDGET_EUR") = 300
+    On Error Resume Next
+    modMaint.SaveRecord tb2, T_VERTRAG, Array("VERTRAG_ID"), rec2, modMaint.QUELLE_FORM
+    AssertEqual ERR_VALIDATION, Err.Number, "aus Import: SAP-Feld per Formular gesperrt"
+    Err.Clear
+    On Error GoTo 0
+    modMaint.DiscardChanges
     DropTempTable
 End Sub
