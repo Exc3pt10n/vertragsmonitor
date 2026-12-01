@@ -12,7 +12,7 @@ Kapitel 6, 7 und 8.
 |---|---|---|---|
 | `UI_` | Navigation/Start | sichtbar | geschützt, nur Buttons |
 | `DB_` | Dashboards | sichtbar | geschützt; nur Auswahlzellen (Dropdown) entsperrt |
-| `L_` | Listen zum Lesen/Filtern | sichtbar | geschützt, **Autofilter und Sortieren erlaubt** |
+| `L_` | Listen zum Lesen/Filtern | sichtbar | **ungeschützt** (Sortieren erfordert sonst entsperrte Zellen); Listen sind Ansichten und werden nach jedem Speichern neu geschrieben |
 | `D_` | Datentabellen (Stamm/Bewegung) | ausgeblendet (`xlSheetHidden`) | geschützt |
 | `R_` | Ergebnistabellen (berechnet) | ausgeblendet | geschützt |
 | `S_` | System/Konfiguration | `xlSheetVeryHidden` | geschützt |

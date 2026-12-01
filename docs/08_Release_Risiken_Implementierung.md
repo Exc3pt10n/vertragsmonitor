@@ -187,10 +187,11 @@ menschlicher Tests und Abstimmung.
 
 #### Phase 3 – Stammdatenpflege (6–8 PT) – in Arbeit
 Aufgeteilt, damit der riskante Masken-Generator früh unter Windows geprüft wird:
-- **3a ✅ umgesetzt:** Masken-Generator im Build (`schema/forms/*.csv` → UserForms über den VBA-Designer),
+- **3a ✅ abgenommen:** Masken-Generator im Build (`schema/forms/*.csv` → UserForms über den VBA-Designer),
   `modMaint` (Speichern mit Audit, Änderungsprotokoll, Feldhoheit SAP), Projektpflege (`frmProjekt` mit
   Kontierungsmustern), `frmAuswahl` (Filterliste), Schaltflächen auf `UI_Start`.
-- **3b:** `frmSuche`, `frmMitarbeiter`, Listenblätter (`L_…`), Doppelklick-Navigation, Rollen.
+- **3b ✅ umgesetzt:** `frmMitarbeiter`, `frmSuche`, Listenblätter `L_Mitarbeiter`/`L_Projekte` (Wertetabellen,
+  Doppelklick öffnet die Maske), Rollen aus `tbl_Benutzer` (Leser sehen Masken schreibgeschützt).
 - **3c:** `frmVertrag` (Assistent mit MultiPage), `frmZuordnung`, Konditionen.
 - **Entscheidung:** Für die Pflege werden Datensätze als Dictionary (Spalte → Wert) an eine allgemeine
   Speicherlogik übergeben statt je Entität eine Repository-Klasse zu schreiben. *Begründung:* Audit,

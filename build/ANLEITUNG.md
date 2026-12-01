@@ -73,6 +73,26 @@ Auf der Startseite gibt es jetzt die Schaltflächen **Projekt anlegen** und **Pr
 Bitte notieren, was sich anders verhält oder unpraktisch ist (Layout, Tastatur, Texte). Die Testprojekte
 können danach in `D_Projekt`/`D_Kontierung` von Hand gelöscht werden (Entwicklermodus).
 
+## Mitarbeiter, Suche und Listen von Hand testen (ab Phase 3b)
+
+1. **Mitarbeiter anlegen** → Extern, Personalnummer `12345`, „Bucht in CATS“ angehakt,
+   Name `Muster`, Vorname `Max`, Lieferant `L-100` (frei eingeben), Eintritt `heute`
+   (wird beim Verlassen des Felds zum Datum), **Speichern**. Erwartung: Meldung mit der neuen ID `MA000001`.
+2. **Doppelanlage:** einen zweiten `Muster, Max` mit anderer Personalnummer anlegen → Rückfrage
+   „gibt es bereits“. Mit Personalnummer `00012345` → Meldung „bereits … zugeordnet“
+   (führende Nullen werden beim Vergleich ignoriert).
+3. **Regeln:** „Intern“ wählen → Lieferant wird gesperrt. Status `AUSGESCHIEDEN` ohne Austritt → Meldung.
+   „Bucht in CATS“ ohne Personalnummer → Meldung.
+4. **Bearbeiten:** Die Personalnummer ist gesperrt, mit Hinweis darunter.
+5. **Suchen:** `muster`, `12345` oder einen Teil des Projektnamens bzw. der Kontierung eingeben, **Suchen**
+   oder Enter. Doppelklick auf einen Treffer öffnet die Maske.
+6. **Listen:** **Liste Mitarbeiter** bzw. **Liste Projekte** öffnen, über die Spaltenköpfe filtern und
+   sortieren, auf eine Zeile doppelklicken → die Maske öffnet sich. Nach dem Speichern ist die Liste aktuell.
+7. **Rollen (optional):** In `S_Benutzer` eine Zeile mit deinem Windows-Anmeldenamen und Rolle `LESER`
+   eintragen, `Build_Run` ausführen. Erwartung: Auf der Startseite steht „Rolle Lesen“; „anlegen“ meldet
+   fehlende Berechtigung; Masken öffnen nur zur Ansicht. Danach die Zeile wieder löschen und neu bauen
+   (leere Tabelle = alle dürfen alles).
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat
