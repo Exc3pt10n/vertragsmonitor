@@ -210,3 +210,58 @@ Public Function SaveProjekt(ByVal rec As Object, ByVal kont As Collection, ByVal
     modLog.LogInfo "modProjekt", "SaveProjekt", "Projekt gespeichert: " & id
     Set SaveProjekt = errs
 End Function
+
+'------------------------------------------------------------------------------
+' Projekt zu einem Kontierungsobjekt (PSP-Element) ueber die Kontierungsmuster
+'------------------------------------------------------------------------------
+
+' Alle Muster: Collection von Array(Muster, PROJEKT_ID, PRIORITAET)
+Public Function LoadKontierungsmuster() As Collection
+    Dim tb As clsTable, r As Long, res As Collection, prio As Double
+    Set res = New Collection
+    Set tb = New clsTable
+    tb.Init T_KONTIERUNG
+    tb.Load
+    For r = 1 To tb.RowCount
+        prio = PRIO_DEFAULT
+        If modMaint.IsNumberValue(tb.Value(r, COL_PRIORITAET)) Then prio = tb.Value(r, COL_PRIORITAET)
+        res.Add Array(CStr(tb.Value(r, COL_KONTIERUNG)), CStr(tb.Value(r, COL_PROJEKT_ID)), prio)
+    Next r
+    Set LoadKontierungsmuster = res
+End Function
+
+' Projekt fuer eine Kontierung: passendes Muster mit der kleinsten Prioritaet; bei gleicher
+' Prioritaet gewinnt ein exakter Treffer, sonst das erste Muster. "" = kein Treffer.
+Public Function FindProjektForKontierung(ByVal kontierung As String, ByVal muster As Collection) As String
+    Dim m As Variant, best As Variant, found As Boolean, exact As Boolean, bestExact As Boolean
+    kontierung = Trim$(kontierung)
+    If Len(kontierung) = 0 Then Exit Function
+    For Each m In muster
+        If PatternMatches(kontierung, CStr(m(0))) Then
+            exact = (StrComp(kontierung, CStr(m(0)), vbTextCompare) = 0)
+            If Not found Then
+                best = m
+                bestExact = exact
+                found = True
+            ElseIf m(2) < best(2) Or (m(2) = best(2) And exact And Not bestExact) Then
+                best = m
+                bestExact = exact
+            End If
+        End If
+    Next m
+    If found Then FindProjektForKontierung = CStr(best(1))
+End Function
+
+' Muster mit * als Platzhalter; alle anderen Zeichen woertlich (auch # ? [ ]), ohne Gross-/Kleinschreibung.
+Public Function PatternMatches(ByVal text As String, ByVal pattern As String) As Boolean
+    Dim i As Long, ch As String, p As String
+    For i = 1 To Len(pattern)
+        ch = Mid$(pattern, i, 1)
+        Select Case ch
+            Case "*": p = p & "*"
+            Case "#", "?", "[": p = p & "[" & ch & "]"
+            Case Else: p = p & UCase$(ch)
+        End Select
+    Next i
+    PatternMatches = (UCase$(Trim$(text)) Like p)
+End Function

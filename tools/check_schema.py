@@ -16,7 +16,7 @@ IMPORT_ZWISCHENFELDER = {
     "CATS": {"MA_NAME", "EINHEIT"},
     "MITARBEITER": set(),
     # Fremdleistungsmanagement Zuordnungen: Person <-> Bestellposition (docs Kap. 11.5)
-    "ZUORDNUNG": {"PERNR_HR", "LIEFERANT_NAME", "MENGE", "MENGENEINHEIT", "TAGESSATZ", "WAEHRUNG",
+    "ZUORDNUNG": {"PERNR_HR", "LIEFERANT_NAME", "MENGE", "MENGENEINHEIT", "PREIS", "WAEHRUNG",
                   "LEISTUNGSART", "PERS_SPERRKZ", "PERS_LOESCHKZ"},
 }
 IMPORT_ZIELTABELLE = {
@@ -116,6 +116,8 @@ def main():
     _, seeds = read_csv(os.path.join(SCHEMA, "seeds.csv"))
     for sd in seeds:
         w = "seeds.csv:%d" % sd["_line"]
+        if sd.get("MODUS") not in ("EINFUEGEN", "ERSETZEN"):
+            err(w, "MODUS '%s' unbekannt (EINFUEGEN/ERSETZEN)" % sd.get("MODUS"))
         path = os.path.join(SCHEMA, sd["DATEI"])
         if not os.path.exists(path):
             err(w, "Datei %s fehlt" % sd["DATEI"])

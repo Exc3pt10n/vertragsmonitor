@@ -20,7 +20,7 @@ Option Explicit
 Private Const BOOT_NAME As String = "modBootstrap"
 ' Bei jeder Aenderung an diesem Modul erhoehen: Build_Run bricht ab, wenn das
 ' Modul im Repository neuer ist (der Build kann sich nicht selbst ersetzen).
-Private Const BOOT_VERSION As Long = 4
+Private Const BOOT_VERSION As Long = 5
 Private Const SCHEMA_MODULE As String = "modSchema"
 Private Const REPO_NAME_KEY As String = "BUILD_REPO_PATH"
 Private Const SHEET_PWD As String = ""          ' identisch mit modApp.SHEET_PWD
@@ -623,11 +623,13 @@ Private Sub LoadSeeds()
     Set seeds = ReadCsv(mRepo & "\schema\seeds.csv")
     sh = seeds(1)
     For i = 2 To seeds.Count
-        LoadSeedFile Fld(seeds(i), sh, "DATEI"), Fld(seeds(i), sh, "TABELLE")
+        LoadSeedFile Fld(seeds(i), sh, "DATEI"), Fld(seeds(i), sh, "TABELLE"), UCase$(Fld(seeds(i), sh, "MODUS"))
     Next i
 End Sub
 
-Private Sub LoadSeedFile(ByVal relPath As String, ByVal tableName As String)
+' modus: EINFUEGEN (Standard) = nur fehlende Schluessel einfuegen, vorhandene Zeilen bleiben (Admin-Aenderungen);
+'        ERSETZEN = Tabelleninhalt vollstaendig durch die Vorbelegung ersetzen (Repository ist fuehrend).
+Private Sub LoadSeedFile(ByVal relPath As String, ByVal tableName As String, ByVal modus As String)
     Dim tbl As ListObject, rows As Collection, hdr As Variant, r As Variant
     Dim cols As Collection, keyCols As Collection, c As Variant, existing As Object
     Dim data As Variant, i As Long, j As Long, k As String, typ As String, colTyp As String
@@ -641,6 +643,10 @@ Private Sub LoadSeedFile(ByVal relPath As String, ByVal tableName As String)
     Set rows = ReadCsv(mRepo & "\schema\" & Replace(relPath, "/", "\"))
     hdr = rows(1)
     Set cols = mCols(tableName)
+    If modus = "ERSETZEN" And tbl.ListRows.Count > 0 Then
+        tbl.DataBodyRange.Delete Shift:=xlShiftUp
+        Info "Vorbelegung " & tableName & ": Inhalt wird ersetzt"
+    End If
     Set keyCols = New Collection
     For Each c In cols
         If c(2) = "1" Then keyCols.Add CStr(c(0))

@@ -35,6 +35,30 @@ def write_crc_golden():
         f.write("\n".join(lines) + "\n")
 
 
+def write_flm(openpyxl):
+    """tests/data/flm_sample.xlsx aus tools/testdata_flm.py (Datum als Excel-Datum, Zahlen als Zahl)."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import testdata_flm as T
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Sheet1"
+    for r in T.TITLE_ROWS:
+        ws.append(r)
+    ws.append(T.HEADERS)
+    for r in T.ROWS:
+        ws.append(r)
+    for row in ws.iter_rows(min_row=T.HEADER_EXCEL_ROW + 1):
+        for c in row:
+            if isinstance(c.value, dt.datetime):
+                c.number_format = "DD.MM.YYYY"
+            elif isinstance(c.value, str) and c.value.isdigit():
+                c.number_format = "@"
+    wb.properties.created = dt.datetime(2026, 1, 1)
+    wb.properties.modified = dt.datetime(2026, 1, 1)
+    wb.save(os.path.join(DATA, "flm_sample.xlsx"))
+
+
 def main():
     os.makedirs(DATA, exist_ok=True)
     with open(os.path.join(DATA, "csv_utf8.csv"), "wb") as f:
@@ -61,6 +85,7 @@ def main():
     wb.properties.created = dt.datetime(2026, 1, 1)
     wb.properties.modified = dt.datetime(2026, 1, 1)
     wb.save(os.path.join(DATA, "sample.xlsx"))
+    write_flm(openpyxl)
     print("Testdaten geschrieben nach tests/data")
 
 

@@ -25,7 +25,7 @@ ZUORDNUNG;VORNAME;Vorname;FALSE;TEXT;FLM
 ZUORDNUNG;BEZEICHNUNG;Kurztext;FALSE;TEXT;FLM - Kurztext der Bestellposition
 ZUORDNUNG;LIEFERANT_ID;GeschPartner;FALSE;TEXT;FLM - Lieferant
 ZUORDNUNG;LIEFERANT_NAME;Name des Geschäftspartners;FALSE;TEXT;FLM
-ZUORDNUNG;TAGESSATZ;Bestellnettopreis;FALSE;ZAHL_DE;FLM - Stundensatz (BME = STD), Tagessatz = Preis x STD_JE_PT
+ZUORDNUNG;PREIS;Bestellnettopreis;FALSE;ZAHL_DE;FLM - Preis je Mengeneinheit (BME = STD: Stundensatz, Tagessatz = Preis x STD_JE_PT)
 ZUORDNUNG;WAEHRUNG;Währg|Währung;FALSE;TEXT;FLM
 ZUORDNUNG;MENGE;Bestellmenge;FALSE;ZAHL_DE;FLM - Menge in Stunden, laut Fachbereich je Person (siehe FLM_MENGE_JE_PERSON)
 ZUORDNUNG;MENGENEINHEIT;BME;FALSE;TEXT;FLM - Einheit, laut Fachbereich STD

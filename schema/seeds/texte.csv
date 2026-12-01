@@ -194,3 +194,36 @@ SP_SAP_BESTELLUNG;SAP-Bestellung
 BTN_VERTRAG_NEU;Vertrag anlegen
 BTN_VERTRAG_BEARBEITEN;Vertrag bearbeiten
 BTN_LISTE_VERTRAEGE;Liste Verträge
+IMP_TYP_FLM;FLM-Zuordnungen (Verträge, externe Mitarbeiter, Zuordnungen)
+IMP_PFLICHT_FEHLT;Pflichtfeld „{0}“ ist leer.
+IMP_WERT_UNGUELTIG;„{0}“ hat einen ungültigen Wert „{1}“.
+IMP_KEINE_KOPFZEILE;In den ersten 30 Zeilen wurde keine Kopfzeile mit den erwarteten Spalten gefunden. Bitte Datei bzw. Spaltenzuordnung (S_ImportMapping) prüfen.
+IMP_KOPFZEILE;Kopfzeile in Zeile {0} erkannt. {1} von {2} Spalten zugeordnet.
+IMP_PFLICHTSPALTEN_FEHLEN;Diese Pflichtspalten fehlen in der Datei: {0}
+IMP_DATEI_INFO;{0}{n}Größe {1} KB, geändert am {2}
+IMP_DATEI_SCHON_IMPORTIERT;Diese Datei wurde bereits am {0} importiert ({1}). Ein erneuter Import ändert nur, was sich seitdem geändert hat.
+IMP_DATEI_WAEHLEN;Bitte zuerst eine Datei wählen.
+IMP_HINWEIS_INAKTIV;Mitarbeiter {0} ({1}) hat ein Sperr- oder Löschkennzeichen und wird auf INAKTIV gesetzt.
+IMP_HINWEIS_MENGE_GLEICH;Bestellposition {0}: Alle {1} Personenzeilen haben dieselbe Menge ({2}). Prüfen, ob die Menge je Person oder je Position gilt (Schalter FLM_MENGE_JE_PERSON).
+IMP_HINWEIS_EINHEIT;Bestellposition {0}: Mengeneinheit „{1}“ unbekannt, wird als Stunden behandelt.
+IMP_HINWEIS_SATZ_ABWEICHEND;Vertrag {0}: Der Preis aus SAP ergibt einen Tagessatz von {1}, im Tool hinterlegt ist {2}. Tagessätze werden nicht automatisch geändert.
+IMP_HINWEIS_FEHLT_IM_EXPORT;Vertrag {0}: {1} Zuordnung(en) im Tool fehlen im Export (werden nicht gelöscht).
+IMP_ZUSAMMENFASSUNG;Gelesen: {0} Zeilen, davon {1} fehlerhaft (werden übersprungen). Hinweise: {2}.{n}Lieferanten: {3} neu, {4} geändert{n}Mitarbeiter: {5} neu, {6} geändert{n}Verträge: {7} neu, {8} geändert{n}Tagessätze: {9} neu{n}Zuordnungen: {10} neu, {11} geändert{n}Unverändert: {12}
+IMP_FEHLERQUOTE_HOCH;{0} der Zeilen sind fehlerhaft (Grenze {1}). Wahrscheinlich falscher Export oder falsche Spaltenzuordnung. Trotzdem importieren?
+IMP_NICHTS_ZU_TUN;Keine Änderungen gegenüber dem aktuellen Stand – es gibt nichts zu importieren.
+IMP_ERGEBNIS;Import {0} abgeschlossen.{n}{n}{1}{n}{n}Neue Verträge haben den Status ENTWURF: Projekt, Verantwortlichen und Fristen bitte im Vertragsassistenten ergänzen (Liste Verträge, Filter Status = ENTWURF).
+IMP_BEREICH_LIEFERANT;Lieferant
+IMP_BEREICH_MITARBEITER;Mitarbeiter
+IMP_BEREICH_VERTRAG;Vertrag
+IMP_BEREICH_KONDITION;Tagessatz
+IMP_BEREICH_ZUORDNUNG;Zuordnung
+IMP_BEREICH_FEHLER;Fehler
+IMP_BEREICH_HINWEIS;Hinweis
+IMP_AKT_NEU;neu
+IMP_AKT_AENDERN;geändert
+IMP_ZEILE;Zeile {0}
+IMP_GRUND;Import {0}
+BTN_IMPORT_FLM;Import FLM-Zuordnungen
+START_BEREICH_IMPORT;Import aus SAP
+FRM_IMPORT;Import aus SAP
+IMP_PFLICHT_JA;ja

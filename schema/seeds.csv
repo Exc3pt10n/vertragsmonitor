@@ -1,8 +1,10 @@
-# Vorbelegungen: Zeilen werden beim Build nur EINGEFUEGT, wenn ihr Schluessel noch fehlt (Admin-Aenderungen bleiben erhalten).
-DATEI;TABELLE
-seeds/config.csv;tbl_Config
-seeds/schwellwerte.csv;tbl_Schwellwert
-seeds/import_mapping.csv;tbl_ImportMapping
-seeds/nummernkreise.csv;tbl_Nummernkreis
-seeds/saison.csv;tbl_Saison
-seeds/texte.csv;tbl_Text
+# Vorbelegungen. MODUS:
+#   EINFUEGEN = nur fehlende Schluessel einfuegen; vorhandene Zeilen (Admin-Aenderungen, Zaehlerstaende) bleiben
+#   ERSETZEN  = Tabelleninhalt bei jedem Build durch die Datei ersetzen (Repository ist fuehrend)
+DATEI;TABELLE;MODUS
+seeds/config.csv;tbl_Config;EINFUEGEN
+seeds/schwellwerte.csv;tbl_Schwellwert;EINFUEGEN
+seeds/import_mapping.csv;tbl_ImportMapping;ERSETZEN
+seeds/nummernkreise.csv;tbl_Nummernkreis;EINFUEGEN
+seeds/saison.csv;tbl_Saison;EINFUEGEN
+seeds/texte.csv;tbl_Text;ERSETZEN

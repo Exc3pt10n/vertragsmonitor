@@ -1,0 +1,22 @@
+# Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
+# Importassistent: 1 Datei, 2 Spalten, 3 Pruefung und Vorschau, 4 Ergebnis
+TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
+FORM;frmImport;;;;660;520;Import aus SAP;StartUpPosition=1
+MULTIPAGE;mpgImport;;6;6;640;420;;Pages=1 Datei,2 Spalten,3 Prüfung und Vorschau,4 Ergebnis
+LABEL;lblTyp;mpgImport:0;12;16;90;14;Importart;
+COMBOBOX;cboTyp;mpgImport:0;105;14;500;18;;Style=2
+LABEL;lblDatei;mpgImport:0;12;46;90;14;Datei;
+TEXTBOX;txtDatei;mpgImport:0;105;44;400;18;;Locked=True
+COMMANDBUTTON;cmdDatei;mpgImport:0;510;41;95;24;Datei wählen …;
+LABEL;lblDateiInfo;mpgImport:0;105;70;500;40;;WordWrap=True
+LABEL;lblAnleitung;mpgImport:0;12;120;600;150;Export in SAP: Auswertung „Fremdleistungsmanagement Zuordnungen“ → Tabellenkalkulation (XLSX). Empfohlen: Layoutvariante nur mit den benötigten Spalten (Personalnummer, Einkaufsbeleg, Position, Name, Kurztext, Lieferant, Preis, Menge, BME, Gültigkeiten, OrgEinheit, Kostenstelle, PSP-Element, Leistungsart, Sperr-/Löschkennzeichen). Adressen, Telefon und E-Mail werden nicht übernommen. Der Import schreibt erst nach der Vorschau.;WordWrap=True
+LISTBOX;lstSpalten;mpgImport:1;12;12;610;300;;"ColumnCount=4|ColumnWidths=130 pt;45 pt;190 pt;220 pt"
+LABEL;lblSpaltenInfo;mpgImport:1;12;320;610;50;;WordWrap=True
+LABEL;lblZusammenfassung;mpgImport:2;12;10;610;110;;WordWrap=True
+LISTBOX;lstVorschau;mpgImport:2;12;124;610;262;;"ColumnCount=4|ColumnWidths=70 pt;55 pt;130 pt;360 pt"
+LABEL;lblErgebnis;mpgImport:3;12;12;610;300;;WordWrap=True
+LABEL;lblInfo;;12;434;260;44;;WordWrap=True
+COMMANDBUTTON;cmdZurueck;;290;440;75;24;< Zurück;
+COMMANDBUTTON;cmdWeiter;;370;440;75;24;Weiter >;
+COMMANDBUTTON;cmdImport;;450;440;95;24;Importieren;
+COMMANDBUTTON;cmdClose;;550;440;95;24;Schließen;Cancel=True

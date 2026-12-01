@@ -116,6 +116,28 @@ Voraussetzung: Projekt `TEST-1` und Mitarbeiter `Muster, Max` existieren (aus de
 4. **Überbuchung**: einen zweiten Vertrag mit `Muster, Max` zu 50 % im selben Zeitraum → Hinweis „zu 130 % ausgelastet“.
 5. **Liste Verträge** und **Suchen** (Häkchen „Verträge“): Der Vertrag erscheint mit Mitarbeiter. Doppelklick öffnet ihn.
 
+## Import FLM-Zuordnungen von Hand testen (ab Phase 4)
+
+**Vorher:** `modBootstrap` neu importieren (Version 5), sonst werden die neuen Texte und das geänderte
+Spalten-Mapping nicht übernommen. Danach `Build_Run` und `Test_RunAll`.
+
+1. Startseite → **Import FLM-Zuordnungen**.
+2. **Schritt 1:** **Datei…** → `tests\data\flm_sample.xlsx`. Unter dem Dateinamen stehen Größe und Datum.
+3. **Weiter → Schritt 2:** Erwartet „Kopfzeile in Zeile 3“; alle Pflichtfelder haben eine Spalte, daneben ein
+   Beispielwert. Die Spalten „Telefon Dienstleister“ und „E-Mail DL“ werden ignoriert.
+4. **Weiter → Schritt 3:** Zusammenfassung 3 Lieferanten, 4 Mitarbeiter, 4 Verträge, 4 Tagessätze,
+   5 Zuordnungen neu; 2 Fehler (Zeile 8 ohne Personalnummer, Zeile 9 mit Datum 31.02.2026) und
+   2 Hinweise (gleiche Menge bei zwei Personen auf 4500000001/10, Person mit Löschkennzeichen).
+5. **Importieren:** Es kommt die Rückfrage wegen der hohen Fehlerquote (2 von 7 Zeilen) → **Ja**.
+   Schritt 4 zeigt die Import-ID und die Zusammenfassung.
+6. Kontrolle: **Liste Verträge** zeigt 4 Verträge im Status Entwurf, **Liste Mitarbeiter** die neuen externen
+   Mitarbeiter (Test, Tina inaktiv). Einen Vertrag öffnen: Bestellnummer und Position sind gesperrt.
+7. **Idempotenz:** Den Import mit derselben Datei wiederholen. Schritt 1 meldet „bereits importiert“;
+   Schritt 3 zeigt nur die Fehler und Hinweise, beim Importieren kommt „Nichts zu importieren“.
+8. Optional: Eine Kopie der Datei anlegen, in Zeile 4 die Bestellmenge von 800 auf 960 ändern und importieren →
+   Schritt 3 zeigt den Vertrag 4500000001/10 und die Zuordnung als „ändern“ mit alt → neu; nach dem Import
+   steht die Budgetänderung mit Grund „Import …“ in `D_VertragAend`.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

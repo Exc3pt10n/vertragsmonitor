@@ -185,14 +185,14 @@ menschlicher Tests und Abstimmung.
 - Entitäts-Repositories (`clsRepo*`) wandern in Phase 3, wo die Domänenklassen entstehen.
 - **Abnahme:** `Test_RunAll` unter Windows ohne Fehler; Kalenderwerte stimmen mit der Python-Referenz überein.
 
-#### Phase 3 – Stammdatenpflege (6–8 PT) – in Arbeit
+#### Phase 3 – Stammdatenpflege (6–8 PT) – abgenommen
 Aufgeteilt, damit der riskante Masken-Generator früh unter Windows geprüft wird:
 - **3a ✅ abgenommen:** Masken-Generator im Build (`schema/forms/*.csv` → UserForms über den VBA-Designer),
   `modMaint` (Speichern mit Audit, Änderungsprotokoll, Feldhoheit SAP), Projektpflege (`frmProjekt` mit
   Kontierungsmustern), `frmAuswahl` (Filterliste), Schaltflächen auf `UI_Start`.
 - **3b ✅ abgenommen:** `frmMitarbeiter`, `frmSuche`, Listenblätter `L_Mitarbeiter`/`L_Projekte` (Wertetabellen,
   Doppelklick öffnet die Maske), Rollen aus `tbl_Benutzer` (Leser sehen Masken schreibgeschützt).
-- **3c ✅ umgesetzt:** `frmVertrag` (Assistent mit 5 Seiten), Tagessätze lückenlos über die Laufzeit,
+- **3c ✅ abgenommen:** `frmVertrag` (Assistent mit 5 Seiten), Tagessätze lückenlos über die Laufzeit,
   Zuordnungen Mitarbeiter ↔ Vertrag mit Überbuchungsprüfung, `tbl_Vertragsaenderung` mit Pflicht-Grund,
   `L_Vertraege`, Suche nach Verträgen. Die Zuordnung erfolgt im Assistenten (eigene Maske `frmZuordnung` entfällt);
   später liefert der FLM-Import die Zuordnungen. **Feldhoheit präzisiert:** SAP-Felder sind nur bei Verträgen
@@ -204,10 +204,23 @@ Aufgeteilt, damit der riskante Masken-Generator früh unter Windows geprüft wir
 - **Abnahme:** Anlage/Bearbeitung aller Stammdaten ohne Tabellenzugriff; Änderungsprotokoll korrekt;
   SAP-Felder gesperrt.
 
-#### Phase 4 – Vertragsimport (4–5 PT)
-- **Claude Code:** `ISapImporter`, `clsImpVertrag`, `frmImport` (5 Schritte), Mapping-Logik,
-  Diff/Vorschau, Importhistorie, Fehlerliste; Testdaten mit Sonderfällen (Minus nachgestellt,
-  Titelzeilen, führende Nullen, Löschkennzeichen).
+#### Phase 4 – Vertragsimport (4–5 PT) – umgesetzt
+- **Quelle:** Statt ZDP90 zuerst die FLM-Auswertung „Fremdleistungsmanagement Zuordnungen“ (Kap. 11.5).
+  *Begründung:* Sie liefert Bestellposition, Person, Preis und Menge in einer Datei und damit Verträge,
+  externe Mitarbeiter, Tagessätze und Zuordnungen auf einmal; ZDP90 folgt, sobald K11 geklärt ist.
+- **Umgesetzt:** `modImport` (Mapping aus `tbl_ImportMapping`, Kopfzeilensuche, Werteprüfung, Historie),
+  `modImportFLM` (Analyse → `clsImportPlan` mit NEU/ÄNDERN/GLEICH, danach Schreiben), `frmImport`
+  (Assistent mit 4 Schritten: Datei → Spalten → Prüfung/Vorschau → Ergebnis), Projektzuordnung über
+  Kontierungsmuster. *Abweichung:* kein `ISapImporter`-Interface, solange es nur einen Importtyp gibt;
+  die Analyse greift auf keine Tabelle zu und ist dadurch ohne Datenbestand testbar.
+- **Regeln:** Bestehende Mitarbeiter werden nicht reaktiviert, nur bei Sperr-/Löschkennzeichen deaktiviert;
+  geänderte Tagessätze bestehender Verträge werden nur gemeldet, nicht überschrieben; Budget-/Laufzeit-
+  änderungen landen mit Grund „Import …“ in `tbl_Vertragsaenderung`. Vorbelegungen mit Modus `ERSETZEN`
+  (Texte, Mapping) werden bei jedem Build erneuert.
+- **Tests:** `tools/reference_import_flm.py` → `tests/golden/import_flm.csv`, Testdatei
+  `tests/data/flm_sample.xlsx` (Titelzeilen, führende Nullen, Löschkennzeichen, ungültiges Datum, fehlende
+  Personalnummer, zwei Personen auf einer Position, Einheit TAG); VBA-Test prüft zusätzlich, dass ein
+  zweiter Import nichts ändert.
 - **Mensch:** Test mit realem (anonymisiertem) Export.
 - **Abnahme:** Kriterium 17.3-1 für Verträge; erneuter Import = keine Änderung.
 

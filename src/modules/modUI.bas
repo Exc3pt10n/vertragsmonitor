@@ -127,6 +127,19 @@ Private Sub GotoSheet(ByVal sheetName As String)
     Application.Goto ws.Range("A1"), True
 End Sub
 
+' Importassistent FLM-Zuordnungen (nur mit Schreibrecht)
+Public Sub Btn_ImportFLM()
+    Dim f As frmImport
+    On Error GoTo EH
+    If Not modSecurity.RequireEdit() Then Exit Sub
+    Set f = New frmImport
+    f.OpenWizard
+    Unload f
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ImportFLM"
+End Sub
+
 Public Sub Btn_Tests()
     On Error GoTo EH
     Application.Run "'" & ThisWorkbook.Name & "'!modTestRunner.Test_RunAll"
@@ -292,9 +305,12 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnListeProjekte", modText.T("BTN_LISTE_PROJEKTE"), "modUI.Btn_ListeProjekte", _
               x2, ws.Range("A25").Top
 
+    SectionLabel ws, "A28", modText.T("START_BEREICH_IMPORT")
+    AddButton ws, "btnImportFLM", modText.T("BTN_IMPORT_FLM"), "modUI.Btn_ImportFLM", x0, ws.Range("A29").Top
+
     If modConfig.GetBool("DEV_MODUS", False) Then
-        SectionLabel ws, "A28", modText.T("START_BEREICH_ENTWICKLUNG")
-        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A29").Top
+        SectionLabel ws, "A32", modText.T("START_BEREICH_ENTWICKLUNG")
+        AddButton ws, "btnTests", modText.T("BTN_TESTS"), "modUI.Btn_Tests", x0, ws.Range("A33").Top
     End If
 End Sub
 
