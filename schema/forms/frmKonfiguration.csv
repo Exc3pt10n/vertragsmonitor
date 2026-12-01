@@ -1,24 +1,24 @@
 # Formularbeschreibung fuer den Masken-Generator (Format siehe frmAuswahl.csv)
 # Konfiguration: Parameter (tbl_Config) und Ampel-Schwellwerte (tbl_Schwellwert); speichern nur ADMIN
 TYP;NAME;PARENT;LEFT;TOP;WIDTH;HEIGHT;CAPTION;EIGENSCHAFTEN
-FORM;frmKonfiguration;;;;620;500;Konfiguration;StartUpPosition=1
-MULTIPAGE;mpgKonfig;;6;6;600;372;;Pages=1 Parameter,2 Ampel-Schwellwerte
-LISTBOX;lstParameter;mpgKonfig:0;8;8;580;220;;"ColumnCount=3|ColumnWidths=160 pt;110 pt;290 pt"
-LABEL;lblParamName;mpgKonfig:0;8;238;580;14;;FontBold=True
+FORM;frmKonfiguration;;;;800;500;Konfiguration;StartUpPosition=1
+MULTIPAGE;mpgKonfig;;6;6;780;372;;Pages=1 Parameter,2 Ampel-Schwellwerte
+LISTBOX;lstParameter;mpgKonfig:0;8;8;760;220;;"ColumnCount=3|ColumnWidths=170 pt;110 pt;460 pt"
+LABEL;lblParamName;mpgKonfig:0;8;238;760;14;;FontBold=True
 LABEL;lblParamWert;mpgKonfig:0;8;260;60;14;Neuer Wert;
 TEXTBOX;txtParamWert;mpgKonfig:0;72;258;200;18;;
 COMMANDBUTTON;cmdParamUebernehmen;mpgKonfig:0;282;256;110;22;Übernehmen;
-LABEL;lblParamHinweis;mpgKonfig:0;8;286;580;52;;WordWrap=True
-LISTBOX;lstSchwellen;mpgKonfig:1;8;8;580;220;;"ColumnCount=7|ColumnWidths=120 pt;80 pt;35 pt;55 pt;55 pt;40 pt;190 pt"
-LABEL;lblSwName;mpgKonfig:1;8;238;580;14;;FontBold=True
+LABEL;lblParamHinweis;mpgKonfig:0;8;286;760;52;;WordWrap=True
+LISTBOX;lstSchwellen;mpgKonfig:1;8;8;760;220;;"ColumnCount=7|ColumnWidths=120 pt;80 pt;35 pt;50 pt;50 pt;35 pt;370 pt"
+LABEL;lblSwName;mpgKonfig:1;8;238;760;14;;FontBold=True
 CHECKBOX;chkSwAktiv;mpgKonfig:1;8;258;70;18;aktiv;
 LABEL;lblSwGelb;mpgKonfig:1;90;260;50;14;Gelb ab;
 TEXTBOX;txtSwGelb;mpgKonfig:1;140;258;70;18;;
 LABEL;lblSwRot;mpgKonfig:1;222;260;40;14;Rot ab;
 TEXTBOX;txtSwRot;mpgKonfig:1;262;258;70;18;;
 COMMANDBUTTON;cmdSwUebernehmen;mpgKonfig:1;346;256;110;22;Übernehmen;
-LABEL;lblSwHinweis;mpgKonfig:1;8;286;580;52;;WordWrap=True
-LABEL;lblInfo;;12;384;596;40;;WordWrap=True
+LABEL;lblSwHinweis;mpgKonfig:1;8;286;760;52;;WordWrap=True
+LABEL;lblInfo;;12;384;776;40;;WordWrap=True
 COMMANDBUTTON;cmdSpeichern;;12;430;130;26;Speichern;
 COMMANDBUTTON;cmdVerwerfen;;150;430;150;26;Änderungen verwerfen;
-COMMANDBUTTON;cmdClose;;488;430;120;26;Schließen;Cancel=True
+COMMANDBUTTON;cmdClose;;668;430;120;26;Schließen;Cancel=True
