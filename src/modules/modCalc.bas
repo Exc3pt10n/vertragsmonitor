@@ -13,6 +13,8 @@ Attribute VB_Name = "modCalc"
 '==============================================================================
 Option Explicit
 
+Private mTimings As Object
+
 '------------------------------------------------------------------------------
 ' Datenstand
 '------------------------------------------------------------------------------
@@ -312,25 +314,49 @@ End Function
 
 ' Ergebnis: Dictionary mit "VERTRAG" (VERTRAG_ID -> Felder), "IST" (VERTRAG_ID|PERIODE -> Felder),
 ' "MA" (MA_ID -> Felder), "PROJEKT" (PROJEKT_ID -> Felder)
+' Rechnet in getrennten Durchgaengen; LastTimings enthaelt danach die Dauer je Durchgang (Performance-Test).
 Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
-    Dim res As Object, vRes As Object, ist As Object, fc As Object, v As Object, o As Object
+    Dim res As Object, vRes As Object, ist As Object, fc As Object, v As Object, o As Object, t As Double
+    Set mTimings = NewDict()
     Set res = NewDict()
     Set vRes = NewDict()
     Set ist = NewDict()
     Set fc = NewDict()
+    t = Timer
     For Each v In inp("V")
-        Set o = CalcVertrag(v, inp, D, ist)
-        Forecast v, o, inp, D, fc
+        vRes.Add CStr(v(COL_VERTRAG_ID)), CalcVertrag(v, inp, D, ist)
+    Next v
+    t = Lap("Kennzahlen", t)
+    For Each v In inp("V")
+        Forecast v, vRes(CStr(v(COL_VERTRAG_ID))), inp, D, fc
+    Next v
+    t = Lap("Forecast", t)
+    For Each v In inp("V")
+        Set o = vRes(CStr(v(COL_VERTRAG_ID)))
         Budgettrend CStr(v(COL_VERTRAG_ID)), o, inp, D
         If o.Exists("_MS") Then o.Remove "_MS"
-        vRes.Add CStr(v(COL_VERTRAG_ID)), o
     Next v
+    t = Lap("Budgettrend", t)
     res.Add "VERTRAG", vRes
     res.Add "IST", ist
     res.Add "FC", fc
     res.Add "MA", CalcMitarbeiter(inp, D, vRes)
+    t = Lap("Mitarbeiter", t)
     res.Add "PROJEKT", CalcProjekte(inp, D, vRes)
+    t = Lap("Projekte", t)
     Set CalcAll = res
+End Function
+
+' Dauer je Durchgang der letzten Berechnung (Name -> Sekunden)
+Public Function LastTimings() As Object
+    If mTimings Is Nothing Then Set mTimings = NewDict()
+    Set LastTimings = mTimings
+End Function
+
+Public Function Lap(ByVal nm As String, ByVal t0 As Double) As Double
+    If mTimings Is Nothing Then Set mTimings = NewDict()
+    mTimings(nm) = mTimings(nm) + (Timer - t0)
+    Lap = Timer
 End Function
 
 Private Function CalcVertrag(ByVal v As Object, ByVal inp As Object, ByVal D As Date, ByVal ist As Object) As Object

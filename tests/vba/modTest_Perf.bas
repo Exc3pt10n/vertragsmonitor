@@ -114,6 +114,7 @@ Public Sub RunTests()
     cfg("WG") = 0.2
     cfg("FC_MIN") = 3
     Set inp = modCalc.BuildInputs(vt, zu, ma, leer, monat, CreateObject("Scripting.Dictionary"), cfg, ko, leer, leer)
+    Note "  Eingaben vorbereiten (BuildInputs): " & Format$(Timer - t0, "0.00") & " s"
     Set res = modCalc.CalcAll(inp, DateSerial(2026, 9, 30))
     t1 = Timer
     Note "Kennzahlen und Forecast " & res("VERTRAG").Count & " Vertraege: " & Format$(t1 - t0, "0.0") & " s"
@@ -125,5 +126,8 @@ Public Sub RunTests()
     t1 = Timer
     Note "Ampeln (" & det.Count & " Detailzeilen): " & Format$(t1 - t0, "0.0") & " s"
     total = total + (t1 - t0)
+    For Each k In modCalc.LastTimings().Keys
+        Note "  davon " & k & ": " & Format$(modCalc.LastTimings()(k), "0.00") & " s"
+    Next k
     AssertTrue total < LIMIT_SEKUNDEN, "Zuordnung + Verdichtung + Berechnung unter " & LIMIT_SEKUNDEN & " s (" & Format$(total, "0.0") & " s)"
 End Sub

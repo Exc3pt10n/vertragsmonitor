@@ -165,14 +165,18 @@ End Function
 
 Public Function Apply(ByVal inp As Object, ByVal res As Object, ByVal D As Date, ByVal sw As Object, _
                       ByVal internPersonenbezug As Boolean) As Object
-    Dim det As Object, v As Object, vid As String
+    Dim det As Object, v As Object, vid As String, t As Double
     Set det = NewDict()
+    t = Timer
     For Each v In inp("V")
         vid = CStr(v(COL_VERTRAG_ID))
         VertragAmpel v, res("VERTRAG")(vid), inp, sw, D, det
     Next v
+    t = modCalc.Lap("Ampel Vertraege", t)
     MaAmpeln inp, res, D, sw, internPersonenbezug
+    t = modCalc.Lap("Ampel Mitarbeiter", t)
     ProjektAmpeln inp, res, sw
+    t = modCalc.Lap("Ampel Projekte", t)
     Set Apply = det
 End Function
 
@@ -356,7 +360,12 @@ Private Sub VertragAmpel(ByVal v As Object, ByVal k As Object, ByVal inp As Obje
             End If
         End If
         mw = m(CStr(ind))
-        items.Add Array(CStr(ind), e, IndikatorText(CStr(ind), mw, k, dqText))
+        ' Texte nur, wo sie gebraucht werden (gelb/rot/grau) - spart viele Formatierungen
+        If e = ROT Or e = GELB Or e = GRAU Then
+            items.Add Array(CStr(ind), e, IndikatorText(CStr(ind), mw, k, dqText))
+        Else
+            items.Add Array(CStr(ind), e, "")
+        End If
         Set row = NewDict()
         row(COL_VERTRAG_ID) = vid
         row(COL_INDIKATOR) = CStr(ind)
