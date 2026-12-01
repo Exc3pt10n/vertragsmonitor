@@ -165,6 +165,17 @@ EH:
     modErr.Handle "modUI", "Btn_CatsNeuzuordnen"
 End Sub
 
+' Kennzahlen neu berechnen (auch automatisch nach Importen und "CATS neu zuordnen")
+Public Sub Btn_Neuberechnen()
+    Dim msg As String
+    On Error GoTo EH
+    msg = modCalc.Recalculate()
+    MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_Neuberechnen"
+End Sub
+
 ' Klaerungsliste aktualisieren und anzeigen
 Public Sub Btn_Klaerung()
     On Error GoTo EH
@@ -365,6 +376,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
     AddButton ws, "btnImportCATS", modText.T("BTN_IMPORT_CATS"), "modUI.Btn_ImportCATS", x1, ws.Range("A29").Top
     AddButton ws, "btnCatsNeu", modText.T("BTN_CATS_NEU"), "modUI.Btn_CatsNeuzuordnen", x2, ws.Range("A29").Top
     AddButton ws, "btnKlaerung", modText.T("BTN_KLAERUNG"), "modUI.Btn_Klaerung", x0, ws.Range("A32").Top
+    AddButton ws, "btnNeuberechnen", modText.T("BTN_NEUBERECHNEN"), "modUI.Btn_Neuberechnen", x1, ws.Range("A32").Top
 
     If modConfig.GetBool("DEV_MODUS", False) Then
         SectionLabel ws, "A35", modText.T("START_BEREICH_ENTWICKLUNG")

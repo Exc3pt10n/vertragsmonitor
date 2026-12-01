@@ -28,4 +28,5 @@ FLM_MENGE_JE_PERSON;TRUE;BOOL;Bestellmenge in der FLM-Auswertung gilt je Person 
 DEV_MODUS;TRUE;BOOL;Entwicklermodus: alle Blätter sichtbar (für den POC)
 SICHERUNG_VOR_IMPORT;TRUE;BOOL;Vor jedem Import eine Kopie der Arbeitsmappe im Unterordner Sicherung ablegen
 SICHERUNG_ANZAHL;5;NUM;Anzahl aufbewahrter Sicherungskopien (älteste werden gelöscht)
+DATENSTAND_MANUELL;;TEXT;Datenstand von Hand (Datum, wird auf das Monatsende gesetzt), leer = aus dem letzten CATS-Import
 SCHEMA_VERSION;1;NUM;Wird beim Build gesetzt

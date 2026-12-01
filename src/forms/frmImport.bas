@@ -385,6 +385,7 @@ Private Sub cmdImport_Click()
         lblErgebnis.Caption = modText.T("IMP_CATS_ERGEBNIS", importId, summaryText)
     Else
         modListen.RefreshAll
+        modCalc.Recalculate
         lblErgebnis.Caption = modText.T("IMP_ERGEBNIS", importId, summaryText)
     End If
     If Len(backupText) > 0 Then lblErgebnis.Caption = lblErgebnis.Caption & vbLf & vbLf & backupText

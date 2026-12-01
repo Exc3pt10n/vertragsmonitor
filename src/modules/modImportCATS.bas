@@ -279,6 +279,7 @@ Public Function Commit(ByVal plan As clsImportPlan, ByVal importId As String) As
     modCatsZuord.WriteMonat agg
     On Error GoTo 0
     modListen.RefreshKlaerung
+    modCalc.Recalculate
     modApp.EndBulk
     modLog.LogInfo "modImportCATS", "Commit", "Import " & importId & ": " & plan.Stats("IMPORT") & " Buchungen, " & _
                    plan.Stats("ERSETZT") & " ersetzt"
@@ -315,6 +316,7 @@ Public Function Neuzuordnen() As String
     Set tb = Nothing
     modCatsZuord.WriteMonat agg
     modListen.RefreshKlaerung
+    modCalc.Recalculate
     modApp.EndBulk
     For i = 1 To n
         vid = CStr(data(i, ci(COL_VERTRAG_ID)))

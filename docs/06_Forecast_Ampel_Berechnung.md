@@ -290,3 +290,32 @@ Testdaten erwartete Ergebnisse („Golden Files“). VBA-Tests vergleichen dageg
 *Begründung:* Zwei unabhängige Implementierungen derselben Spezifikation finden Spezifikations- und
 Rechenfehler, die Code-Review allein nicht findet; und Claude Code kann Python im Container ausführen,
 VBA nicht (Kap. 20).
+
+### 15.7 Umsetzung Phase 6a – präzisierte Regeln
+
+Spezifikation und Erwartungswerte: `tools/reference_calc.py` (Golden File `tests/golden/calc_kennzahlen.csv`,
+Szenarien in `tools/testdata_calc.py`), VBA: `modCalc`.
+
+- **Datenstand `D` ist immer ein Monatsende**, weil Raten, Fenster und Ist monatsweise aus `tbl_CATS_Monat`
+  kommen. Ermittlung: `DATENSTAND_MANUELL` (S_Config) → dessen Monatsende; sonst Ende des letzten vollständig
+  importierten CATS-Monats (Ende des Importzeitraums, falls Monatsende, sonst Vormonat), höchstens Ende des
+  Vormonats von heute; ohne CATS-Import Ende des Vormonats.
+- **Berechnet** werden alle Verträge außer gelöschten und `STORNIERT` – auch Entwürfe, weil importierte
+  Verträge zunächst Entwürfe sind. Ohne Start/Ende bleiben die Zeitkennzahlen leer.
+- **Abgeschlossene Monate** sind die Monate bis `D` mit Arbeitstagen innerhalb der Laufzeit (`n`). Ist-PT
+  außerhalb der Laufzeit zählt in `IST_PT`, aber nicht in den Raten (dort ist `AT = 0`).
+- **`AVG_PT_MONAT`** = Ist-PT in den abgeschlossenen Monaten / `n`.
+- **Trend** wie 13.12; bei Mittelwert 0 `STABIL` ohne Steigung.
+- **`SOLL_PT`** aus Auslastung × Arbeitstage nur über aktive Zuordnungen mit gepflegter Auslastung.
+- **Mitarbeiter:** alle mit aktiver Zuordnung oder Ist auf berechneten Verträgen. Auslastung = Ist-PT der letzten
+  3 Monate auf Verträgen mit gepflegter Auslastung / Soll-PT (Auslastung × Arbeitstage im Fenster); ohne Soll leer.
+  Der Datenschutzschalter `INTERN_PERSONENBEZUG` wirkt ab Phase 7 (Listen/Dashboards).
+- **Projekte:** alle aus `tbl_Projekt` und die der berechneten Verträge.
+- **Ist-Monatsreihe** `tbl_Forecast_Monat` (`TYP = IST`): jeder Monat von Start bis `D` und jeder Monat mit Buchungen,
+  kumuliert, mit Budgetlinie. Forecast-Zeilen (`TYP = FC`) folgen in 6b.
+- **Neuberechnung:** Startseite „Kennzahlen berechnen“ sowie automatisch nach FLM- und CATS-Import und nach
+  „CATS neu zuordnen“. Die Ergebnistabellen werden vollständig neu geschrieben.
+- **Noch offen (6b):** `r_plan`, Blending, effektives Leistungsende, Monatsforecast, Korridor, Reichweite,
+  Abweichungen/Mehrkosten, Restreichweite, Overrides (`frmForecastOverride`), Snapshots und Budgettrend,
+  Performance-Test 17.3-4.
+

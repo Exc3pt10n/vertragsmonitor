@@ -241,7 +241,14 @@ Aufgeteilt wie Phase 3, damit die Zuordnungslogik früh unter Windows geprüft w
   abgedeckt. Kriterium 17.3-1 (realer Export nur über Mapping) wird beim ersten echten Import geprüft.
 - **Abnahme:** Zuordnung entspricht Golden File zu 100 %; Idempotenz (17.3-6).
 
-#### Phase 6 – Berechnung & Forecast (6–8 PT)
+#### Phase 6 – Berechnung & Forecast (6–8 PT) – in Arbeit
+Aufgeteilt in 6a (Kennzahlen auf Ist-Basis) und 6b (Forecast, Overrides, Snapshots):
+- **6a ✅ umgesetzt:** `modCalc` – Datenstand, Kennzahlen 15.1 ohne Forecastteil, Raten 3M/6M/gesamt
+  (saisonbereinigt), Trend, Ist-Monatsreihe, Mitarbeiter- und Projektkennzahlen; `tools/reference_calc.py` mit
+  15 Szenarien und zwei Varianten (Saison aus/an). Präzisierungen in Kap. 15.7. *Abweichung:* Modul statt
+  `clsCalcService`, aus demselben Grund wie in Phase 4.
+- **6b:** Forecast nach Kap. 13 (Blending, effektives Ende, Korridor, Reichweite), Overrides, Snapshots,
+  Performance-Test.
 - **Claude Code:** `clsCalcService` (Orchestrierung 7.3), Kennzahlen 15.1, `IForecastMethod` +
   Implementierungen, Korridor, Reichweite, Trend, Overrides (`frmForecastOverride`), Snapshots,
   `tbl_Forecast_Monat`; Referenzimplementierung vollständig, Golden Files für ≥ 15 Szenarien

@@ -283,3 +283,6 @@ IMP_SICHERUNG;Sicherungskopie vor dem Import: Ordner „Sicherung“, Datei {0}
 IMP_SICHERUNG_KEINE;Keine Sicherungskopie angelegt (Arbeitsmappe nicht lokal gespeichert, siehe Protokoll).
 ZUORD_OFFEN_R0;manuelle Regel verweist auf einen ungültigen (z. B. stornierten) Vertrag – Regel löschen und neu anlegen
 KL_NEUZUORDNUNG_FEHLER;Die Neuzuordnung ist fehlgeschlagen (siehe Protokoll S_Log). Die Änderung ist gespeichert – bitte auf der Startseite „CATS neu zuordnen“ ausführen.
+CALC_LAEUFT;Kennzahlen werden berechnet …
+CALC_FERTIG;Kennzahlen berechnet (Datenstand {0}).{n}{1} Verträge, {2} Mitarbeiter, Dauer {3} s.{n}Ergebnisse: Blätter R_Kennzahl, R_ForecastMonat, R_MaKennzahl, R_ProjektKennzahl.
+BTN_NEUBERECHNEN;Kennzahlen berechnen

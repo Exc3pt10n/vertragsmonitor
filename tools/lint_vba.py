@@ -133,7 +133,9 @@ VBA_BUILTINS = {x.lower() for x in (
     "DateAdd", "DateDiff", "IsEmpty", "IsNull", "IsNumeric", "IsDate", "IsArray", "IsError", "IsObject",
     "Array", "UBound", "LBound", "Dir", "Abs", "Int", "Fix", "Round", "Sgn", "Chr", "ChrW", "Asc", "AscW",
     "Space", "String", "Hex", "Timer", "TypeName", "VarType", "IIf", "Choose", "Switch", "Error", "Filter",
-    "Environ", "FileLen", "FileDateTime", "Kill", "MkDir", "Name", "Shell", "StrComp", "StrConv")}
+    "Environ", "FileLen", "FileDateTime", "Kill", "MkDir", "Name", "Shell", "StrComp", "StrConv",
+    "Rate", "PV", "FV", "NPV", "Pmt", "IPmt", "PPmt", "NPer", "IRR", "DDB", "SLN", "SYD", "Partition", "Input",
+    "Exp", "Log", "Sqr", "Sin", "Cos", "Tan", "Atn", "Rnd", "Oct", "CurDir", "Erl", "Command")}
 
 
 def split_args(s):

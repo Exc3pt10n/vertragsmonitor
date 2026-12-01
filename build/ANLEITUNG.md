@@ -194,6 +194,24 @@ importiert werden.
 7. **Ignorieren:** Doppelklick auf 90000002 → **Ignorieren**, Begründung `Test ignorieren` → speichern.
    Erwartet: Zuordnungsquote 85,2 %, 1 offene Buchung (ignorierte Stunden zählen nicht mit).
 
+## Kennzahlen von Hand testen (ab Phase 6a)
+
+Voraussetzung: die Daten aus den Handtests von Phase 4 und 5 (FLM- und CATS-Import, Klärung) in dieser
+Arbeitsmappe; `DATENSTAND_MANUELL` in `S_Config` leer.
+
+1. Startseite → **Kennzahlen berechnen**. Erwartet: „Datenstand 31.03.2026“ (Ende des CATS-Importzeitraums),
+   4 Verträge, 4 Mitarbeiter (die vier aus dem FLM-Import; „Neu, Nina“ hat nur offene Buchungen).
+2. Blatt `R_Kennzahl`, Zeile des Vertrags 4500000001/10 (Entwicklung Backend):
+   - `LAUFZEIT_AT` 252, `VERGANGEN_AT` 63, `ZEIT_PCT` 25 %
+   - `IST_PT` 3,75 und `IST_EUR` 3.600 (Januar 1,75 PT, Februar 1 PT über die Klärungsregel, März 1 PT)
+   - `VERBRAUCH_PT_PCT` 1,875 %, `SOLL_PT` 50, `BURN_INDEX` 0,075
+   - `RATE_GES` = `RATE_3M` ≈ 0,0595 PT je Arbeitstag (weniger als 3 Monate → alle Raten gleich)
+   - `TREND` FALLEND, `ENTSCHEIDUNG_BIS` 19.11.2026 (Ende − 42 Tage Vorlauf), `REST_KT` 275
+3. Blatt `R_ForecastMonat`: je Vertrag die Monate Januar bis März 2026 mit `TYP` IST und kumulierten Werten.
+4. `R_MaKennzahl` und `R_ProjektKennzahl` sind gefüllt (ohne gepflegte Auslastung bleibt `AUSLASTUNG_PCT` leer).
+5. **Datenstand von Hand:** In `S_Config` `DATENSTAND_MANUELL` = `15.02.2026` → **Kennzahlen berechnen** →
+   Datenstand 28.02.2026, `IST_PT` des Vertrags 2,75. Danach den Wert wieder leeren.
+
 ## Was ich zurückbrauche
 
 Das Build-Protokoll und das Test-Protokoll (`tests\results\build_….txt`, `test_….txt`), als Text in den Chat

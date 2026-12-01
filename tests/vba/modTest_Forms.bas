@@ -45,16 +45,16 @@ Public Sub RunTests()
     AssertTrue HasControl(fs, "chkVertraege"), "Vertraege durchsuchbar"
     Unload fs
 
-    Dim fv As frmVertrag
+    Dim fval As frmVertrag
     CaseName "frmVertrag erzeugt"
-    Set fv = New frmVertrag
-    AssertEqual 5, fv.Controls("mpgVertrag").Pages.Count, "5 Seiten"
-    AssertEqual "1 Stammdaten", fv.Controls("mpgVertrag").Pages(0).Caption, "Seite 1"
-    AssertEqual "3 Budget und S" & ChrW$(&HE4) & "tze", fv.Controls("mpgVertrag").Pages(2).Caption, "Seite 3 mit Umlaut"
-    AssertTrue HasControl(fv, "lstKond") And HasControl(fv, "lstZu") And HasControl(fv, "lstPruefung"), "Listen"
-    AssertEqual "fraKond", fv.Controls("lstKond").Parent.Name, "Tagessatzliste im Rahmen"
-    AssertEqual 6, fv.Controls("lstZu").ColumnCount, "Zuordnungsliste 6 Spalten"
-    Unload fv
+    Set fval = New frmVertrag
+    AssertEqual 5, fval.Controls("mpgVertrag").Pages.Count, "5 Seiten"
+    AssertEqual "1 Stammdaten", fval.Controls("mpgVertrag").Pages(0).Caption, "Seite 1"
+    AssertEqual "3 Budget und S" & ChrW$(&HE4) & "tze", fval.Controls("mpgVertrag").Pages(2).Caption, "Seite 3 mit Umlaut"
+    AssertTrue HasControl(fval, "lstKond") And HasControl(fval, "lstZu") And HasControl(fval, "lstPruefung"), "Listen"
+    AssertEqual "fraKond", fval.Controls("lstKond").Parent.Name, "Tagessatzliste im Rahmen"
+    AssertEqual 6, fval.Controls("lstZu").ColumnCount, "Zuordnungsliste 6 Spalten"
+    Unload fval
 End Sub
 
 Private Function HasControl(ByVal frm As Object, ByVal nm As String) As Boolean

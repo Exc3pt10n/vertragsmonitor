@@ -59,12 +59,9 @@ def write_flm(openpyxl):
     wb.save(os.path.join(DATA, "flm_sample.xlsx"))
 
 
-def write_cats(openpyxl):
-    """tests/data/cats_sample.xlsx und cats_<tabelle>.csv (Stammdaten) aus tools/testdata_cats.py"""
-    import sys
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import testdata_cats as T
-    for name, recs in T.STAMM.items():
+def write_stamm_csv(prefix, stamm):
+    """tests/data/<prefix>_<tabelle>.csv: Kopf = Spaltennamen, Datum ISO, Zahl mit Punkt, BOOL TRUE/FALSE"""
+    for name, recs in stamm.items():
         cols = []
         for r in recs:
             for k in r:
@@ -84,8 +81,23 @@ def write_cats(openpyxl):
                 else:
                     vals.append(str(v))
             lines.append(";".join(vals))
-        with open(os.path.join(DATA, "cats_%s.csv" % name), "w", encoding="utf-8", newline="") as f:
+        with open(os.path.join(DATA, "%s_%s.csv" % (prefix, name)), "w", encoding="utf-8", newline="") as f:
             f.write("\n".join(lines) + "\n")
+
+
+def write_calc():
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import testdata_calc as T
+    write_stamm_csv("calc", T.STAMM)
+
+
+def write_cats(openpyxl):
+    """tests/data/cats_sample.xlsx und cats_<tabelle>.csv (Stammdaten) aus tools/testdata_cats.py"""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import testdata_cats as T
+    write_stamm_csv("cats", T.STAMM)
     for name, rows in (("cats_sample.xlsx", T.ROWS), ("cats_handtest.xlsx", T.HANDTEST_ROWS)):
         wb = openpyxl.Workbook()
         ws = wb.active
@@ -113,6 +125,7 @@ def main():
     with open(os.path.join(DATA, "csv_ansi.csv"), "wb") as f:
         f.write(CSV.encode("cp1252"))
     write_crc_golden()
+    write_calc()
     try:
         import openpyxl
     except ImportError:

@@ -43,6 +43,7 @@ Public Sub Test_RunAll()
     RunSuite "modTest_Vertrag"
     RunSuite "modTest_Import"
     RunSuite "modTest_Cats"
+    RunSuite "modTest_Calc"
 
 Finish:
     On Error Resume Next
@@ -79,6 +80,7 @@ Private Sub RunSuite(ByVal nm As String)
         Case "modTest_Vertrag": modTest_Vertrag.RunTests
         Case "modTest_Import": modTest_Import.RunTests
         Case "modTest_Cats": modTest_Cats.RunTests
+        Case "modTest_Calc": modTest_Calc.RunTests
     End Select
     EndSuite
     Exit Sub
