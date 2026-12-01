@@ -19,7 +19,7 @@ nachholbar** ist (Snapshots, Importhistorie, Änderungsprotokoll).
 |---|---|---|
 | Struktur | Installer/Build aus Schema, alle Tabellen aus Kap. 9 | – |
 | Stammdaten | Formulare Mitarbeiter, Projekt (+ Kontierungsmuster), Vertrag (Assistent), Zuordnung, Suche, Auswahl | Mitarbeiterimport aus HR |
-| Import | Vertragsimport (ME2N), CATS-Import mit Periodenersatz, Mapping-Tabelle, Vorschau, Importhistorie, Fehlerliste | Import-Undo-Funktion (SharePoint-Versionen genügen), LEB-Import |
+| Import | Vertragsimport (ZDP90), CATS-Import mit Periodenersatz, Mapping-Tabelle, Vorschau, Importhistorie, Fehlerliste | Import-Undo-Funktion (SharePoint-Versionen genügen), LEB-Import |
 | Zuordnung | Regelkaskade R0–R5 (R4/R5 konfigurierbar, Default aus), Klärungsliste + `frmKlaerung`, Strukturanalyse Vertragsimport + Vertragsgruppen | – |
 | Berechnung | Alle Kennzahlen 15.1, Arbeitstagskalender, Forecast M5 + Blending + Korridor + Reichweite, Overrides | Berechnete Saisonfaktoren (manuelle Faktoren möglich, Default 1) |
 | Ampel | Alle Indikatoren 14.2 außer `EINSATZDAUER`, konfigurierbar, Begründungstexte, Detailtabelle | Hysterese |
@@ -29,7 +29,7 @@ nachholbar** ist (Snapshots, Importhistorie, Änderungsprotokoll).
 | Admin | `frmKonfiguration` (Parameter, Schwellwerte, Feiertage) | Mapping-Editor als Formular (MVP: Tabelle direkt durch Admin) |
 
 ### 17.3 Akzeptanzkriterien MVP
-1. Import eines realen ME2N- und CATS-Exports ohne Code-Anpassung (nur Mapping-Tabelle).
+1. Import eines realen ZDP90- und CATS-Exports ohne Code-Anpassung (nur Mapping-Tabelle).
 2. Zuordnungsquote ≥ 95 % der Stunden nach Pflege der Zuordnungen/Kontierungen.
 3. Kennzahlen eines Stichprobenvertrags stimmen mit manueller Nachrechnung überein (± 0,01 PT).
 4. Vollständige Neuberechnung bei 1.500 Verträgen / 150.000 CATS-Zeilen < 30 s.
@@ -132,7 +132,7 @@ vertragsmonitor/
 │   ├── golden/                  Erwartete Ergebnisse aus Python-Referenz
 │   └── results/                 Vom Entwickler zurückgespielte Testprotokolle
 └── tools/
-    ├── gen_testdata.py          Synthetische SAP-Exporte (ME2N, CATS) inkl. Sonderfälle
+    ├── gen_testdata.py          Synthetische SAP-Exporte (ZDP90, CATS) inkl. Sonderfälle
     ├── reference_calc.py        Referenzimplementierung Kap. 13–15
     ├── lint_vba.py              Statische Prüfungen
     └── check_schema.py          Konsistenz Schema ↔ Code
@@ -160,7 +160,7 @@ mit einem klaren, manuell prüfbaren Ergebnis endet. Aufwandsschätzung = Gesamt
 menschlicher Tests und Abstimmung.
 
 #### Phase 0 – Klärung & Fundament (2–3 PT)
-- **Mensch:** Offene Punkte (README) klären; je einen anonymisierten Beispielexport ME2N und CATS
+- **Mensch:** Offene Punkte (README) klären; je einen anonymisierten Beispielexport ZDP90 und CATS
   (Spaltenüberschriften + 20 Zeilen) bereitstellen; **Makro-Prüftest** ausführen
   (`tools/smoketest/ANLEITUNG.md`) → klärt K7; Verfahrensbeschreibung für BR/DSB abstimmen
   (Zweck, Datenfelder, Auswertungen, Zugriffe, Löschfristen – Claude Code liefert den Entwurf).

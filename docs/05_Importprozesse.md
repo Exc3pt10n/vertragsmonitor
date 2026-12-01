@@ -29,36 +29,53 @@ Anwender vorhersehbar und im Code als gemeinsames Interface (`ISapImporter`) umg
 
 ## 11. Importprozess SAP-Verträge
 
-### 11.1 Quelle in SAP (Empfehlung)
+### 11.1 Quelle in SAP: ZDP90
 
-| Option | Transaktion | Bewertung |
-|---|---|---|
-| **A (empfohlen)** | **ME2N / ME2K** (Bestellungen nach Nummer/Kontierung) mit gespeicherter Layoutvariante, Export nach Excel | Für Fachbereiche verfügbar, enthält Kontierung (PSP), Lieferant, Menge, Wert, „noch zu liefern/berechnen“ |
-| B | ME3N (Kontrakte) | Ergänzend, wenn Rahmenverträge mit Abrufen genutzt werden |
-| C | SE16N auf EKKO/EKPO/EKKN | Vollständig, aber oft nicht berechtigt; technisches Know-how nötig |
-| D | Eigener Z-Report / SAP Query | Ideal, aber erfordert SAP-Entwicklung – als V2-Empfehlung an die SAP-Abteilung |
+**Geklärt (K4):** ME2N steht nicht zur Verfügung. Vertragsdaten kommen aus der kundeneigenen
+Transaktion **ZDP90**. Ihr Inhalt (Spalten, Ebene, Filter) ist noch nicht bekannt. Bis ein
+Beispielexport vorliegt, gilt:
 
-**Wichtig:** Die SAP-Bestellung enthält meist **keine Person** und **keine Kündigungsfrist**. Der
+- Der Import ist **nicht an eine Transaktion gebunden**. Er arbeitet ausschließlich über das
+  Spaltenmapping (`tbl_ImportMapping`), also über Spaltenüberschriften. Für ZDP90 muss nur das Mapping
+  befüllt werden, nicht der Code geändert werden. Genau dafür war das Mapping vorgesehen (Kap. 3, V9).
+- Welche Felder benötigt werden und was passiert, wenn ZDP90 sie nicht liefert, steht in 11.2.
+- Die Ebene des Exports (eine Zeile je Bestellposition, je Bestellung oder je Kontrakt) ergibt sich
+  aus dem Beispielexport und entscheidet zusammen mit K3 über den Schlüssel (11.2a).
+
+**Wichtig:** Eine SAP-Bestellung enthält meist **keine Person** und **keine Kündigungsfrist**. Der
 Import liefert das „Gerüst“ (Kopf-/Positionsdaten, Werte); Anreicherung (MA, Fristen, Optionen)
 erfolgt im Tool. Das ist bewusst so – siehe Feldhoheit (Kap. 3, V1).
 
-### 11.2 Feldmapping (Default)
+### 11.2 Feldbedarf und Rückfallebenen
 
-| Zielfeld | SAP-Feld | Typische Spaltenüberschrift (DE) |
-|---|---|---|
-| SAP_EBELN | EKPO-EBELN | Einkaufsbeleg |
-| SAP_EBELP | EKPO-EBELP | Position |
-| LIEFERANT_ID | EKKO-LIFNR | Lieferant |
-| LIEFERANT_NAME | LFA1-NAME1 | Name des Lieferanten |
-| BEZEICHNUNG | EKPO-TXZ01 | Kurztext |
-| START / ENDE | EKKO-KDATB / KDATE (oder Leistungszeitraum) | Gültigkeitsbeginn / -ende |
-| BUDGET_PT | EKPO-MENGE (wenn ME = TAG/PT) | Bestellmenge |
-| MENGENEINHEIT | EKPO-MEINS | BestellME |
-| TAGESSATZ | EKPO-NETPR / PEINH | Nettopreis |
-| BUDGET_EUR | EKPO-NETWR | Nettobestellwert |
-| KONTIERUNG | EKKN-PS_PSP_PNR | PSP-Element |
-| LOESCHKZ | EKPO-LOEKZ | Löschkennzeichen |
-| SAP_KONTRAKT | EKPO-KONNR | Kontrakt |
+Checkliste zum Abgleich mit einem ZDP90-Export. Die Spalte „SAP-Feld“ dient nur der Orientierung:
+Liefert ZDP90 ein Feld unter anderem Namen, wird das im Mapping hinterlegt.
+
+| Zielfeld | Bedarf | SAP-Feld (Orientierung) | Wenn ZDP90 das Feld nicht liefert |
+|---|---|---|---|
+| SAP_EBELN | **Muss** | EKPO-EBELN (Bestellnummer) | Kein Abgleich mit SAP möglich → ZDP90 ist als Quelle ungeeignet, Rückfall auf manuelle Vertragspflege |
+| SAP_EBELP | Soll | EKPO-EBELP (Position) | Schlüssel = nur Bestellnummer, d. h. ein Vertrag je Bestellung (beeinflusst K3) |
+| BUDGET_EUR | **Muss** | EKPO-NETWR (Bestellwert) | Manuelle Pflege im Tool; Feldhoheit wechselt auf Excel |
+| LIEFERANT_ID / -NAME | Soll | EKKO-LIFNR / LFA1-NAME1 | Manuelle Auswahl im Vertragsassistenten |
+| BEZEICHNUNG | Soll | EKPO-TXZ01 (Kurztext) | Bezeichnung = Bestellnummer, manuell überschreibbar |
+| KONTIERUNG (PSP) | **Soll, sehr wichtig** | EKKN-PS_PSP_PNR | Hauptregel R2 der CATS-Zuordnung braucht das PSP-Element. Ohne Feld: PSP-Element im Vertragsassistenten manuell pflegen (einmalig je Vertrag) |
+| START / ENDE | Soll | EKKO-KDATB/KDATE oder Lieferdatum/Leistungszeitraum | Manuelle Pflege (Laufzeit ist für Forecast und Ampel Pflicht) |
+| MENGE + MENGENEINHEIT | Kann | EKPO-MENGE / MEINS | `BUDGET_PT = BUDGET_EUR / Tagessatz` |
+| TAGESSATZ | Kann | EKPO-NETPR / PEINH | Manuelle Pflege in den Konditionen |
+| BEREITS BERECHNET / NOCH ZU BERECHNEN | Kann | Bestellentwicklung | Kein Rechnungsabgleich (betrifft erst V2) |
+| SAP_KONTRAKT | Kann | EKPO-KONNR | Bündelung zu Vertragsgruppen manuell (K3) |
+| LOESCHKZ | Kann | EKPO-LOEKZ | Stornierte Bestellungen müssen manuell auf Status `STORNIERT` gesetzt werden |
+
+Faustregel: Liefert ZDP90 **Bestellnummer, Bestellwert, PSP-Element und Laufzeit**, ist der Import
+voll tragfähig. Alles Weitere ist Komfort.
+
+**11.2a Schlüssel je nach Exportebene**
+
+| ZDP90 liefert … | Vertragsschlüssel im Tool |
+|---|---|
+| eine Zeile je Bestellposition | `(SAP_EBELN, SAP_EBELP)` – wie geplant |
+| eine Zeile je Bestellung | `(SAP_EBELN, "")` – ein Vertrag je Bestellung |
+| mehrere Zeilen je Position (z. B. je Kontierung oder je Lieferung) | Import **verdichtet** vor dem Abgleich auf Position (Werte summiert, Kontierung = Zeile mit höchstem Wert); die Strukturanalyse weist darauf hin |
 
 Mengeneinheit `H`/`STD` → `BUDGET_PT = MENGE / STD_JE_PT`, `ABRECH_EINHEIT = STUNDE`.
 

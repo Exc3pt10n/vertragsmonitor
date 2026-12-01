@@ -28,7 +28,7 @@ stillschweigend zu niedrig – das gefährlichste Fehlerbild, weil es Entwarnung
 
 > **Geklärt (K1):** Externe buchen in CATS **auf PSP-Elemente** (ohne Bestellbezug).
 > Folgen: (1) Die stärkste verfügbare Evidenz ist **Person + PSP-Element + Datum** – das PSP-Element
-> der Bestellposition (Kontierung aus ME2N) wird deshalb im Vertrag gespeichert und ist die
+> der Bestellposition (Kontierung aus dem Vertragsexport ZDP90, Kap. 11.2) wird deshalb im Vertrag gespeichert und ist die
 > Hauptregel der Zuordnung (Kap. 12.4). (2) Externe haben in CATS eine Personalnummer – diese muss
 > im Mitarbeiterstamm gepflegt sein (Pflichtfeld bei CATS-relevanten MA). (3) Ein separater
 > Leistungsnachweis-Import ist nicht nötig.
@@ -97,7 +97,7 @@ von 2–6 % gegenüber der Lieferantenrechnung – genau in der Größenordnung 
   4–8 Wochen, aber rechtlich maßgeblich)
 
 **Empfehlung MVP:** Berechnete EUR (zeitnah, für Steuerung). **V2:** Abgleich mit SAP-Bestellentwicklung
-(ME2N „Noch zu berechnen“/„Berechnet“) und Ausweis der Differenz. Begründung: Steuerung braucht
+(Bestellentwicklung „Noch zu berechnen“/„Berechnet“ – Quelle noch zu klären, da ME2N nicht verfügbar) und Ausweis der Differenz. Begründung: Steuerung braucht
 Zeitnähe; Buchhaltung braucht Rechtsverbindlichkeit – beides zu zeigen schafft Vertrauen.
 
 ### 1.7 Stichtag statt „heute“

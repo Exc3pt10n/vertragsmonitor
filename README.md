@@ -43,8 +43,8 @@ Analyse-, Forecast- und Steuerungswerkzeug.
 |---|---|---|---|
 | K1 | Buchen Externe in CATS? | ✅ Ja, auf PSP-Elemente (ohne Bestellbezug) | Hauptregel der Zuordnung: **MA + PSP-Element des Vertrags + Datum** (Kap. 12.4); PSP-Element wird im Vertrag gespeichert; PERNR auch für Externe Pflicht; kein separater Leistungsnachweis-Import |
 | K2 | Stunden je PT? | ✅ 8 Stunden | Globaler Default 8,0; das optionale Feld je Vertrag bleibt für Ausnahmen bestehen |
-| K3 | Vertrag = Bestellposition, Bestellung oder Kontrakt? | ⏳ Unklar | Verträge werden je **Bestellposition** gespeichert und optional zu **Vertragsgruppen** gebündelt. Eine Strukturanalyse im Vertragsimport zeigt, welche Bündelung passt. Klärt sich mit dem ersten ME2N-Beispielexport |
-| K4 | Verfügbare SAP-Transaktionen? | ⏳ offen | Annahme: ME2N und CATS_DA |
+| K3 | Vertrag = Bestellposition, Bestellung oder Kontrakt? | ⏳ Unklar | Verträge werden je **Bestellposition** gespeichert und optional zu **Vertragsgruppen** gebündelt. Eine Strukturanalyse im Vertragsimport zeigt, welche Bündelung passt. Klärt sich mit dem ersten ZDP90-Beispielexport |
+| K4 | Verfügbare SAP-Transaktionen? | ◐ Teilweise: Verträge nur über **ZDP90** (kundeneigen, kein ME2N); CATS-Quelle offen | Import über Spaltenmapping, kein Code an die Transaktion gebunden. Feldbedarf und Rückfallebenen: Kap. 11.2 |
 | K5 | Mengengerüst? | ⏳ offen | Annahme: ≤ 500 MA, ≤ 1.500 Verträge, ≤ 150.000 CATS-Zeilen/Jahr |
 | K6 | BR/DSB eingebunden? | ✅ Ja | Verfahrensbeschreibung (Zweck, Felder, Auswertungen, Zugriffe, Löschfristen) wird in Phase 0 erstellt; Konfiguration richtet sich nach der Vereinbarung |
 | K7 | Makrorichtlinie? | ⏳ Prüfung mit **Makro-Prüftest**: [tools/smoketest/ANLEITUNG.md](tools/smoketest/ANLEITUNG.md) | Je nach Ergebnis: keine Maßnahme / Freigabe der SharePoint-Site / Signatur mit Firmenzertifikat |
@@ -52,6 +52,6 @@ Analyse-, Forecast- und Steuerungswerkzeug.
 | K9 | Bundesland, übliche Fristen, Beschaffungsvorlauf? | ⏳ offen | Defaults: NW, 42 Tage Vorlauf |
 
 **Nächster sinnvoller Input:** Ergebnis des Makro-Prüftests und je ein anonymisierter Beispielexport
-aus ME2N und CATS (Spaltenüberschriften + ca. 20 Zeilen) – damit klären sich K3, K4 und das Mapping.
+aus **ZDP90** und CATS (Spaltenüberschriften + ca. 20 Zeilen) – damit klären sich K3, K4 und das Mapping.
 
 Für die Umsetzung mit Claude Code siehe [CLAUDE.md](CLAUDE.md) und Kapitel 20.
