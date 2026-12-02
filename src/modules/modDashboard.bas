@@ -386,13 +386,14 @@ Private Sub Jahresziele(ByVal ws As Worksheet)
     SetF ws, "I12", "LET(z_,SUM(" & MaskeN() & "*" & z & "),IF(z_=0,"""",SUM(" & MaskeN() & "*" & f & ")/z_))", _
          PFX & "K_JZ_QUOTE", "0%"
     ' Anzahl gelber/roter Jahreszielampeln je Richtung (aus tbl_Ampel_Detail)
-    cnt = "SUM(" & MaskeN() & "*ISNUMBER(MATCH(XLOOKUP(" & K(COL_VERTRAG_ID) & "&""|IND""," & _
+    ' Platzhalter {IND} (nicht "IND": steckt auch im Spaltennamen INDIKATOR)
+    cnt = "SUM(" & MaskeN() & "*ISNUMBER(MATCH(XLOOKUP(" & K(COL_VERTRAG_ID) & "&""|{IND}""," & _
           TC(T_AMPEL_DETAIL, COL_VERTRAG_ID) & "&""|""&" & TC(T_AMPEL_DETAIL, COL_INDIKATOR) & "," & _
           TC(T_AMPEL_DETAIL, COL_ERGEBNIS) & "&"""",""""),{""GELB"",""ROT""},0)))"
     ws.Range("J12").Value = modText.T("DB_JZ_UNTER")
-    SetF ws, "K12", Replace(cnt, "IND", "JAHRESZIEL_UNTER"), PFX & "K_JZ_UNTER", "0"
+    SetF ws, "K12", Replace(cnt, "{IND}", "JAHRESZIEL_UNTER"), PFX & "K_JZ_UNTER", "0"
     ws.Range("L12").Value = modText.T("DB_JZ_UEBER")
-    SetF ws, "M12", Replace(cnt, "IND", "JAHRESZIEL_UEBER"), PFX & "K_JZ_UEBER", "0"
+    SetF ws, "M12", Replace(cnt, "{IND}", "JAHRESZIEL_UEBER"), PFX & "K_JZ_UEBER", "0"
     ws.Range("D12,F12,H12,J12,L12").HorizontalAlignment = xlRight
     ws.Range("D12,F12,H12,J12,L12").Font.Color = RGB(118, 118, 118)
     ws.Range("E12,G12,I12,K12,M12").Font.Bold = True
