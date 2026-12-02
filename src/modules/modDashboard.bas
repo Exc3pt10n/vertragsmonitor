@@ -84,6 +84,7 @@ Public Sub BuildManagement()
     mSchritt = "Kopf": Header ws
     mSchritt = "Kacheln": Kacheln ws
     mSchritt = "Termine": Termine ws
+    mSchritt = "Jahresziele": Jahresziele ws
     mSchritt = "Toplisten": Toplisten ws
     mSchritt = "Diagramme": Diagramme ws
     mSchritt = "Druck": Druck ws, ROW_TOP_KLEIN + 5, modText.T("DB_M_TITEL"), ROW_TOP_RISIKO - 2
@@ -186,9 +187,16 @@ Private Sub Helpers(ByVal ws As Worksheet)
     ws.Range("AD4").Value = "Liste Art"
     SetF ws, "AD5", "IFERROR(SORT(UNIQUE(FILTER(" & K(COL_VERTRAGSART) & "," & K(COL_VERTRAGSART) & "<>""""))),"""")"
     AddSpillName ws, PFX & "L_ART", "AD5"
+    ' Verantwortlich je Zeile von tbl_Kennzahl: Vertragsverantwortlicher, sonst Verantwortlicher des Projekts
+    ' (Rueckgabespalten mit &"" - leere Zellen sonst als 0)
+    ws.Range("AG4").Value = "Verantwortlich"
+    SetF ws, "AG5", "LET(v_,XLOOKUP(" & K(COL_VERTRAG_ID) & "," & TC(T_VERTRAG, COL_VERTRAG_ID) & "," & _
+                    TC(T_VERTRAG, COL_VERTRAGSVERANTW) & "&"""",""""),p_,XLOOKUP(" & K(COL_PROJEKT_ID) & "&""""," & _
+                    TC(T_PROJEKT_KENNZAHL, COL_PROJEKT_ID) & "&""""," & TC(T_PROJEKT_KENNZAHL, COL_VERANTWORTLICHER) & _
+                    "&"""",""""),IF(TRIM(v_)="""",TRIM(p_),TRIM(v_)))"
+    AddSpillName ws, PFX & "H_VERANTW", "AG5"
     ws.Range("AE4").Value = "Liste Verantwortlich"
-    SetF ws, "AE5", "IFERROR(SORT(UNIQUE(FILTER(" & TC(T_PROJEKT_KENNZAHL, COL_VERANTWORTLICHER) & "," & _
-                    TC(T_PROJEKT_KENNZAHL, COL_VERANTWORTLICHER) & "<>""""))),"""")"
+    SetF ws, "AE5", "IFERROR(SORT(UNIQUE(FILTER(" & PFX & "H_VERANTW," & PFX & "H_VERANTW<>""""))),"""")"
     AddSpillName ws, PFX & "L_VERANTW", "AE5"
     ws.Range("AF4").Value = "Liste Lieferant"
     SetF ws, "AF5", "IFERROR(SORT(UNIQUE(FILTER(" & K(COL_LIEFERANT_ID) & "," & K(COL_LIEFERANT_ID) & "<>""""))),"""")"
@@ -204,8 +212,7 @@ Private Sub Helpers(ByVal ws As Worksheet)
     SetF ws, "AH5", "SIGN(ROW(" & K(COL_VERTRAG_ID) & "))" & _
         "*IF(" & PFX & "F_ART="""",1,--(" & K(COL_VERTRAGSART) & "=" & PFX & "F_ART))" & _
         "*IF(" & PFX & "F_LIEF="""",1,--(" & K(COL_LIEFERANT_ID) & "&""""=" & PFX & "F_LIEF&""""))" & _
-        "*IF(" & PFX & "F_VERANTW="""",1,--(XLOOKUP(" & K(COL_PROJEKT_ID) & "," & TC(T_PROJEKT_KENNZAHL, COL_PROJEKT_ID) & "," & _
-        TC(T_PROJEKT_KENNZAHL, COL_VERANTWORTLICHER) & ","""")&""""=" & PFX & "F_VERANTW&""""))"
+        "*IF(" & PFX & "F_VERANTW="""",1,--(" & PFX & "H_VERANTW=" & PFX & "F_VERANTW&""""))"
     AddSpillName ws, MaskeN(), "AH5"
     ' Verlaengerungsbedarf je Zeile aus tbl_Vertrag
     ws.Range("AI4").Value = "Verl.-Bedarf"
@@ -361,6 +368,35 @@ Private Sub Kachel(ByVal ws As Worksheet, ByVal addr As String, ByVal caption As
     End With
     r.Rows(4).Font.Size = 8
     r.Rows(4).Font.Color = RGB(118, 118, 118)
+End Sub
+
+' Zeile 12: Jahresziele des Jahres von D ueber die gefilterten Vertraege mit Ziel (Kap. 13.12a)
+Private Sub Jahresziele(ByVal ws As Worksheet)
+    Dim z As String, f As String, cnt As String
+    z = "IF(" & K(COL_JAHR_ZIEL_PT) & "="""",0," & K(COL_JAHR_ZIEL_PT) & ")"
+    f = "IF(" & K(COL_JAHR_ZIEL_PT) & "="""",0,IF(" & K(COL_JAHR_FC_PT) & "="""",0," & K(COL_JAHR_FC_PT) & "))"
+    SetF ws, "B12", "IF(" & PFX & "D=""""," & Q(modText.T("DB_JZ_TITEL")) & "," & Q(modText.T("DB_JZ_TITEL") & " ") & _
+         "&YEAR(" & PFX & "D))"
+    ws.Range("B12").Font.Bold = True
+    ws.Range("D12").Value = modText.T("SP_ZIEL_PT")
+    SetF ws, "E12", "SUM(" & MaskeN() & "*" & z & ")", PFX & "K_JZ_ZIEL", "#,##0"
+    ws.Range("F12").Value = modText.T("SP_FC_PT_JAHR")
+    SetF ws, "G12", "SUM(" & MaskeN() & "*" & f & ")", PFX & "K_JZ_FC", "#,##0"
+    ws.Range("H12").Value = modText.T("SP_FC_QUOTE_ZIEL")
+    SetF ws, "I12", "LET(z_,SUM(" & MaskeN() & "*" & z & "),IF(z_=0,"""",SUM(" & MaskeN() & "*" & f & ")/z_))", _
+         PFX & "K_JZ_QUOTE", "0%"
+    ' Anzahl gelber/roter Jahreszielampeln je Richtung (aus tbl_Ampel_Detail)
+    cnt = "SUM(" & MaskeN() & "*ISNUMBER(MATCH(XLOOKUP(" & K(COL_VERTRAG_ID) & "&""|IND""," & _
+          TC(T_AMPEL_DETAIL, COL_VERTRAG_ID) & "&""|""&" & TC(T_AMPEL_DETAIL, COL_INDIKATOR) & "," & _
+          TC(T_AMPEL_DETAIL, COL_ERGEBNIS) & "&"""",""""),{""GELB"",""ROT""},0)))"
+    ws.Range("J12").Value = modText.T("DB_JZ_UNTER")
+    SetF ws, "K12", Replace(cnt, "IND", "JAHRESZIEL_UNTER"), PFX & "K_JZ_UNTER", "0"
+    ws.Range("L12").Value = modText.T("DB_JZ_UEBER")
+    SetF ws, "M12", Replace(cnt, "IND", "JAHRESZIEL_UEBER"), PFX & "K_JZ_UEBER", "0"
+    ws.Range("D12,F12,H12,J12,L12").HorizontalAlignment = xlRight
+    ws.Range("D12,F12,H12,J12,L12").Font.Color = RGB(118, 118, 118)
+    ws.Range("E12,G12,I12,K12,M12").Font.Bold = True
+    ws.Range("E12,G12,I12,K12,M12").HorizontalAlignment = xlLeft
 End Sub
 
 Private Sub Termine(ByVal ws As Worksheet)
@@ -539,7 +575,8 @@ End Sub
 ' Druck und PDF
 '------------------------------------------------------------------------------
 
-Private Sub Druck(ByVal ws As Worksheet, ByVal lastRow As Long, ByVal title As String, ByVal breakRow As Long)
+Private Sub Druck(ByVal ws As Worksheet, ByVal lastRow As Long, ByVal title As String, ByVal breakRow As Long, _
+                  Optional ByVal breakRow2 As Long = 0)
     On Error Resume Next   ' ohne installierten Drucker kann PageSetup scheitern - Dashboard bleibt nutzbar
     ws.PageSetup.PrintArea = "$B$1:$M$" & lastRow
     With ws.PageSetup
@@ -558,6 +595,7 @@ Private Sub Druck(ByVal ws As Worksheet, ByVal lastRow As Long, ByVal title As S
     ' Seite 1: Kopf, Kacheln, Termine, Diagramme; Seite 2: Toplisten (Ueberschrift nicht von der Tabelle trennen)
     ws.ResetAllPageBreaks
     If breakRow > 0 Then ws.HPageBreaks.Add Before:=ws.Range("A" & breakRow)
+    If breakRow2 > 0 Then ws.HPageBreaks.Add Before:=ws.Range("A" & breakRow2)
 End Sub
 
 ' PDF eines Dashboards im Unterordner Export neben der Arbeitsmappe; Rueckgabe: Pfad
@@ -717,7 +755,8 @@ Public Sub BuildVertrag()
     mSchritt = "Hilfsbereiche": VertragHelpers ws
     mSchritt = "Diagramme": VertragDiagramme ws
     mSchritt = "Tabellen": VertragTabellen ws
-    mSchritt = "Druck": Druck ws, 90, modText.T("DB_V_TITEL"), 52
+    mSchritt = "Jahresverlauf": VertragJahr ws
+    mSchritt = "Druck": Druck ws, 110, modText.T("DB_V_TITEL"), 52, 91
     mSchritt = "Schutz": Schutz ws
     mSchritt = ""
 End Sub
@@ -842,6 +881,55 @@ Private Sub VertragHelpers(ByVal ws As Worksheet)
     SetF ws, "AB5", sn & TC(T_SNAPSHOT, COL_BUDGET_PT) & ",f_),FILTER(" & TC(T_SNAPSHOT, COL_DATENSTAND) & ",f_),1),NA()))"
     AddSpillName ws, PFX_V & "C_SNAP_BUDGET", "AB5"
     ws.Range("P:AE").EntireColumn.Hidden = True
+End Sub
+
+' Jahresziel: Verlauf des Kalenderjahres von D (kumuliert): Ist, Ist + Forecast, Ziel, lineares Soll zum Ziel.
+' Hilfsspalten AG..AK (12 Monate), Spezifikation tools/reference_dashboard.py (DBV_JAHR).
+Private Sub VertragJahr(ByVal ws As Worksheet)
+    Dim y As String, sumF As String, ist As String, fc As String, ch As Chart
+    ws.Range("AG4").Resize(1, 5).Value = Array("Monat", "Ist kum", "FC kum", "Ziel", "Soll")
+    ws.Range("AG5").Resize(12, 1).NumberFormat = "dd.mm.yyyy"
+    ' y_ = Jahr der Kennzahlen (JAHR), sonst Jahr des Datenstands; pd_ = Periode des Datenstands
+    y = "j_," & RohV(COL_JAHR) & ",d_," & RohV(COL_DATENSTAND) & ",y_,IF(j_="""",IF(d_="""",YEAR(TODAY()),YEAR(d_)),j_)," & _
+        "pd_,IF(d_="""",0,YEAR(d_)*100+MONTH(d_)),p_,y_*100+SEQUENCE(12),"
+    sumF = "SUMIFS(" & FM(COL_PT) & "," & FM(COL_VERTRAG_ID) & "," & NAME_V_SEL & "," & FM(COL_PERIODE) & ",p_," & _
+           FM(COL_TYP) & ","
+    SetF ws, "AG5", "LET(" & y & "EOMONTH(DATE(y_,SEQUENCE(12),1),0))"
+    AddSpillName ws, PFX_V & "C_J_MONAT", "AG5"
+    ist = sumF & """IST"")"
+    fc = sumF & """FC"")"
+    SetF ws, "AH5", "LET(" & y & "c_,SCAN(0," & ist & ",LAMBDA(a,b,a+b)),IF(p_<=pd_,c_,NA()))"
+    AddSpillName ws, PFX_V & "C_J_IST", "AH5"
+    ' Forecast schliesst am Monat des Datenstands an
+    SetF ws, "AI5", "LET(" & y & "c_,SCAN(0," & ist & "+" & fc & ",LAMBDA(a,b,a+b)),IF(p_>=pd_,c_,NA()))"
+    AddSpillName ws, PFX_V & "C_J_FC", "AI5"
+    SetF ws, "AJ5", "LET(" & y & "z_," & RohV(COL_JAHR_ZIEL_PT) & ",IF(z_="""",NA()+0*p_,z_+0*p_))"
+    AddSpillName ws, PFX_V & "C_J_ZIEL", "AJ5"
+    ' lineares Soll: Ziel anteilig nach Kalendertagen der Laufzeit im Jahr
+    SetF ws, "AK5", "LET(" & y & "z_," & RohV(COL_JAHR_ZIEL_PT) & ",s0_," & RohV(COL_START) & ",e0_," & RohV(COL_ENDE) & _
+         ",IF(OR(z_="""",s0_="""",e0_=""""),NA()+0*p_,LET(s_,MAX(DATE(y_,1,1),s0_),e_,MIN(DATE(y_,12,31),e0_)," & _
+         "m_,EOMONTH(DATE(y_,SEQUENCE(12),1),0),x_,(IF(m_<e_,m_,e_)-s_+1)/(e_-s_+1),z_*IF(x_>1,1,IF(x_<0,0,x_)))))"
+    AddSpillName ws, PFX_V & "C_J_SOLL", "AK5"
+    ws.Range("AG:AK").EntireColumn.Hidden = True
+
+    Ueberschrift ws, "B92", modText.T("DB_V_JAHRESVERLAUF")
+    SetF ws, "F92", "LET(" & y & "z_," & RohV(COL_JAHR_ZIEL_PT) & ",f_," & RohV(COL_JAHR_FC_PT) & _
+         ",IF(z_=""""," & Q(modText.T("DB_V_KEIN_JAHRESZIEL")) & "," & Q(modText.T("DB_V_JAHR_KURZ") & " ") & "&y_&"": ""&" & _
+         "TEXT(f_,""#,##0.0"")&"" / ""&TEXT(z_,""#,##0.0"")&"" PT (""&IF(z_=0,""-"",TEXT(f_/z_,""0%""))&"")""))"
+    ws.Range("F92").Font.Bold = True
+    Set ch = NewChart(ws, ws.Range("B93:M108"), "chtJahr", modText.T("DB_V_C_JAHR"))
+    AddSerie ch, modText.T("DB_V_S_IST"), PFX_V & "C_J_IST", PFX_V & "C_J_MONAT", RGB(31, 78, 121)
+    AddSerie ch, modText.T("DB_V_S_FC"), PFX_V & "C_J_FC", PFX_V & "C_J_MONAT", RGB(68, 114, 196)
+    AddSerie ch, modText.T("DB_V_S_JAHRESZIEL"), PFX_V & "C_J_ZIEL", PFX_V & "C_J_MONAT", RGB(192, 0, 0)
+    AddSerie ch, modText.T("DB_V_S_SOLL"), PFX_V & "C_J_SOLL", PFX_V & "C_J_MONAT", RGB(112, 173, 71)
+    ch.ChartType = xlLine
+    LinienStil ch, 2, msoLineDash
+    LinienStil ch, 3, msoLineDash
+    LinienStil ch, 4, msoLineRoundDot
+    Achse ch, "#,##0"
+    ws.Range("B109").Value = modText.T("DB_V_JAHR_HINWEIS")
+    ws.Range("B109").Font.Size = 8
+    ws.Range("B109").Font.Color = RGB(118, 118, 118)
 End Sub
 
 ' Korridor: i + (KUM_PT - i) x (Grenze - i) / (FC_PT_ENDE - i), nur an Forecast-Punkten

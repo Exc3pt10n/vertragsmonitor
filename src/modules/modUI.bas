@@ -418,6 +418,37 @@ EH:
     modErr.Handle "modUI", "Btn_ListeJahresziele"
 End Sub
 
+' Vorhandene Zuordnungsregel in der Klaerungsmaske aendern oder loeschen; danach Liste aktualisieren
+Public Sub OpenRegel(ByVal overrideId As String)
+    Dim g As Variant, f As frmKlaerung, msg As String
+    g = modKlaerung.RegelGruppe(overrideId)
+    If IsEmpty(g) Then
+        MsgBox modText.T("VAL_NICHT_GEFUNDEN", modText.T("LR_REGEL"), overrideId), vbExclamation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    Set f = New frmKlaerung
+    f.OpenFor g, Not modSecurity.CanEdit()
+    msg = f.ResultText
+    Unload f
+    If Len(msg) > 0 Then
+        modApp.BeginBulk
+        modListen.RefreshRegeln
+        modApp.EndBulk
+        MsgBox msg, vbInformation, modText.T("APP_TITEL")
+    End If
+End Sub
+
+Public Sub Btn_ListeRegeln()
+    On Error GoTo EH
+    modApp.BeginBulk
+    modListen.RefreshRegeln
+    modApp.EndBulk
+    GotoSheet modListen.SHEET_L_REGELN
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeRegeln"
+End Sub
+
 Public Sub Btn_ListeMassnahmen()
     On Error GoTo EH
     modApp.BeginBulk
@@ -790,7 +821,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         Array("btnVerlaengerung", "BTN_VERLAENGERUNG", "modUI.Btn_Verlaengerung"), _
         Array("btnJahresziele", "BTN_JAHRESZIELE_PFLEGEN", "modUI.Btn_Jahresziele"), _
         Array("btnFcOverride", "BTN_FC_OVERRIDE", "modUI.Btn_FcOverride"), _
-        Array("btnSuche", "BTN_SUCHE", "modUI.Btn_Suche"), _
+        Array("btnRegeln", "BTN_REGELN", "modUI.Btn_ListeRegeln"), _
         Array("btnProjektNeu", "BTN_PROJEKT_NEU", "modUI.Btn_ProjektNeu"), _
         Array("btnProjektBearbeiten", "BTN_PROJEKT_BEARBEITEN", "modUI.Btn_ProjektBearbeiten"), _
         Array("btnMitarbeiterNeu", "BTN_MITARBEITER_NEU", "modUI.Btn_MitarbeiterNeu"), _
@@ -799,7 +830,8 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         Array("btnListeVertraege", "BTN_LISTE_VERTRAEGE", "modUI.Btn_ListeVertraege"), _
         Array("btnListeMitarbeiter", "BTN_LISTE_MITARBEITER", "modUI.Btn_ListeMitarbeiter"), _
         Array("btnListeProjekte", "BTN_LISTE_PROJEKTE", "modUI.Btn_ListeProjekte"), _
-        Array("btnImportHistorie", "BTN_IMPORTHISTORIE", "modUI.Btn_ImportHistorie")))
+        Array("btnImportHistorie", "BTN_IMPORTHISTORIE", "modUI.Btn_ImportHistorie"), _
+        Array("btnSuche", "BTN_SUCHE", "modUI.Btn_Suche")))
     r = StartBereich(ws, r, "START_BEREICH_VERWALTUNG", Array( _
         Array("btnKonfiguration", "BTN_KONFIGURATION", "modUI.Btn_Konfiguration"), _
         Array("btnBenutzer", "BTN_BENUTZER", "modUI.Btn_Benutzer"), _

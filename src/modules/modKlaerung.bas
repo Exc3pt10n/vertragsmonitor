@@ -26,6 +26,7 @@ Public Const G_VON As Long = 9
 Public Const G_BIS As Long = 10
 Public Const G_VORSCHLAG As Long = 11
 Public Const G_MA As Long = 12
+Public Const GRUND_REGEL As String = "REGEL"      ' Pseudo-Gruppe: Pflege einer vorhandenen Regel
 
 '------------------------------------------------------------------------------
 ' Klaerungsliste
@@ -261,7 +262,7 @@ Public Function ValidTargets(ByVal st As Object) As Object
     Set ValidTargets = st("V")
 End Function
 
-' Speichert eine neue Regel. Liefert die Fehler (leer = gespeichert).
+' Speichert eine Regel (neu: ohne OVERRIDE_ID; Aenderung: mit vorhandener ID). Liefert die Fehler (leer = gespeichert).
 Public Function SaveOverride(ByVal rec As Object, ByVal st As Object) As Collection
     Dim errs As Collection, tb As clsTable
     Set errs = ValidateOverride(rec, LoadOverrides(), ValidTargets(st))
@@ -275,7 +276,7 @@ Public Function SaveOverride(ByVal rec As Object, ByVal st As Object) As Collect
     tb.Init T_CATS_OVERRIDE
     tb.Load
     tb.BuildIndex COL_OVERRIDE_ID
-    rec.Item(COL_OVERRIDE_ID) = modIds.NextId("CATS_OVERRIDE")
+    If Len(CStr(rec.Item(COL_OVERRIDE_ID))) = 0 Then rec.Item(COL_OVERRIDE_ID) = modIds.NextId("CATS_OVERRIDE")
     modMaint.SaveRecord tb, T_CATS_OVERRIDE, Array(COL_OVERRIDE_ID), rec, modMaint.QUELLE_FORM
     tb.Flush
     modMaint.CommitChanges
@@ -324,6 +325,58 @@ Public Function ListOverrides(ByVal pernr As String) As Variant
     ListOverrides = a
 End Function
 
+' Regel als Datensatz (Nothing = nicht gefunden)
+Public Function LoadOverride(ByVal overrideId As String) As Object
+    Dim o As Object
+    For Each o In LoadOverrides()
+        If CStr(o.Item(COL_OVERRIDE_ID)) = overrideId Then
+            Set LoadOverride = o
+            Exit Function
+        End If
+    Next o
+End Function
+
+' Pseudo-Gruppe fuer die Pflege einer vorhandenen Regel in frmKlaerung (Liste Zuordnungsregeln):
+' Person und Kontierung der Regel, Zeitraum der Regel, Zielvertrag als Vorschlag, Grund "REGEL", keine Buchungen.
+Public Function RegelGruppe(ByVal overrideId As String) As Variant
+    Dim o As Object, g(0 To 12) As Variant, maId As String, nm As String, ab As Variant
+    Set o = LoadOverride(overrideId)
+    If o Is Nothing Then Exit Function
+    ab = o.Item(COL_GUELTIG_AB)
+    If VarType(ab) <> vbDate Then ab = Date
+    MaZuPernr CStr(o.Item(COL_PERNR)), maId, nm
+    g(G_KEY) = "REGEL|" & overrideId
+    g(G_PERNR) = CStr(o.Item(COL_PERNR))
+    g(G_NAME) = nm
+    g(G_KONT) = CStr(o.Item(COL_KONTIERUNG))
+    g(G_PROJ) = ""
+    g(G_PERIODE) = modCalendar.Periode(ab)
+    g(G_GRUND) = GRUND_REGEL
+    g(G_ANZ) = 0
+    g(G_STD) = 0
+    g(G_VON) = o.Item(COL_GUELTIG_AB)
+    g(G_BIS) = o.Item(COL_GUELTIG_BIS)
+    If CStr(o.Item(COL_VERTRAG_ID)) <> modCatsZuord.V_IGNORIEREN Then g(G_VORSCHLAG) = CStr(o.Item(COL_VERTRAG_ID))
+    g(G_MA) = maId
+    RegelGruppe = g
+End Function
+
+' Mitarbeiter-ID und Anzeigename zur Personalnummer ("" = nicht angelegt)
+Private Sub MaZuPernr(ByVal pernr As String, ByRef maId As String, ByRef nm As String)
+    Dim tb As clsTable, r As Long, pk As String
+    pk = modParse.NormKey(pernr)
+    Set tb = New clsTable
+    tb.Init T_MITARBEITER
+    tb.Load
+    For r = 1 To tb.RowCount
+        If modParse.NormKey(tb.Value(r, COL_PERNR)) = pk Then
+            maId = CStr(tb.Value(r, COL_MA_ID))
+            nm = modMitarbeiter.DisplayName(tb.Value(r, COL_NACHNAME), tb.Value(r, COL_VORNAME))
+            Exit Sub
+        End If
+    Next r
+End Sub
+
 ' Gruppe zur Zeile der Klaerungsliste (PERNR, Kontierung, Periode, Grund) aus dem aktuellen Bestand;
 ' Empty, wenn die Buchungen inzwischen zugeordnet sind.
 Public Function FindGroup(ByVal pernr As String, ByVal kont As String, ByVal per As Long, ByVal grund As String) As Variant
@@ -341,6 +394,7 @@ End Function
 
 Public Function GrundText(ByVal regel As String) As String
     Select Case regel
+        Case GRUND_REGEL: GrundText = modText.T("KL_GRUND_REGEL")
         Case "R0": GrundText = modText.T("ZUORD_OFFEN_R0")
         Case modCatsZuord.REGEL_OFFEN_PERNR: GrundText = modText.T("ZUORD_OFFEN_PERNR")
         Case modCatsZuord.REGEL_MEHRDEUTIG: GrundText = modText.T("ZUORD_OFFEN_MEHRDEUTIG")

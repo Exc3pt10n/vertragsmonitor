@@ -43,6 +43,8 @@ Public Const LIST_FREIGABE As String = "lstFreigabe"
 Public Const SHEET_L_MASSNAHMEN As String = "L_Massnahmen"
 Public Const LIST_MASSNAHMEN As String = "lstMassnahmen"
 Public Const MN_COL_ID As Long = 2      ' Spalte der Massnahmen-ID (Doppelklick)
+Public Const SHEET_L_REGELN As String = "L_Regeln"
+Public Const LIST_REGELN As String = "lstRegeln"
 Public Const SHEET_L_JAHRESZIELE As String = "L_Jahresziele"
 Public Const LIST_JAHRESZIELE As String = "lstJahresziele"
 Private Const HEADER_ROW As Long = 4
@@ -70,6 +72,50 @@ Public Sub RefreshAll()
     RefreshImportHistorie
     RefreshFreigabe
     RefreshMassnahmen
+End Sub
+
+' Manuelle Zuordnungsregeln der CATS-Klaerung (tbl_CATS_Override); Doppelklick oeffnet die Regel zum Aendern
+Public Sub RefreshRegeln()
+    Dim tb As clsTable, r As Long, a() As Variant, n As Long, ma As Object, vt As Object, tbM As clsTable
+    Dim ziel As String, pk As String
+    Set tb = New clsTable
+    tb.Init T_CATS_OVERRIDE
+    tb.Load
+    n = tb.RowCount
+    If n > 0 Then
+        Set ma = CreateObject("Scripting.Dictionary")
+        Set tbM = New clsTable
+        tbM.Init T_MITARBEITER
+        tbM.Load
+        For r = 1 To tbM.RowCount
+            pk = modParse.NormKey(tbM.Value(r, COL_PERNR))
+            If Len(pk) > 0 And Not ma.Exists(pk) Then _
+                ma.Add pk, modMitarbeiter.DisplayName(tbM.Value(r, COL_NACHNAME), tbM.Value(r, COL_VORNAME))
+        Next r
+        Set vt = RowsById(LoadRows(T_VERTRAG), COL_VERTRAG_ID)
+        ReDim a(1 To n, 1 To 9)
+        For r = 1 To n
+            pk = modParse.NormKey(tb.Value(r, COL_PERNR))
+            ziel = CStr(tb.Value(r, COL_VERTRAG_ID))
+            a(r, 1) = CStr(tb.Value(r, COL_OVERRIDE_ID))
+            a(r, 2) = CStr(tb.Value(r, COL_PERNR))
+            If ma.Exists(pk) Then a(r, 3) = ma(pk)
+            a(r, 4) = CStr(tb.Value(r, COL_KONTIERUNG))
+            a(r, 5) = tb.Value(r, COL_GUELTIG_AB)
+            a(r, 6) = tb.Value(r, COL_GUELTIG_BIS)
+            a(r, 7) = ziel
+            If vt.Exists(ziel) Then
+                a(r, 8) = Txt(vt(ziel).Item(COL_BEZEICHNUNG))
+            ElseIf ziel = modCatsZuord.V_IGNORIEREN Then
+                a(r, 8) = modText.T("LR_IGNORIERT")
+            End If
+            a(r, 9) = CStr(tb.Value(r, COL_BEGRUENDUNG))
+        Next r
+    End If
+    WriteList SHEET_L_REGELN, LIST_REGELN, modText.T("LISTE_REGELN"), _
+              Array("SP_ID", "SP_PERNR", "SP_NAME", "SP_KONTIERUNG", "LR_AB", "LR_BIS", "LR_ZIEL", "SP_BEZEICHNUNG", _
+                    "LR_BEGRUENDUNG"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_DATUM, FMT_DATUM, FMT_TEXT, FMT_TEXT, FMT_TEXT), a, n
 End Sub
 
 ' Alle Massnahmen: offene zuerst nach Faelligkeit, dann erledigte/verworfene

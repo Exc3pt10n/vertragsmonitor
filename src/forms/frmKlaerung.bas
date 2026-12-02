@@ -4,7 +4,7 @@ Attribute VB_Name = "frmKlaerung"
 ' Fachlogik: modKlaerung (Regel pruefen/speichern), modImportCATS.Neuzuordnen
 '
 '   Set f = New frmKlaerung: f.OpenFor gruppe, readOnly: msg = f.ResultText: Unload f
-'   gruppe = Array aus modKlaerung.BuildGroups / FindGroup
+'   gruppe = Array aus modKlaerung.BuildGroups / FindGroup, oder modKlaerung.RegelGruppe (Pflege einer Regel)
 '==============================================================================
 Option Explicit
 
@@ -13,6 +13,8 @@ Private mReadOnly As Boolean
 Private mResult As String
 Private mState As Object
 Private mLoading As Boolean
+Private mEditId As String            ' bearbeitete Regel ("" = neue Regel)
+Private mEditKont As String          ' Kontierung der bearbeiteten Regel
 
 ' Meldung fuer den Aufrufer nach einer Aktion ("" = nichts geaendert)
 Public Property Get ResultText() As String
@@ -26,11 +28,16 @@ Public Sub OpenFor(ByVal gruppe As Variant, Optional ByVal readOnly As Boolean =
     mLoading = True
     Set mState = modCatsZuord.LoadState()
 
-    lblGruppe.Caption = modText.T("KL_GRUPPE", CStr(G(modKlaerung.G_PERNR)), NameText(), CStr(G(modKlaerung.G_KONT)), _
-        IIf(Len(CStr(G(modKlaerung.G_PROJ))) > 0, CStr(G(modKlaerung.G_PROJ)), "-"), _
-        modImportCATS.PeriodText(CLng(G(modKlaerung.G_PERIODE))), CStr(G(modKlaerung.G_ANZ)), _
-        modUI.FormatUserNumber(G(modKlaerung.G_STD)), modUI.FormatUserDate(G(modKlaerung.G_VON)), _
-        modUI.FormatUserDate(G(modKlaerung.G_BIS)), modKlaerung.GrundText(CStr(G(modKlaerung.G_GRUND))))
+    If IstRegelPflege() Then
+        Me.Caption = modText.T("KL_TITEL_REGEL")
+        lblGruppe.Caption = modText.T("KL_GRUPPE_REGEL", CStr(G(modKlaerung.G_PERNR)), NameText())
+    Else
+        lblGruppe.Caption = modText.T("KL_GRUPPE", CStr(G(modKlaerung.G_PERNR)), NameText(), CStr(G(modKlaerung.G_KONT)), _
+            IIf(Len(CStr(G(modKlaerung.G_PROJ))) > 0, CStr(G(modKlaerung.G_PROJ)), "-"), _
+            modImportCATS.PeriodText(CLng(G(modKlaerung.G_PERIODE))), CStr(G(modKlaerung.G_ANZ)), _
+            modUI.FormatUserNumber(G(modKlaerung.G_STD)), modUI.FormatUserDate(G(modKlaerung.G_VON)), _
+            modUI.FormatUserDate(G(modKlaerung.G_BIS)), modKlaerung.GrundText(CStr(G(modKlaerung.G_GRUND))))
+    End If
     chkNurKontierung.Caption = modText.T("KL_NUR_KONTIERUNG", CStr(G(modKlaerung.G_KONT)))
     chkNurKontierung.Value = (Len(CStr(G(modKlaerung.G_KONT))) > 0)
     chkNurKontierung.Enabled = (Len(CStr(G(modKlaerung.G_KONT))) > 0)
@@ -46,9 +53,11 @@ Public Sub OpenFor(ByVal gruppe As Variant, Optional ByVal readOnly As Boolean =
     cmdMitarbeiter.Enabled = (Len(CStr(G(modKlaerung.G_MA))) = 0) And Not mReadOnly
     FillRegeln
     lblInfo.Caption = ""
+    If IstRegelPflege() Then LadeRegel Mid$(CStr(G(modKlaerung.G_KEY)), Len("REGEL|") + 1)
     If mReadOnly Then
         cmdRegel.Enabled = False
         cmdRegelLoeschen.Enabled = False
+        cmdRegelNeu.Enabled = False
         lblInfo.Caption = modText.T("INFO_NUR_LESEN")
     End If
     mLoading = False
@@ -58,6 +67,69 @@ End Sub
 Private Function G(ByVal idx As Long) As Variant
     G = mGroup(idx)
 End Function
+
+Private Function IstRegelPflege() As Boolean
+    IstRegelPflege = (CStr(G(modKlaerung.G_GRUND)) = modKlaerung.GRUND_REGEL)
+End Function
+
+' Vorhandene Regel in die Felder laden; Speichern aendert dann diese Regel
+Private Sub LadeRegel(ByVal id As String)
+    Dim o As Object, i As Long
+    Set o = modKlaerung.LoadOverride(id)
+    If o Is Nothing Then Exit Sub
+    mEditId = id
+    mEditKont = Trim$(CStr(o.Item(COL_KONTIERUNG)))
+    txtAb.Value = modUI.FormatUserDate(o.Item(COL_GUELTIG_AB))
+    txtBis.Value = modUI.FormatUserDate(o.Item(COL_GUELTIG_BIS))
+    txtBegruendung.Value = CStr(o.Item(COL_BEGRUENDUNG))
+    If Len(mEditKont) > 0 Then
+        chkNurKontierung.Caption = modText.T("KL_NUR_KONTIERUNG", mEditKont)
+        chkNurKontierung.Enabled = True
+        chkNurKontierung.Value = True
+    Else
+        chkNurKontierung.Value = False
+    End If
+    If CStr(o.Item(COL_VERTRAG_ID)) = modCatsZuord.V_IGNORIEREN Then
+        optIgnorieren.Value = True
+    Else
+        optVertrag.Value = True
+        For i = 0 To cboVertrag.ListCount - 1
+            If CStr(cboVertrag.List(i, 0)) = CStr(o.Item(COL_VERTRAG_ID)) Then
+                cboVertrag.ListIndex = i
+                Exit For
+            End If
+        Next i
+    End If
+    For i = 0 To lstRegeln.ListCount - 1
+        If CStr(lstRegeln.List(i, 0)) = id Then lstRegeln.ListIndex = i
+    Next i
+    lblInfo.Caption = modText.T("KL_INFO_AENDERN", id)
+End Sub
+
+Private Sub lstRegeln_Click()
+    If mLoading Or mReadOnly Then Exit Sub
+    If lstRegeln.ListIndex < 0 Then Exit Sub
+    mLoading = True
+    LadeRegel CStr(lstRegeln.List(lstRegeln.ListIndex, 0))
+    mLoading = False
+End Sub
+
+Private Sub cmdRegelNeu_Click()
+    Dim per As Long
+    mEditId = ""
+    mEditKont = ""
+    mLoading = True
+    lstRegeln.ListIndex = -1
+    mLoading = False
+    per = CLng(G(modKlaerung.G_PERIODE))
+    txtAb.Value = modUI.FormatUserDate(DateSerial(per \ 100, per Mod 100, 1))
+    txtBis.Value = modUI.FormatUserDate(DateSerial(per \ 100, per Mod 100 + 1, 0))
+    txtBegruendung.Value = ""
+    chkNurKontierung.Caption = modText.T("KL_NUR_KONTIERUNG", CStr(G(modKlaerung.G_KONT)))
+    chkNurKontierung.Enabled = (Len(CStr(G(modKlaerung.G_KONT))) > 0)
+    chkNurKontierung.Value = (Len(CStr(G(modKlaerung.G_KONT))) > 0)
+    lblInfo.Caption = modText.T("KL_INFO_NEU")
+End Sub
 
 Private Function NameText() As String
     NameText = CStr(G(modKlaerung.G_NAME))
@@ -166,8 +238,11 @@ Private Sub cmdRegel_Click()
     ElseIf cboVertrag.ListIndex >= 0 Then
         ziel = CStr(cboVertrag.List(cboVertrag.ListIndex, 0))
     End If
-    If chkNurKontierung.Value Then kont = CStr(G(modKlaerung.G_KONT))
+    If chkNurKontierung.Value Then
+        If Len(mEditId) > 0 And Len(mEditKont) > 0 Then kont = mEditKont Else kont = CStr(G(modKlaerung.G_KONT))
+    End If
     Set rec = modKlaerung.NewOverride(CStr(G(modKlaerung.G_PERNR)), kont, abV, bisV, ziel, CStr(txtBegruendung.Value))
+    If Len(mEditId) > 0 Then rec.Item(COL_OVERRIDE_ID) = mEditId     ' vorhandene Regel aendern
     Set errs = modKlaerung.SaveOverride(rec, mState)
     If errs.Count > 0 Then
         For Each x In errs
@@ -178,7 +253,11 @@ Private Sub cmdRegel_Click()
     End If
     ' Regel ist gespeichert: Formular schliessen, Neuzuordnung getrennt (Fehler dort -> Hinweis)
     Me.Hide
-    mResult = modText.T("KL_GESPEICHERT", CStr(rec.Item(COL_OVERRIDE_ID)), RunNeuzuordnen())
+    If Len(mEditId) > 0 Then
+        mResult = modText.T("KL_GEAENDERT", CStr(rec.Item(COL_OVERRIDE_ID)), RunNeuzuordnen())
+    Else
+        mResult = modText.T("KL_GESPEICHERT", CStr(rec.Item(COL_OVERRIDE_ID)), RunNeuzuordnen())
+    End If
     Exit Sub
 EH:
     modErr.Handle "frmKlaerung", "cmdRegel_Click"

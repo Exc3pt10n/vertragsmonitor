@@ -115,6 +115,10 @@ Vorschlagslogik: Verträge mit Zuordnung dieses MA oder Verträge im Projekt der
 Aktionen: „Vertrag zuweisen“ (erzeugt Regel in `tbl_CATS_Override` mit Zeitraum), „Ignorieren“
 (mit Begründung, z. B. interne Gemeinkosten), „MA anlegen“ (unbekannte PERNR → `frmMitarbeiter`
 vorbelegt), „Kontierungsmuster anlegen“ (→ `frmProjekt`).
+**Regeln ändern:** Ein Klick auf eine vorhandene Regel der Person lädt sie in die Felder; „Regel speichern“ ändert
+sie dann (gleiche ID, Änderungsprotokoll), „Neue Regel“ leert die Felder. Alle Regeln stehen in der Liste
+`L_Regeln` (Startseite → Pflegen → Zuordnungsregeln); Doppelklick öffnet die Maske für diese Regel ohne offene
+Buchungen (`modKlaerung.RegelGruppe`).
 
 ### `frmForecastOverride`
 Vertrag (fix), aktuelle Werte (Rate, FC PT/EUR, Methode), Art (`RATE` PT/Arbeitstag, `END_PT`,

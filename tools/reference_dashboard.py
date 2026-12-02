@@ -65,6 +65,7 @@ VARIANTEN = [
     ("LIEF_L2", None, "L2", None),
     ("VERANTW_ZWEI", None, None, "Herr Zwei"),
     ("DL_EINS", "EXTERN_DL", None, "Frau Eins"),
+    ("VERANTW_DREI", None, None, "Frau Drei"),
 ]
 
 
@@ -75,7 +76,7 @@ def n(x):
 def calc(art, lief, verantw):
     D = T.DATENSTAND
     res, _, _, mas, prs = C.calc_all(T.STAMM, D, {})
-    _, vout, maout, _ = A.calc(T.STAMM, D, True)
+    adet, vout, maout, _ = A.calc(T.STAMM, D, True)
     vmap = {v["VERTRAG_ID"]: v for v in T.STAMM["vertrag"]}
     pver = {p["PROJEKT_ID"]: p.get("VERANTWORTLICHER") for p in T.STAMM["projekt"]}
     rows = []
@@ -88,7 +89,12 @@ def calc(art, lief, verantw):
 
     def maske(r):
         return ((art is None or r.get("VERTRAGSART") == art) and (lief is None or r.get("LIEFERANT_ID") == lief)
-                and (verantw is None or pver.get(r.get("PROJEKT_ID")) == verantw))
+                and (verantw is None or verantw_eff(r) == verantw))
+
+    def verantw_eff(r):
+        """Vertragsverantwortlicher, sonst Verantwortlicher des Projekts"""
+        v = (vmap[r["VERTRAG_ID"]].get("VERTRAGSVERANTW") or "").strip()
+        return v if v else (pver.get(r.get("PROJEKT_ID")) or "").strip()
 
     M = [r for r in rows if maske(r)]
     kpi = {}
@@ -120,6 +126,14 @@ def calc(art, lief, verantw):
             for key, lo, hi in (("A30", 0, 30), ("A60", 31, 60), ("A90", 61, 90)):
                 if lo <= rk <= hi:
                     kpi[key] += 1
+
+    # Jahresziele des Jahres von D: Summen ueber Vertraege mit Ziel, Anzahl gelb/rot je Richtung
+    J = [r for r in M if r.get("JAHR_ZIEL_PT") is not None]
+    kpi["JZ_ZIEL"] = sum(r["JAHR_ZIEL_PT"] for r in J)
+    kpi["JZ_FC"] = sum(n(r.get("JAHR_FC_PT")) for r in J)
+    kpi["JZ_QUOTE"] = kpi["JZ_FC"] / kpi["JZ_ZIEL"] if kpi["JZ_ZIEL"] else None
+    for key, ind in (("JZ_UNTER", "JAHRESZIEL_UNTER"), ("JZ_UEBER", "JAHRESZIEL_UEBER")):
+        kpi[key] = sum(1 for r in M if adet.get(r["VERTRAG_ID"] + "|" + ind, {}).get("ERGEBNIS") in ("GELB", "ROT"))
 
     top = {}
     ris = [r for r in M if r["AMPEL"] in ("ROT", "GELB", "GRAU")]
@@ -225,6 +239,28 @@ def dbv(vid, res, ist, fc, vout, detail):
     out.append("DBV_COUNT;%s;KOND;;%d" % (vid, sum(1 for x in T.STAMM["kondition"] if x["VERTRAG_ID"] == vid)))
     for f in ("JAHR_ZIEL_PT", "JAHR_FC_PT"):
         out.append("DBV_KPI;%s;%s;;%s" % (vid, f, C.fmt(k.get(f))))
+    # Jahresverlauf (12 Monate des Jahres von D): kumuliert Ist bis D, Ist + Forecast ab D, Ziel, lineares Soll
+    y = k.get("JAHR") or T.DATENSTAND.year
+    pd_ = T.DATENSTAND.year * 100 + T.DATENSTAND.month
+    z = k.get("JAHR_ZIEL_PT")
+    S0, E0 = k.get("START"), k.get("ENDE")
+    ci = cf = 0.0
+    for m in range(1, 13):
+        p = y * 100 + m
+        me = monatsende(p)
+        ip = ist.get("%s|%d" % (vid, p), {}).get("PT") or 0.0
+        fp = fc.get("%s|%d" % (vid, p), {}).get("PT") or 0.0
+        ci += ip
+        cf += ip + fp
+        if z is None or S0 is None or E0 is None:
+            soll = None
+        else:
+            s_, e_ = max(dt.date(y, 1, 1), S0), min(dt.date(y, 12, 31), E0)
+            x = ((min(me, e_) - s_).days + 1) / ((e_ - s_).days + 1)
+            soll = z * min(1.0, max(0.0, x))
+        vals = {"ISTKUM": ci if p <= pd_ else None, "FCKUM": cf if p >= pd_ else None, "ZIEL": z, "SOLL": soll}
+        for f in ("ISTKUM", "FCKUM", "ZIEL", "SOLL"):
+            out.append("DBV_JAHR;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
     out.append("DBV_COUNT;%s;JAHR;;%d" % (vid, min(8, sum(1 for x in C.calc_all.jahr if x.split("|")[0] == vid))))
     D = T.DATENSTAND
     snaps = [s for s in T.STAMM["snapshot"] if s["DATENSTAND"] != D and s["VERTRAG_ID"] == vid]

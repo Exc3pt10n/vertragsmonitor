@@ -472,3 +472,19 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
    - `cats_handtest.xlsx` erneut importieren (Zeitraum 01.01.–31.03.): Hinweis „… Buchungen liegen in bereits
      verdichteten Monaten (bis 02/2026)“; nur die Märzbuchungen werden ersetzt.
    - Erneut verdichten → „nichts zu verdichten“.
+
+## Verantwortlich-Filter, Jahresziel-Auswertung, Zuordnungsregeln, Personalnummer (Pilot-Rückmeldungen)
+
+`modBootstrap` muss **nicht** neu importiert werden. Schema 12 (neues Blatt `L_Regeln`).
+
+1. `Build_Run`, kompilieren, `Test_RunAll`, `Test_Handtest` (Management-Variante „VERANTW_DREI“, Jahresverlauf
+   im Vertrags-Dashboard, Kennzahlen „Jahresziele“ im Management-Dashboard).
+2. **Management-Dashboard:** Dropdown „Verantwortlich“ listet die Vertragsverantwortlichen (sonst den des Projekts);
+   Auswahl filtert. Zeile 12 „Jahresziele <Jahr>“ mit Ziel, Forecast, Forecast/Ziel, Unterverbrauch, Überschreitung.
+3. **Vertrags-Dashboard** für einen Vertrag mit Jahresziel: Seite 3 „Jahresziel – Verlauf im Kalenderjahr“ mit
+   Ist-, Forecast-, Ziel- und Soll-Linie; Text daneben „Forecast 31.12.: … PT (… %)“. Ohne Ziel: Hinweis.
+4. **Zuordnungsregeln:** Startseite → Pflegen → Zuordnungsregeln → Liste aller Regeln. Doppelklick → Maske
+   „Zuordnungsregel ändern“ mit geladener Regel; Zeitraum oder Ziel ändern → „Regel speichern“ → Meldung „Regel …
+   geändert“ (gleiche ID), Neuzuordnung läuft. „Neue Regel“ und „Regel löschen“ prüfen.
+5. **Personalnummer (Admin):** internen Mitarbeiter öffnen – Personalnummer ist änderbar (Hinweis darunter);
+   ändern → Speichern → Rückfrage „CATS neu zuordnen?“ → Ja. Externer Mitarbeiter: Nummer weiter gesperrt.

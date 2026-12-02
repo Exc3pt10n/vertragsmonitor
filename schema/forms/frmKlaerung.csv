@@ -17,8 +17,9 @@ LABEL;lblBegruendung;;12;192;75;14;Begründung;
 TEXTBOX;txtBegruendung;;90;188;490;36;;MultiLine=True|WordWrap=True|MaxLength=250
 COMMANDBUTTON;cmdRegel;;90;232;210;24;Regel speichern und neu zuordnen;
 COMMANDBUTTON;cmdMitarbeiter;;310;232;170;24;Mitarbeiter anlegen …;
-LABEL;lblRegeln;;12;268;570;14;Vorhandene Regeln dieser Person;
+LABEL;lblRegeln;;12;268;570;14;Vorhandene Regeln dieser Person – Klick auf eine Regel lädt sie zum Ändern;
 LISTBOX;lstRegeln;;12;284;570;106;;"ColumnCount=6|ColumnWidths=60 pt;80 pt;62 pt;62 pt;70 pt;220 pt"
 COMMANDBUTTON;cmdRegelLoeschen;;12;398;150;24;Regel löschen;
+COMMANDBUTTON;cmdRegelNeu;;12;428;150;24;Neue Regel;
 LABEL;lblInfo;;170;398;300;44;;WordWrap=True
 COMMANDBUTTON;cmdClose;;480;432;100;24;Schließen;Cancel=True

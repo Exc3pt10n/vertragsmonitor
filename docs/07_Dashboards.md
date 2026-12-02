@@ -55,7 +55,7 @@ Kapitel 16.
 │ Top 5 Forecast-Veränderung ggü. Vormonat  │  Top 5 Kosten (FC EUR)            │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
-Filter (Dropdowns oben rechts): Vertragsart, Projekt-Verantwortlicher, Lieferant – über
+Filter (Dropdowns oben rechts): Vertragsart, Verantwortlicher (Vertragsverantwortlicher, sonst Verantwortlicher des Projekts), Lieferant – über
 `FILTER`-Bedingungen in allen Formeln. *Begründung:* Bereichsleiter wollen „ihren“ Ausschnitt ohne
 eigenes Dashboard.
 
@@ -146,8 +146,9 @@ Spezifikation: `tools/reference_dashboard.py` → `tests/golden/dashboard.csv`; 
 `Test_Handtest` in einer Kopie der Mappe (lädt die Testdaten in die Tabellen und vergleicht die Formelergebnisse
 für fünf Filtereinstellungen).
 
-- **Filter** (Dropdowns, leer = alle): Vertragsart, Projekt-Verantwortlicher (über `tbl_Projekt_Kennzahl`),
-  Lieferant. Eine Hilfsspalte berechnet die Filtermaske je Kennzahlzeile (Name `DB_M_MASKE`).
+- **Filter** (Dropdowns, leer = alle): Vertragsart, Verantwortlicher – `VERTRAGSVERANTW` des Vertrags, sonst
+  Verantwortlicher des Projekts (Hilfsspalte `DB_M_H_VERANTW`; vorher nur Projekt, dadurch bei Projekten ohne
+  Verantwortlichen leer), Lieferant. Eine Hilfsspalte berechnet die Filtermaske je Kennzahlzeile (Name `DB_M_MASKE`).
 - **Kopf:** Datenstand, CATS-Zuordnungsquote und Datum des letzten CATS-Imports.
 - **Kacheln:** aktive Verträge; rot/gelb/grau; Mitarbeiter mit kritischen Verträgen (ohne Filter);
   Budgetverbrauch EUR und budgetgewichteter Zeitfortschritt; Forecast gesamt in % des Budgets; erwartete
@@ -210,3 +211,12 @@ an der Lücken und Überlappungen sofort sichtbar sind.
 eingetippte interne ID zeigt keine Daten (Kap. 1.13).
 Spezifikation: `tools/reference_dashboard.py` (dbm), Test `modTest_Dashboard` (3 Mitarbeiter, Datenschutz).
 *Abweichung:* Zeitleiste 11 Monate statt aller Verträge über die gesamte Historie (Druckbreite A4 quer).
+
+## 16.12 Jahresziele in den Dashboards (Pilot-Erkenntnis 02.12.2026)
+- **Management-Dashboard, Zeile 12:** „Jahresziele <Jahr>“ über die gefilterten Verträge mit Ziel: Σ Ziel PT,
+  Σ Forecast PT zum 31.12., Forecast/Ziel, Anzahl Verträge mit gelber/roter Ampel Unterverbrauch bzw. Überschreitung
+  (`tbl_Ampel_Detail`).
+- **Vertrags-Dashboard, Seite 3 (ab Zeile 92):** Diagramm „Jahresverlauf“ für das Kalenderjahr von D – Ist kumuliert
+  (bis D), Ist + Forecast kumuliert (ab D), Jahresziel als Linie, lineares Soll (Ziel nach Kalendertagen der Laufzeit
+  im Jahr); daneben im Text „Forecast 31.12.: x / y PT (z %)“. Die Tabelle je Kalenderjahr bleibt unten rechts auf
+  Seite 2. Spezifikation `tools/reference_dashboard.py` (`DBV_JAHR`, `KPI … JZ_*`).

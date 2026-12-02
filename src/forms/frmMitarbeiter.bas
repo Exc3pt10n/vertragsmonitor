@@ -15,6 +15,7 @@ Private mReadOnly As Boolean
 Private mSaved As Boolean
 Private mDirty As Boolean
 Private mLoading As Boolean
+Private mPernrAlt As String          ' geladene Personalnummer (Korrektur interner Mitarbeiter erkennen)
 
 Public Property Get Saved() As Boolean
     Saved = mSaved
@@ -77,10 +78,16 @@ Private Sub LoadData()
     txtId.Value = CStr(rec(COL_MA_ID))
     If CStr(rec(COL_MA_ART)) = "INTERN" Then optIntern.Value = True Else optExtern.Value = True
     txtPernr.Value = CStr(rec(COL_PERNR))
-    If Len(Trim$(txtPernr.Value)) > 0 Then
-        ' Feldhoheit: gesetzte Personalnummer nur per SAP-Import aenderbar
-        txtPernr.Enabled = False
-        lblPernrHinweis.Caption = modText.T("INFO_PERNR_GESPERRT")
+    mPernrAlt = Trim$(CStr(rec(COL_PERNR)))
+    If Len(mPernrAlt) > 0 Then
+        If CStr(rec(COL_MA_ART)) = "INTERN" And modSecurity.IsAdmin() Then
+            ' interne Mitarbeiter kommen nicht aus dem FLM-Import: Administratoren duerfen die Nummer korrigieren
+            lblPernrHinweis.Caption = modText.T("INFO_PERNR_KORREKTUR")
+        Else
+            ' Feldhoheit: Personalnummer externer Mitarbeiter nur per SAP-Import aenderbar
+            txtPernr.Enabled = False
+            lblPernrHinweis.Caption = modText.T("INFO_PERNR_GESPERRT")
+        End If
     End If
     chkCats.Value = (rec(COL_CATS_RELEVANT) = True)
     txtNachname.Value = CStr(rec(COL_NACHNAME))
@@ -185,6 +192,16 @@ Private Sub cmdSave_Click()
     mDirty = False
     mSaved = True
     Me.Hide
+    ' korrigierte Personalnummer: CATS-Buchungen dieser Nummer erst nach Neuzuordnung beim Mitarbeiter
+    If Not mIsNew And Len(mPernrAlt) > 0 And rec.Exists(COL_PERNR) Then
+        If modParse.NormKey(rec(COL_PERNR)) <> modParse.NormKey(mPernrAlt) Then
+            If MsgBox(modText.T("MA_PERNR_NEU_ZUORDNEN", mPernrAlt, CStr(rec(COL_PERNR))), vbQuestion + vbYesNo, _
+                      modText.T("APP_TITEL")) = vbYes Then
+                info = modImportCATS.Neuzuordnen()
+                If Len(info) > 0 Then MsgBox info, vbInformation, modText.T("APP_TITEL")
+            End If
+        End If
+    End If
     Exit Sub
 EH:
     modErr.Handle "frmMitarbeiter", "cmdSave_Click"

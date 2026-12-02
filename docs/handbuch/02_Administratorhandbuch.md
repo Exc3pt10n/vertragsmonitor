@@ -87,6 +87,11 @@ VBA-Projektobjektmodell vertrauen“ erlaubt ist):
    **CATS-Buchungen verdichten** (Verwaltung): Einzelbuchungen älter als `AUFBEWAHRUNG_MONATE_EINZEL` Monate entfallen,
    ihre Monatswerte bleiben eingefroren. Vorher offene Stunden dieser Monate klären – danach geht das nicht mehr.
 
+**Personalnummer korrigieren:** Bei **internen** Mitarbeitern dürfen Administratoren die Personalnummer in der
+Mitarbeitermaske ändern (z. B. Benutzerkennung statt CATS-Personalnummer erfasst). Danach fragt die Maske, ob
+„CATS neu zuordnen“ laufen soll – erst dann landen die Buchungen der richtigen Nummer beim Mitarbeiter. Bei externen
+Mitarbeitern bleibt die Nummer gesperrt (kommt aus dem FLM-Import).
+
 ## 6. Störungen
 
 | Symptom | Ursache / Abhilfe |

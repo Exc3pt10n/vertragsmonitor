@@ -51,11 +51,13 @@ FC_MIN_MONATE_IST = 3
 
 
 def _v(vid, start, ende, budget_pt, budget_eur, projekt="PRJ1", status="AKTIV", kuend=None, vorlauf=None,
-       lieferant="L1", art="EXTERN_DL", aktiv=True, verl=None, max_pt=None, max_eur=None, vorgaenger=None):
+       lieferant="L1", art="EXTERN_DL", aktiv=True, verl=None, max_pt=None, max_eur=None, vorgaenger=None,
+       verantw=None):
     return {"VERTRAG_ID": vid, "BEZEICHNUNG": "Szenario " + vid, "PROJEKT_ID": projekt, "LIEFERANT_ID": lieferant,
             "VERTRAGSART": art, "STATUS": status, "START": start, "ENDE": ende, "BUDGET_PT": budget_pt,
             "BUDGET_EUR": budget_eur, "KUEND_FRIST_TAGE": kuend, "BESCHAFF_VORLAUF_TAGE": vorlauf, "AKTIV": aktiv,
-            "VERL_BEDARF": verl, "MAX_PT": max_pt, "MAX_EUR": max_eur, "VORGAENGER_ID": vorgaenger}
+            "VERL_BEDARF": verl, "MAX_PT": max_pt, "MAX_EUR": max_eur, "VORGAENGER_ID": vorgaenger,
+            "VERTRAGSVERANTW": verantw}
 
 
 VERTRAG = [
@@ -63,7 +65,8 @@ VERTRAG = [
     _v("C02", D(2026, 11, 1), D(2027, 4, 30), 100.0, 95000.0, projekt="PRJ2"),
     _v("C03", D(2026, 1, 1), D(2026, 6, 30), 80.0, 76000.0, projekt="PRJ2", status="ABGELAUFEN", vorlauf=20),
     _v("C04", D(2026, 8, 1), D(2027, 1, 31), 60.0, 57000.0),
-    _v("C05", D(2026, 5, 1), D(2027, 4, 30), 120.0, 114000.0, verl="NEIN", art="EXTERN_ANUE", vorgaenger="C03"),
+    _v("C05", D(2026, 5, 1), D(2027, 4, 30), 120.0, 114000.0, verl="NEIN", art="EXTERN_ANUE", vorgaenger="C03",
+       verantw="Herr Zwei"),
     _v("C06", D(2026, 1, 1), D(2026, 12, 31), None, None, projekt="PRJ2"),
     _v("C07", D(2026, 3, 16), D(2026, 12, 15), 90.0, 85500.0),
     _v("C08", D(2026, 2, 1), D(2026, 8, 31), 70.0, 66500.0, projekt="PRJ2"),
@@ -80,7 +83,7 @@ VERTRAG = [
     _v("C19", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
     _v("C20", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
     _v("C21", D(2026, 1, 1), D(2026, 12, 31), 200.0, 190000.0),
-    _v("C22", D(2026, 1, 1), D(2026, 12, 31), 140.0, 133000.0, max_pt=150.0, lieferant="L2"),
+    _v("C22", D(2026, 1, 1), D(2026, 12, 31), 140.0, 133000.0, max_pt=150.0, lieferant="L2", verantw="Frau Drei"),
     _v("C23", D(2026, 1, 1), D(2026, 12, 31), 80.0, 76000.0),
     _v("C24", D(2026, 1, 1), D(2026, 12, 31), 112.0, 106400.0, projekt="PRJ2", max_pt=115.0),
 ]

@@ -60,6 +60,7 @@ mehrdeutig), stehen in **Klärung**. Doppelklick auf eine Zeile öffnet die Klä
 | Vertrag (Assistent) | Stammdaten, Laufzeit, Budget, Tagessätze, Zuordnungen | Felder aus SAP sind bei importierten Verträgen gesperrt (SAP ist führend) |
 | Verlängerung / Folgevertrag | neuen Folgevertrag anlegen oder einen importierten Vertrag als Nachfolger verknüpfen | Die Kette zählt für die Einsatzdauer (AÜG) |
 | Maßnahmen | Maßnahmen zu einem Vertrag mit Verantwortlichem und Fälligkeit | Liste „Maßnahmen“ zeigt offene zuerst |
+| Zuordnungsregeln | manuelle Klärungen (Person, Kontierung, Zeitraum → Vertrag oder ignorieren) | Liste „Zuordnungsregeln“, Doppelklick zum Ändern oder Löschen – nicht im Tabellenblatt löschen |
 | Jahresziele | PT, die je Kalenderjahr verbraucht werden sollen (Rest verfällt zum Jahresende) | „Vorschlag nach Arbeitstagen“ verteilt das Budget anteilig; danach neu berechnen |
 | Forecast anpassen | Rate, erwartete End-PT oder Einsatzende mit Begründung und Ablaufdatum | läuft automatisch aus |
 

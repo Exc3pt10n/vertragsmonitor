@@ -715,3 +715,28 @@ CA_NICHTS;Keine Einzelbuchungen bis {0} vorhanden (Aufbewahrung ab Datenstand {1
 CA_FRAGE;{0} CATS-Einzelbuchungen ({1} Stunden) bis einschließlich {2} verdichten?{n}{n}Die Monatswerte bleiben erhalten und werden eingefroren: Buchungen dieser Monate können danach nicht mehr importiert, neu zugeordnet oder geklärt werden. Davon noch offen (ungeklärt): {3} Stunden.{n}{n}Vorher wird eine Sicherungskopie angelegt.
 CA_FERTIG;{0} Einzelbuchungen bis {1} verdichtet, {2} Buchungen bleiben.{n}Sicherung: {3}
 IMP_CATS_VERDICHTET;{0} Buchungen liegen in bereits verdichteten Monaten (bis {1}) und werden nicht übernommen.
+INFO_PERNR_KORREKTUR;Interner Mitarbeiter: Personalnummer als Administrator korrigierbar (Nummer aus CATS, nicht die Benutzerkennung).
+MA_PERNR_NEU_ZUORDNEN;Die Personalnummer wurde von {0} auf {1} geändert. CATS-Buchungen der neuen Nummer werden erst nach einer Neuzuordnung diesem Mitarbeiter zugeordnet.{n}{n}Jetzt „CATS neu zuordnen“ ausführen?
+LISTE_REGELN;Zuordnungsregeln (manuelle Klärungen) – Doppelklick zum Ändern oder Löschen
+LR_AB;Gültig ab
+LR_BIS;Gültig bis
+LR_ZIEL;Ziel
+LR_BEGRUENDUNG;Begründung
+LR_IGNORIERT;(ignoriert)
+LR_REGEL;Zuordnungsregel
+BTN_REGELN;Zuordnungsregeln
+KL_TITEL_REGEL;Zuordnungsregel ändern
+KL_GRUPPE_REGEL;Personalnr. {0} – {1}{n}Regeln dieser Person: eine Regel in der Liste anklicken, ändern und speichern, oder löschen. „Neue Regel“ legt eine weitere an.
+KL_GRUND_REGEL;Pflege einer Zuordnungsregel
+KL_INFO_AENDERN;Regel {0} wird beim Speichern geändert.
+KL_INFO_NEU;Neue Regel: Ziel, Zeitraum und Begründung eingeben.
+KL_GEAENDERT;Regel {0} geändert.{n}{n}{1}
+DB_V_JAHRESVERLAUF;Jahresziel – Verlauf im Kalenderjahr
+DB_V_KEIN_JAHRESZIEL;Kein Jahresziel gepflegt (Button „Jahresziele“ oben)
+DB_V_JAHR_KURZ;Forecast 31.12.
+DB_V_C_JAHR;Jahresverlauf: Ist und Forecast kumuliert gegenüber Jahresziel (PT)
+DB_V_S_JAHRESZIEL;Jahresziel
+DB_V_JAHR_HINWEIS;Liegt die Forecast-Linie am Jahresende unter dem Ziel, verfällt der Rest – über dem Ziel wird es überschritten. Soll = Ziel gleichmäßig über die Laufzeit im Jahr verteilt.
+DB_JZ_TITEL;Jahresziele
+DB_JZ_UNTER;Unterverbrauch
+DB_JZ_UEBER;Überschreitung

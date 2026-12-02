@@ -29,6 +29,7 @@ Public Sub RunTests()
     Pruefe g, "LIEF_L2", "", "L2", ""
     Pruefe g, "VERANTW_ZWEI", "", "", "Herr Zwei"
     Pruefe g, "DL_EINS", "EXTERN_DL", "", "Frau Eins"
+    Pruefe g, "VERANTW_DREI", "", "", "Frau Drei"     ' Vertragsverantwortlicher vor Projektverantwortlichem
     Formeln
     ' Phase 8b: Vertrags- und Projekt-Dashboard
     modDashboard.BuildVertrag
@@ -40,7 +41,7 @@ Public Sub RunTests()
     For Each x In Array("PRJ1", "PRJ2")
         PruefeProjekt g, CStr(x)
     Next x
-    FormelnBlatt modDashboard.SHEET_DB_VERTRAG, modDashboard.NAME_V_SEL, "C01", 3
+    FormelnBlatt modDashboard.SHEET_DB_VERTRAG, modDashboard.NAME_V_SEL, "C01", 4
     FormelnBlatt modDashboard.SHEET_DB_PROJEKT, modDashboard.NAME_P_SEL, "PRJ1", 2
     ' Phase 8c: Mitarbeiter-Dashboard
     modDashboard.BuildMitarbeiter
@@ -263,6 +264,9 @@ Private Sub PruefeVertrag(ByVal g As Variant, ByVal vid As String)
                 Case "DBV_BURN"
                     actual = Diagrammwert("P5", key, BurnSpalte(feld))
                     modTest_Calc.CompareValue wert, actual, vid & " Burn-up " & key & " " & feld
+                Case "DBV_JAHR"
+                    actual = Diagrammwert("AG5", key, JahrSpalte(feld))
+                    modTest_Calc.CompareValue wert, actual, vid & " Jahresverlauf " & key & " " & feld
                 Case "DBV_SNAP"
                     actual = Diagrammwert("Z5", key, IIf(feld = "FC", 1, 2))
                     modTest_Calc.CompareValue wert, actual, vid & " Prognoseverlauf " & key & " " & feld
@@ -272,6 +276,15 @@ Private Sub PruefeVertrag(ByVal g As Variant, ByVal vid As String)
     Next i
     Note "Vertrag " & vid & ": " & n & " Referenzwerte geprueft"
 End Sub
+
+Private Function JahrSpalte(ByVal feld As String) As Long
+    Select Case feld
+        Case "ISTKUM": JahrSpalte = 1
+        Case "FCKUM": JahrSpalte = 2
+        Case "ZIEL": JahrSpalte = 3
+        Case "SOLL": JahrSpalte = 4
+    End Select
+End Function
 
 Private Function BurnSpalte(ByVal feld As String) As Long
     Select Case feld
