@@ -65,12 +65,14 @@ Private Sub LadeTestdaten()
     ErsetzeTabelle T_FORECASTOVERRIDE, modTest_Calc.Records("fcoverride")
     ErsetzeTabelle T_ZUORDNUNG, modTest_Calc.Records("zuordnung")
     ErsetzeTabelle T_MITARBEITER, modTest_Calc.Records("mitarbeiter")
+    CaseName "Dashboard Testdaten laden: Ergebnisse schreiben (WriteAll)"
     modCalc.WriteAll res, det, D_STAND
     AssertEqual res("VERTRAG").Count, RowCountOf(T_KENNZAHL), "Kennzahlen geschrieben"
 End Sub
 
 Private Sub ErsetzeTabelle(ByVal tableName As String, ByVal recs As Collection)
     Dim tb As clsTable, rec As Object, r As Long, f As Variant
+    CaseName "Dashboard Testdaten laden: " & tableName     ' bei Abbruch steht die Tabelle im Protokoll
     Set tb = New clsTable
     tb.Init tableName
     tb.Load
