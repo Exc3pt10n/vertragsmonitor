@@ -7,6 +7,7 @@ Option Explicit
 
 Public Sub RunTests()
     TestValidate
+    TestValidateMa
     TestVorschlag
     TestListe
 End Sub
@@ -39,6 +40,23 @@ Private Sub TestValidate()
     Set z = modJahresziel.NewJahresziel("V1", Empty, Empty, "")
     AssertEqual 2, modJahresziel.Validate(z, Vertrag(), Nothing).Count, "Pflichtfelder"
     AssertEqual 1, modJahresziel.Validate(z, Nothing, Nothing).Count, "Vertrag unbekannt"
+End Sub
+
+Private Sub TestValidateMa()
+    Dim m As Object, z As Object
+    CaseName "Jahresziel Mitarbeiter Pruefung"
+    Set m = modMaint.NewRecord()
+    m(COL_MA_ID) = "MA000001"
+    m(COL_EINTRITT) = #4/1/2025#
+    Set z = modJahresziel.NewJahresziel("MA000001", 2026, 180, "", "", True)
+    AssertEqual "MA000001", CStr(z(COL_MA_ID)), "Schluessel MA_ID"
+    AssertEqual 0, modJahresziel.Validate(z, m, Nothing, True).Count, "gueltig ohne Austritt"
+    Set z = modJahresziel.NewJahresziel("MA000001", 2024, 180, "", "", True)
+    AssertEqual 1, modJahresziel.Validate(z, m, Nothing, True).Count, "vor dem Eintritt"
+    m(COL_AUSTRITT) = #6/30/2026#
+    Set z = modJahresziel.NewJahresziel("MA000001", 2027, 180, "", "", True)
+    AssertEqual 1, modJahresziel.Validate(z, m, Nothing, True).Count, "nach dem Austritt"
+    AssertEqual 1, modJahresziel.Validate(z, Nothing, Nothing, True).Count, "Mitarbeiter unbekannt"
 End Sub
 
 Private Sub TestVorschlag()

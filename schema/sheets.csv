@@ -15,6 +15,7 @@ L_ImportHistorie;;Importhistorie, neueste zuerst (nur Ansicht)
 L_Freigabe;;Importierte Vertragsentwürfe, die nicht automatisch freigegeben werden konnten (mit Grund)
 L_Massnahmen;;Maßnahmen zu Verträgen, offene zuerst nach Fälligkeit (Doppelklick öffnet die Maske)
 L_Regeln;;Manuelle Zuordnungsregeln der CATS-Klärung (Doppelklick öffnet die Regel zum Ändern)
+L_MaJahresziele;;Jahresziele je Mitarbeiter, täglich zum letzten importierten CATS-Tag (Doppelklick öffnet die Pflege)
 L_Jahresziele;;Jahresziele des laufenden Jahres: Ziel, Ist, Forecast zum 31.12. (Doppelklick öffnet die Pflege)
 D_Mitarbeiter;tbl_Mitarbeiter;Interne und externe Mitarbeiter
 D_Lieferant;tbl_Lieferant;Lieferanten (SAP-Kreditoren)
@@ -30,6 +31,7 @@ D_CATS_Override;tbl_CATS_Override;Manuelle Zuordnungsregeln (Klärungen)
 D_CATS_Monat;tbl_CATS_Monat;Verdichtung je Vertrag/MA/Monat
 D_Massnahme;tbl_Massnahme;Maßnahmen zu Verträgen
 D_FcOverride;tbl_ForecastOverride;Manuelle Forecast-Korrekturen
+D_MaJahresziel;tbl_MA_Jahresziel;PT-Ziel je Mitarbeiter und Kalenderjahr (manuell gepflegt)
 D_Jahresziel;tbl_Jahresziel;PT-Ziel je Vertrag und Kalenderjahr (manuell gepflegt)
 R_Kennzahl;tbl_Kennzahl;Kennzahlen je Vertrag zum Datenstand
 R_AmpelDetail;tbl_Ampel_Detail;Ergebnis je Ampelindikator
@@ -37,6 +39,7 @@ R_ForecastMonat;tbl_Forecast_Monat;Ist- und Forecastverlauf je Vertrag und Monat
 R_Snapshot;tbl_Snapshot;Historisierte Kennzahlen je Datenstand
 R_MaKennzahl;tbl_MA_Kennzahl;Aggregation je Mitarbeiter
 R_MaMonat;tbl_MA_Monat;Ist- und Soll-Stunden je Mitarbeiter und Monat (12 Monate)
+R_MaJahr;tbl_MA_Jahr;Jahresziel je Mitarbeiter: Ist bis zum letzten Buchungstag, Hochrechnung zum 31.12.
 R_JahrKennzahl;tbl_Jahr_Kennzahl;Ziel, Ist und Forecast je Vertrag und Kalenderjahr
 R_ProjektKennzahl;tbl_Projekt_Kennzahl;Aggregation je Projekt
 S_Config;tbl_Config;Konfigurationsparameter

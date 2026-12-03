@@ -334,6 +334,9 @@ def dbm(ma, mas, detail):
     kpi = {"NAME": o["NAME"], "MA_ART": m.get("MA_ART"), "ANZ_VERTRAEGE_AKTIV": o["ANZ_VERTRAEGE_AKTIV"],
            "IST_PT": o["IST_PT"], "FC_PT": o["FC_PT"], "AUSLASTUNG_PCT": o["AUSLASTUNG_PCT"],
            "EINSATZDAUER": max(ed) if ed else None}
+    mj = C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz()).get(ma, {})
+    for f, k in (("MJ_ZIEL", "ZIEL_PT"), ("MJ_IST", "IST_PT"), ("MJ_FC", "FC_PT"), ("MJ_QUOTE", "QUOTE")):
+        kpi[f] = mj.get(k)
     for f in kpi:
         out.append("DBM_KPI;%s;%s;;%s" % (ma, f, C.fmt(kpi[f])))
     out.append("DBM_COUNT;%s;VERTRAG;;%d" % (ma, len(rows)))

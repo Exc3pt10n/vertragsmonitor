@@ -53,7 +53,7 @@ Public Function Records(ByVal tabelle As String) As Collection
             col = CStr(a(1, c))
             v = CStr(a(r, c))
             Select Case col
-                Case COL_START, COL_ENDE, COL_GUELTIG_AB, COL_GUELTIG_BIS, COL_AUSTRITT, COL_DATENSTAND
+                Case COL_START, COL_ENDE, COL_GUELTIG_AB, COL_GUELTIG_BIS, COL_AUSTRITT, COL_DATENSTAND, COL_DATUM, COL_EINTRITT
                     If Len(v) = 10 Then
                         v = DateSerial(CLng(Left$(v, 4)), CLng(Mid$(v, 6, 2)), CLng(Right$(v, 2)))
                     Else
@@ -95,6 +95,7 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
     End If
     Set inp = CalcInputs(saison)
     Set res = modCalc.CalcAll(inp, DateSerial(2026, 9, 30))
+    modAmpel.ApplyMaJahr res, modTest_Ampel.Schwellen()
 
     For i = 2 To UBound(mGolden, 1)
         If CStr(mGolden(i, 2)) = variante Then
@@ -114,6 +115,9 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
                                  art & " " & schluessel & " " & feld
                 ElseIf art = "MA_MONAT" Then
                     CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MaMonatFelder(), feld), _
+                                 art & " " & schluessel & " " & feld
+                ElseIf art = "MA_JAHR" Then
+                    CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MaJahrFelder(), feld), _
                                  art & " " & schluessel & " " & feld
                 ElseIf art = "JAHR" Then
                     CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.JahrFelder(), feld), _
@@ -229,8 +233,12 @@ Public Function CalcInputs(ByVal saison As Object) As Object
     cfg("WG") = 0.2
     cfg("FC_MIN") = 3
     cfg("UNTERAUSSCH") = 0.25
-    Set CalcInputs = modCalc.BuildInputs(Records("vertrag"), Records("zuordnung"), Records("mitarbeiter"), _
-                                         Records("projekt"), Records("monat"), saison, cfg, _
-                                         Records("kondition"), Records("fcoverride"), Records("snapshot"), _
-                                         Records("jahresziel"))
+    Dim inp As Object
+    Set inp = modCalc.BuildInputs(Records("vertrag"), Records("zuordnung"), Records("mitarbeiter"), _
+                                  Records("projekt"), Records("monat"), saison, cfg, _
+                                  Records("kondition"), Records("fcoverride"), Records("snapshot"), _
+                                  Records("jahresziel"))
+    ' Jahresziele je Mitarbeiter: Stichtag 14.10.2026 (Testdaten testdata_calc.MA_STICHTAG)
+    modCalc.SetMaJahrInputs inp, Records("ma_jahresziel"), Records("cats_einzel"), DateSerial(2026, 10, 14), True
+    Set CalcInputs = inp
 End Function

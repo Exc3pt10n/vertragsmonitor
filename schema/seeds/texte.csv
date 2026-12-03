@@ -740,3 +740,19 @@ DB_V_JAHR_HINWEIS;Liegt die Forecast-Linie am Jahresende unter dem Ziel, verfäl
 DB_JZ_TITEL;Jahresziele
 DB_JZ_UNTER;Unterverbrauch
 DB_JZ_UEBER;Überschreitung
+FRM_MA_JAHRESZIEL;Jahresziele des Mitarbeiters (PT je Jahr)
+JZ_MA_KOPF;Jahr | Ziel PT | Ist PT bis letzter Buchungstag | Hochrechnung 31.12. | Abweichung | Bemerkung
+JZ_MA_HINWEIS;Ist zählt alle CATS-Buchungen der Person im Jahr (auf allen Verträgen und Kontierungen, ohne ignorierte), Hochrechnung mit dem bisherigen Tempo – nach Änderungen neu berechnen.
+JZ_ERR_BESCHAEFTIGUNG;Jahr {0} liegt außerhalb von Eintritt und Austritt des Mitarbeiters.
+BTN_MA_JAHRESZIELE_PFLEGEN;Jahresziele Mitarbeiter pflegen
+BTN_LISTE_MA_JAHRESZIELE;Jahresziele Mitarbeiter
+LISTE_MA_JAHRESZIELE;Jahresziele je Mitarbeiter – Ist bis zum letzten Buchungstag, Hochrechnung zum 31.12.
+LMJ_IST;Ist PT
+LMJ_SOLL;Soll bis Stichtag
+LMJ_ABW;Vorsprung/Rückstand PT
+LMJ_TEMPO;Tempo PT/AT
+LMJ_STICHTAG;Letzter Buchungstag
+LMJ_HINWEIS;Laufender Monat vorläufig (nicht genehmigte Stunden fehlen ggf.) – Stand {0}. Doppelklick öffnet die Pflege der Ziele.
+DB_A_MJ_ZIEL;Jahresziel PT
+DB_A_MJ_IST;Ist bis heute
+DB_A_MJ_FC;Hochrechnung 31.12.

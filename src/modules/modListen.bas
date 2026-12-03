@@ -45,6 +45,8 @@ Public Const LIST_MASSNAHMEN As String = "lstMassnahmen"
 Public Const MN_COL_ID As Long = 2      ' Spalte der Massnahmen-ID (Doppelklick)
 Public Const SHEET_L_REGELN As String = "L_Regeln"
 Public Const LIST_REGELN As String = "lstRegeln"
+Public Const SHEET_L_MA_JAHRESZIELE As String = "L_MaJahresziele"
+Public Const LIST_MA_JAHRESZIELE As String = "lstMaJahresziele"
 Public Const SHEET_L_JAHRESZIELE As String = "L_Jahresziele"
 Public Const LIST_JAHRESZIELE As String = "lstJahresziele"
 Private Const HEADER_ROW As Long = 4
@@ -206,6 +208,51 @@ Public Sub RefreshAuswertungen()
     RefreshRisiken kz
     RefreshAuslauf kz, vt
     RefreshJahresziele kz
+    RefreshMaJahresziele
+End Sub
+
+' Jahresziele je Mitarbeiter zum Stichtag (tbl_MA_Jahr): schlechteste Ampel zuerst, dann groesster Rueckstand
+Public Sub RefreshMaJahresziele()
+    Dim rows As Collection, x As Object, a() As Variant, n As Long, i As Long, r As Long, prim() As Double, sec() As String
+    Dim order() As Long, stich As Variant
+    Set rows = LoadRows(T_MA_JAHR)
+    n = rows.Count
+    If n > 0 Then
+        ReDim prim(1 To n)
+        ReDim sec(1 To n)
+        i = 0
+        For Each x In rows
+            i = i + 1
+            prim(i) = -(modAmpel.AmpelWert(CStr(x.Item(COL_AMPEL))) * 1000000# + Abs(NumZ(x.Item(COL_QUOTE)) - 1) * 1000)
+            sec(i) = CStr(x.Item(COL_NAME))
+            If VarType(x.Item(COL_STICHTAG)) = vbDate Then stich = x.Item(COL_STICHTAG)
+        Next x
+        order = SortOrder(prim, sec)
+        ReDim a(1 To n, 1 To 14)
+        For i = 1 To n
+            Set x = rows(order(i))
+            r = i
+            a(r, 1) = CStr(x.Item(COL_MA_ID))
+            a(r, 2) = AmpelText(x.Item(COL_AMPEL))
+            a(r, 3) = Txt(x.Item(COL_NAME))
+            a(r, 4) = Txt(x.Item(COL_MA_ART))
+            a(r, 5) = x.Item(COL_JAHR)
+            a(r, 6) = x.Item(COL_ZIEL_PT)
+            a(r, 7) = x.Item(COL_IST_PT)
+            a(r, 8) = x.Item(COL_SOLL_BIS_PT)
+            a(r, 9) = x.Item(COL_ABW_SOLL_PT)
+            a(r, 10) = x.Item(COL_FC_PT)
+            a(r, 11) = x.Item(COL_QUOTE)
+            a(r, 12) = x.Item(COL_BEDARF_PT_AT)
+            a(r, 13) = x.Item(COL_RATE_PT_AT)
+            a(r, 14) = x.Item(COL_STICHTAG)
+        Next i
+    End If
+    WriteList SHEET_L_MA_JAHRESZIELE, LIST_MA_JAHRESZIELE, modText.T("LISTE_MA_JAHRESZIELE"), _
+              Array("SP_ID", "SP_AMPEL", "SP_NAME", "SP_ART", "SP_JAHR", "SP_ZIEL_PT", "LMJ_IST", "LMJ_SOLL", "LMJ_ABW", _
+                    "SP_FC_PT_JAHR", "SP_FC_QUOTE_ZIEL", "SP_BEDARF_PT_AT", "LMJ_TEMPO", "LMJ_STICHTAG"), _
+              Array(FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_TEXT, FMT_GANZ, FMT_ZAHL, FMT_ZAHL, FMT_ZAHL, "+#,##0.00;-#,##0.00;0.00", _
+                    FMT_ZAHL, FMT_PCT, FMT_RATE, FMT_RATE, FMT_DATUM), a, n, "LMJ_HINWEIS", stich, 2
 End Sub
 
 ' Ampel der Jahreszielindikatoren je Vertrag (schlechtere von JAHRESZIEL_UEBER/UNTER) aus tbl_Ampel_Detail

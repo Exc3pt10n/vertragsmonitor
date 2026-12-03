@@ -180,6 +180,26 @@ Die Werte des Jahres von `D` stehen zusätzlich in `tbl_Kennzahl` (`JAHR`, `JAHR
 `L_Jahresziele` und das Vertrags-Dashboard. Der Forecast selbst bleibt unverändert (Tempo aus dem Ist); das
 Jahresziel ist der Maßstab, an dem er gemessen wird.
 
+### 13.12b Jahresziele je Mitarbeiter, täglich (Pilot-Erkenntnis 03.12.2026)
+Jede Person – intern oder extern – hat ein PT-Ziel je Kalenderjahr (`tbl_MA_Jahresziel`, Maske `frmJahresziel` im
+Modus Mitarbeiter). Ausgewertet wird **täglich** zum **Stichtag S = letzter Buchungstag in `tbl_CATS`** (höchstens
+heute), also einschließlich des laufenden Monats – unabhängig vom monatlichen Datenstand der übrigen Kennzahlen.
+Ergebnis `tbl_MA_Jahr` (Spezifikation `tools/reference_calc.py`, Funktion `ma_jahr`):
+
+| Größe | Definition |
+|---|---|
+| Zeitraum | max(01.01., Eintritt) bis min(31.12., Austritt) des Jahres von S |
+| `IST_PT` | PT aller CATS-Einzelbuchungen der Person (`MA_ID`) im Jahr bis S, auf allen Verträgen und offen, ohne `IGNORIEREN` |
+| `RATE_PT_AT` | `IST_PT` / Arbeitstage(Beginn … S) – bisheriges Tempo |
+| `FC_PT` | `IST_PT` + Tempo × Arbeitstage(S+1 … Ende) |
+| `SOLL_BIS_PT`, `ABW_SOLL_PT` | Ziel × AT(Beginn … S) / AT(Beginn … Ende); Ist minus Soll (Vorsprung/Rückstand) |
+| `QUOTE`, `BEDARF_PT_AT` | `FC_PT` / Ziel; (Ziel − Ist) / AT(S+1 … Ende) |
+| `AMPEL` | schlechteres Ergebnis der Schwellen `JAHRESZIEL_UNTER` / `JAHRESZIEL_UEBER` für `QUOTE` |
+
+Der laufende Monat ist vorläufig (noch nicht erfasste oder genehmigte Stunden fehlen). Interne Personen entfallen bei
+`INTERN_PERSONENBEZUG` = nein. Einzelbuchungen werden nur gelesen, wenn es Ziele für das Jahr von S gibt; nach der
+Verdichtung (Kap. 12.5) fehlen Einzelbuchungen älterer Jahre – für das laufende Jahr unkritisch.
+
 ### 13.13 Forecastgüte (V2)
 Je Snapshot wird der Ein-Monats-Forecast (`FC_PT(D+1)`) mit dem später importierten Ist verglichen →
 MAPE je Vertrag/Portfolio. Ermöglicht eine **datenbasierte** Kalibrierung der Gewichte statt Bauchgefühl.

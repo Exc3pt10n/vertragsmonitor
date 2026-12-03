@@ -1224,6 +1224,10 @@ Private Function AW(ByVal col As String) As String
     AW = WertF(T_MA_KENNZAHL, COL_MA_ID, col, MaId())
 End Function
 
+Private Function MJ(ByVal col As String) As String
+    MJ = WertF(T_MA_JAHR, COL_MA_ID, col, MaId())
+End Function
+
 Private Function MW(ByVal col As String) As String
     MW = WertF(T_MITARBEITER, COL_MA_ID, col, MaId())
 End Function
@@ -1268,6 +1272,13 @@ Private Sub MaKopf(ByVal ws As Worksheet, ByVal alt As String)
     Feld ws, "B9", modText.T("SP_AMPEL_GRUND"), AW(COL_AMPEL_GRUND)
     ws.Range("C9").Font.Bold = False
     SetF ws, "AE7", AW(COL_NAME), n & COL_NAME
+    ' Jahresziel der Person zum letzten Buchungstag (tbl_MA_Jahr, Kap. 13.12b)
+    Feld ws, "B10", modText.T("DB_A_MJ_ZIEL"), MJ(COL_ZIEL_PT), "#,##0.0", n & "MJ_ZIEL"
+    Feld ws, "E10", modText.T("DB_A_MJ_IST"), MJ(COL_IST_PT), "#,##0.0", n & "MJ_IST"
+    Feld ws, "H10", modText.T("DB_A_MJ_FC"), MJ(COL_FC_PT), "#,##0.0", n & "MJ_FC"
+    Feld ws, "K10", modText.T("SP_FC_QUOTE_ZIEL"), MJ(COL_QUOTE), "0%", n & "MJ_QUOTE"
+    SetF ws, "M10", AmpelF(MJ(COL_AMPEL))
+    modListen.AmpelFormat ws.Range("M10")
 End Sub
 
 Private Sub MaKacheln(ByVal ws As Worksheet)

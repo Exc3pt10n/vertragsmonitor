@@ -488,3 +488,19 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
    geändert“ (gleiche ID), Neuzuordnung läuft. „Neue Regel“ und „Regel löschen“ prüfen.
 5. **Personalnummer (Admin):** internen Mitarbeiter öffnen – Personalnummer ist änderbar (Hinweis darunter);
    ändern → Speichern → Rückfrage „CATS neu zuordnen?“ → Ja. Externer Mitarbeiter: Nummer weiter gesperrt.
+
+## Jahresziele je Mitarbeiter, täglich
+
+`modBootstrap` muss **nicht** neu importiert werden. Schema 13 (Blätter `D_MaJahresziel`, `R_MaJahr`, `L_MaJahresziele`).
+
+1. `Build_Run`, kompilieren, `Test_RunAll` (`modTest_Calc` prüft `MA_JAHR` gegen die Referenz, `modTest_Jahresziel`
+   die Prüfregeln), `Test_Handtest` (Mitarbeiter-Dashboard Zeile 10), `Test_Performance`.
+2. Startseite → Pflegen → **Jahresziele Mitarbeiter pflegen** → Person wählen → Jahr 2026, Ziel PT → Speichern →
+   Schließen → „Jetzt neu berechnen?“ → Ja. Für eine interne und eine externe Person.
+3. Startseite → Auswertungen → **Jahresziele Mitarbeiter**: je Person Ziel, Ist PT (inkl. laufendem Monat), Soll bis
+   Stichtag, Vorsprung/Rückstand, Hochrechnung 31.12., Forecast/Ziel, nötige PT/AT, Tempo, letzter Buchungstag.
+   Plausibilität: Ist PT = Summe der CATS-Buchungen der Person im Jahr in `D_CATS` (ohne IGNORIEREN), geteilt durch
+   Std/PT. Doppelklick öffnet die Pflege.
+4. Mitarbeiter-Dashboard: Zeile 10 Jahresziel, Ist bis heute, Hochrechnung, Forecast/Ziel, Ampel.
+5. Neuen CATS-Export (z. B. von heute) importieren: Liste aktualisiert sich nach der automatischen Neuberechnung,
+   Spalte „Letzter Buchungstag“ rückt vor.

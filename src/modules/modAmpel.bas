@@ -129,6 +129,22 @@ Private Function Vergleich(ByVal m As Double, ByVal richtung As String, ByVal s 
     End Select
 End Function
 
+' Ampel der Jahresziele je Mitarbeiter (res("MA_JAHR"), Arrays nach modCalc.MaJahrFelder): schlechteres Ergebnis
+' der Schwellen JAHRESZIEL_UNTER und JAHRESZIEL_UEBER fuer FC/Ziel
+Public Sub ApplyMaJahr(ByVal res As Object, ByVal sw As Object)
+    Dim k As Variant, a As Variant, iQ As Long, iA As Long, e1 As String, e2 As String
+    If Not res.Exists("MA_JAHR") Then Exit Sub
+    iQ = 11
+    iA = 13
+    For Each k In res("MA_JAHR").Keys
+        a = res("MA_JAHR")(k)
+        e1 = Bewerte(a(iQ), Schwelle(sw, "JAHRESZIEL_UNTER", ""))
+        e2 = Bewerte(a(iQ), Schwelle(sw, "JAHRESZIEL_UEBER", ""))
+        If AmpelWert(e2) > AmpelWert(e1) Or (e1 = NA And e2 <> NA) Then a(iA) = e2 Else a(iA) = e1
+        res("MA_JAHR")(k) = a
+    Next k
+End Sub
+
 ' ROT / GELB / GRUEN; NA ohne Schwelle, inaktiv oder ohne Messwert
 Public Function Bewerte(ByVal m As Variant, ByVal s As Variant) As String
     Bewerte = NA
@@ -212,6 +228,7 @@ Public Function Apply(ByVal inp As Object, ByVal res As Object, ByVal D As Date,
     t = modCalc.Lap("Ampel Mitarbeiter", t)
     ProjektAmpeln inp, res, sw
     t = modCalc.Lap("Ampel Projekte", t)
+    ApplyMaJahr res, sw
     Set Apply = det
 End Function
 

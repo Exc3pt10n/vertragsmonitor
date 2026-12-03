@@ -46,6 +46,23 @@ Public Function Datenstand(ByVal manuell As Variant, ByVal catsBis As Variant, B
     Datenstand = d
 End Function
 
+' Stichtag der taeglichen Auswertung (Jahresziele je Mitarbeiter): letzter Buchungstag in tbl_CATS, hoechstens heute;
+' ohne Buchungen der Datenstand
+Public Function CurrentStichtag() As Date
+    Dim rng As Range, m As Double
+    On Error Resume Next
+    Set rng = modData.Lo(T_CATS).ListColumns(COL_DATUM).DataBodyRange
+    If Not rng Is Nothing Then m = Application.WorksheetFunction.Max(rng)
+    On Error GoTo 0
+    If m < 1 Then
+        CurrentStichtag = CurrentDatenstand()
+    ElseIf Int(m) > CDbl(Date) Then
+        CurrentStichtag = Date
+    Else
+        CurrentStichtag = CDate(Int(m))
+    End If
+End Function
+
 Public Function CurrentDatenstand() As Date
     Dim manuell As Variant, d As Date, tb As clsTable, r As Long, bis As Variant
     If modParse.TryParseDate(modConfig.GetValue("DATENSTAND_MANUELL", Empty), "", d) Then manuell = d
@@ -138,11 +155,56 @@ Public Function LoadInputs() As Object
     cfg("FC_MIN") = modConfig.GetNum("FC_MIN_MONATE_IST", 3)
     cfg("UNTERAUSSCH") = modConfig.GetNum("UNTERAUSSCH_MIN_ZEIT_PCT", 0.25)
     cfg("STD") = modConfig.GetNum("STD_JE_PT_DEFAULT", 8)
+    Dim maZiele As Collection, einzel As Collection, stich As Date, z As Object, brauchtEinzel As Boolean
     Set LoadInputs = BuildInputs(RecordsOf(T_VERTRAG), RecordsOf(T_ZUORDNUNG), RecordsOf(T_MITARBEITER), _
                                  RecordsOf(T_PROJEKT), RecordsOf(T_CATS_MONAT), saison, cfg, _
                                  RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT), _
                                  RecordsOf(T_JAHRESZIEL))
+    ' Jahresziele je Mitarbeiter: Einzelbuchungen nur laden, wenn es Ziele fuer das Jahr des Stichtags gibt
+    stich = CurrentStichtag()
+    Set maZiele = RecordsOf(T_MA_JAHRESZIEL)
+    For Each z In maZiele
+        If modMaint.IsNumberValue(z.Item(COL_JAHR)) Then
+            If CLng(z.Item(COL_JAHR)) = Year(stich) Then brauchtEinzel = True
+        End If
+    Next z
+    If brauchtEinzel Then Set einzel = RecordsOf(T_CATS) Else Set einzel = New Collection
+    SetMaJahrInputs LoadInputs, maZiele, einzel, stich, modConfig.GetBool("INTERN_PERSONENBEZUG", True)
 End Function
+
+' Eingaben der Jahresziele je Mitarbeiter: "MAJZ" (MA_ID -> Ziel PT, Jahr des Stichtags; erster Eintrag gilt),
+' "MAJIST" (MA_ID -> Ist PT im Jahr bis zum Stichtag, ohne IGNORIEREN), "STICHTAG", "INTERN_PB"
+Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal maZiele As Collection, ByVal einzel As Collection, _
+                           ByVal stich As Date, ByVal internPersonenbezug As Boolean)
+    Dim d As Object, ist As Object, rec As Object, y As Long, j0 As Date, ma As String, dd As Variant
+    y = Year(stich)
+    j0 = DateSerial(y, 1, 1)
+    Set d = NewDict()
+    For Each rec In maZiele
+        If modMaint.IsNumberValue(rec.Item(COL_JAHR)) And modMaint.IsNumberValue(rec.Item(COL_ZIEL_PT)) Then
+            ma = CStr(rec.Item(COL_MA_ID))
+            If CLng(rec.Item(COL_JAHR)) = y And Not d.Exists(ma) Then d.Add ma, CDbl(rec.Item(COL_ZIEL_PT))
+        End If
+    Next rec
+    Set ist = NewDict()
+    If d.Count > 0 Then
+        For Each rec In einzel
+            ma = CStr(rec.Item(COL_MA_ID))
+            If d.Exists(ma) Then
+                dd = rec.Item(COL_DATUM)
+                If VarType(dd) = vbDate Then
+                    If dd >= j0 And dd <= stich And CStr(rec.Item(COL_VERTRAG_ID)) <> modCatsZuord.V_IGNORIEREN Then
+                        ist(ma) = ist(ma) + Num(rec.Item(COL_PT))
+                    End If
+                End If
+            End If
+        Next rec
+    End If
+    Set inp("MAJZ") = d
+    Set inp("MAJIST") = ist
+    inp("STICHTAG") = stich
+    inp("INTERN_PB") = internPersonenbezug
+End Sub
 
 ' Nachschlagetabellen. saison: Kalendermonat -> Faktor (leer = Saison aus);
 ' cfg: VORLAUF, BURN_MIN, TREND, W3, W6, WG, FC_MIN. Konditionen, Forecast-Overrides, Snapshots optional.
@@ -406,6 +468,8 @@ Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
     t = Lap("Mitarbeiter", t)
     res.Add "PROJEKT", CalcProjekte(inp, D, vRes)
     t = Lap("Projekte", t)
+    res.Add "MA_JAHR", CalcMaJahre(inp)
+    t = Lap("Jahresziele Mitarbeiter", t)
     Set CalcAll = res
 End Function
 
@@ -479,6 +543,65 @@ Private Function CalcJahre(ByVal inp As Object, ByVal D As Date, ByVal vRes As O
         End If
     Next v
     Set CalcJahre = res
+End Function
+
+' Jahresziele je Mitarbeiter zum Stichtag (docs Kap. 13.12b, Spezifikation reference_calc.ma_jahr).
+' Ergebnis: MA_ID -> Array (Feldreihenfolge MaJahrFelder); AMPEL setzt modAmpel.ApplyMaJahr.
+Private Function CalcMaJahre(ByVal inp As Object) As Object
+    Dim res As Object, k As Variant, m As Object, S As Date, y As Long, j0 As Date, j1 As Date, von As Date, bis As Date
+    Dim ist As Double, atB As Double, atR As Double, atG As Double, tempo As Variant, fc As Double, ziel As Double
+    Dim soll As Variant, abw As Variant, bedarf As Variant, nm As String, art As String, s1 As Date
+    Set res = NewDict()
+    If Not inp.Exists("MAJZ") Then
+        Set CalcMaJahre = res
+        Exit Function
+    End If
+    S = inp("STICHTAG")
+    y = Year(S)
+    j0 = DateSerial(y, 1, 1)
+    j1 = DateSerial(y, 12, 31)
+    For Each k In inp("MAJZ").Keys
+        nm = ""
+        art = ""
+        von = j0
+        bis = j1
+        If inp("MA").Exists(CStr(k)) Then
+            Set m = inp("MA")(CStr(k))
+            nm = modMitarbeiter.DisplayName(m.Item(COL_NACHNAME), m.Item(COL_VORNAME))
+            art = CStr(m.Item(COL_MA_ART))
+            If VarType(m.Item(COL_EINTRITT)) = vbDate Then
+                If m.Item(COL_EINTRITT) > von Then von = m.Item(COL_EINTRITT)
+            End If
+            If VarType(m.Item(COL_AUSTRITT)) = vbDate Then
+                If m.Item(COL_AUSTRITT) < bis Then bis = m.Item(COL_AUSTRITT)
+            End If
+        End If
+        If art = "INTERN" And Not inp("INTERN_PB") Then GoTo Naechster
+        ziel = inp("MAJZ")(k)
+        ist = Num(inp("MAJIST")(k))
+        atB = 0: atR = 0: atG = 0
+        If S >= von Then atB = AT(von, S)
+        s1 = MaxD(S + 1, von)
+        If bis >= s1 Then atR = AT(s1, bis)
+        If bis >= von Then atG = AT(von, bis)
+        If atB > 0 Then tempo = ist / atB Else tempo = Empty
+        fc = ist + Num(tempo) * atR
+        soll = Empty: abw = Empty: bedarf = Empty
+        If atG > 0 Then
+            soll = ziel * atB / atG
+            abw = ist - soll
+        End If
+        If atR > 0 Then bedarf = (ziel - ist) / atR
+        res.Add CStr(k), Array(CStr(k), nm, art, y, S, ziel, ist, soll, abw, tempo, fc, Div(fc, ziel), bedarf, Empty)
+Naechster:
+    Next k
+    Set CalcMaJahre = res
+End Function
+
+' Feldreihenfolge der Zeilen von tbl_MA_Jahr (AMPEL zuletzt)
+Public Function MaJahrFelder() As Variant
+    MaJahrFelder = Array(COL_MA_ID, COL_NAME, COL_MA_ART, COL_JAHR, COL_STICHTAG, COL_ZIEL_PT, COL_IST_PT, COL_SOLL_BIS_PT, _
+                         COL_ABW_SOLL_PT, COL_RATE_PT_AT, COL_FC_PT, COL_QUOTE, COL_BEDARF_PT_AT, COL_AMPEL)
 End Function
 
 ' Feldreihenfolge der Zeilen von tbl_Jahr_Kennzahl
@@ -1404,6 +1527,7 @@ Public Sub WriteAll(ByVal res As Object, ByVal det As Object, ByVal D As Date)
     WriteResult T_MA_KENNZAHL, res("MA"), COL_MA_ID
     WriteRows T_MA_MONAT, res("MA_MONAT"), MaMonatFelder()
     If res.Exists("JAHR") Then WriteRows T_JAHR_KENNZAHL, res("JAHR"), JahrFelder()
+    If res.Exists("MA_JAHR") Then WriteRows T_MA_JAHR, res("MA_JAHR"), MaJahrFelder()
     WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
     ' Auswertungslisten (L_Vertraege, L_Risiken, L_Auslauf) zeigen den neuen Stand; Dashboards rechnen per Formel
     modListen.RefreshAuswertungen

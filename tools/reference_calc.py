@@ -570,6 +570,77 @@ def ma_monat(stamm, D, mas):
 
 MA_MONAT_FELDER = ("IST_STD", "SOLL_STD")
 
+MA_JAHR_FELDER = ("JAHR", "STICHTAG", "ZIEL_PT", "IST_PT", "SOLL_BIS_PT", "ABW_SOLL_PT", "RATE_PT_AT", "FC_PT", "QUOTE",
+                  "BEDARF_PT_AT", "AMPEL")
+
+
+def bewerte_jz(q, sw):
+    """Ampel einer Jahreszielquote: schlechteres Ergebnis von JAHRESZIEL_UNTER (<) und JAHRESZIEL_UEBER (>)"""
+    if q is None:
+        return "NA"
+    best = "NA"
+    rang = {"NA": 0, "GRUEN": 1, "GELB": 2, "ROT": 3}
+    for ind in ("JAHRESZIEL_UNTER", "JAHRESZIEL_UEBER"):
+        s = sw.get(ind)
+        if not s or not s["AKTIV"]:
+            continue
+        lt = s["RICHTUNG"] == "<"
+        hit = lambda g: g is not None and (q < g if lt else q > g)  # noqa: E731
+        e = "ROT" if hit(s["ROT"]) else ("GELB" if hit(s["GELB"]) else "GRUEN")
+        if rang[e] > rang[best]:
+            best = e
+    return best
+
+
+def ma_jahr(stamm, S, sw, intern_personenbezug=True):
+    """Jahresziele je Mitarbeiter (docs Kap. 13.12b), taeglich zum Stichtag S (letzter importierter CATS-Tag).
+    Jahr y = Jahr von S; Zeitraum der Person: max(01.01., Eintritt) .. min(31.12., Austritt).
+    IST_PT = PT der CATS-Einzelbuchungen der Person (MA_ID) im Jahr bis S, ohne IGNORIEREN (OFFEN zaehlt);
+    RATE_PT_AT = IST / Arbeitstage(Beginn .. S); FC_PT = IST + RATE x Arbeitstage(S+1 .. Ende);
+    SOLL_BIS_PT = ZIEL x AT(Beginn .. S) / AT(Beginn .. Ende); ABW_SOLL_PT = IST - SOLL_BIS;
+    QUOTE = FC / ZIEL; BEDARF_PT_AT = (ZIEL - IST) / AT(S+1 .. Ende); AMPEL nach JAHRESZIEL_UNTER/UEBER.
+    Nur Personen mit Ziel im Jahr; Interne entfallen bei INTERN_PERSONENBEZUG = FALSCH."""
+    y = S.year
+    j0, j1 = dt.date(y, 1, 1), dt.date(y, 12, 31)
+    mas = {m["MA_ID"]: m for m in stamm["mitarbeiter"]}
+    out = {}
+    for z in stamm.get("ma_jahresziel", []):
+        if z["JAHR"] != y or z["MA_ID"] in out:
+            continue
+        ma = z["MA_ID"]
+        m = mas.get(ma, {})
+        if not intern_personenbezug and m.get("MA_ART") == "INTERN":
+            continue
+        von = max(j0, m.get("EINTRITT") or j0)
+        bis = min(j1, m.get("AUSTRITT") or j1)
+        ist = sum(r["PT"] for r in stamm.get("cats_einzel", []) if r["MA_ID"] == ma
+                  and r["VERTRAG_ID"] != "IGNORIEREN" and j0 <= r["DATUM"] <= S)
+        at_bisher = at(von, S) if S >= von else 0.0
+        s1 = S + dt.timedelta(days=1)
+        at_rest = at(max(s1, von), bis) if bis >= max(s1, von) else 0.0
+        at_ges = at(von, bis) if bis >= von else 0.0
+        rate = ist / at_bisher if at_bisher else None
+        fc = ist + (rate or 0.0) * at_rest
+        ziel = z["ZIEL_PT"]
+        soll = ziel * at_bisher / at_ges if at_ges else None
+        q = div(fc, ziel)
+        out[ma] = {"JAHR": y, "STICHTAG": S, "ZIEL_PT": ziel, "IST_PT": ist, "SOLL_BIS_PT": soll,
+                   "ABW_SOLL_PT": ist - soll if soll is not None else None, "RATE_PT_AT": rate, "FC_PT": fc,
+                   "QUOTE": q, "BEDARF_PT_AT": (ziel - ist) / at_rest if at_rest else None,
+                   "AMPEL": bewerte_jz(q, sw)}
+    return out
+
+
+def schwellen_jz():
+    """Schwellen JAHRESZIEL_UNTER/UEBER (allgemeine Zeile) aus schema/seeds/schwellwerte.csv"""
+    res = {}
+    for line in open(os.path.join(ROOT, "schema", "seeds", "schwellwerte.csv"), encoding="utf-8"):
+        f = line.rstrip("\n").split(";")
+        if f[0] in ("JAHRESZIEL_UNTER", "JAHRESZIEL_UEBER") and f[1] == "":
+            num = lambda v: float(v) if v.strip() else None  # noqa: E731
+            res[f[0]] = {"AKTIV": f[2] == "TRUE", "GELB": num(f[3]), "ROT": num(f[4]), "RICHTUNG": f[5]}
+    return res
+
 
 def build():
     out = ["ART;VARIANTE;SCHLUESSEL;FELD;WERT"]
@@ -581,8 +652,9 @@ def build():
         res, ist, fc, mas, prs = calc_all(T.STAMM, T.DATENSTAND, saison)
         mm = ma_monat(T.STAMM, T.DATENSTAND, mas)
         jr = calc_all.jahr
+        mj = ma_jahr(T.STAMM, T.MA_STICHTAG, schwellen_jz())
         for name, d in (("VERTRAG", res), ("IST", ist), ("FC", fc), ("MA", mas), ("PROJEKT", prs), ("MA_MONAT", mm),
-                        ("JAHR", jr)):
+                        ("JAHR", jr), ("MA_JAHR", mj)):
             out.append("COUNT;%s;%s;;%d" % (var, name, len(d)))
         for k in sorted(res):
             for f in VERTRAG_FELDER:
@@ -605,6 +677,9 @@ def build():
         for k in sorted(jr):
             for f in JAHR_FELDER:
                 out.append("JAHR;%s;%s;%s;%s" % (var, k, f, q(fmt(jr[k][f]))))
+        for k in sorted(mj):
+            for f in MA_JAHR_FELDER:
+                out.append("MA_JAHR;%s;%s;%s;%s" % (var, k, f, q(fmt(mj[k][f]))))
     return "\n".join(out) + "\n"
 
 

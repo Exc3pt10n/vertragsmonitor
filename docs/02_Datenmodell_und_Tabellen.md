@@ -423,6 +423,11 @@ mehrere Alternativen durch `|` getrennt, z. B. `Einkaufsbeleg|Purchasing Documen
 `JAHRESZIEL_ID` (`JZ…`), `VERTRAG_ID`, `JAHR`, `ZIEL_PT`, `BEMERKUNG`, Audit. Je Vertrag und Jahr ein Eintrag,
 Jahr innerhalb der Laufzeit (Kap. 13.12a).
 
+#### `tbl_MA_Jahresziel` (Blatt `D_MaJahresziel`) und `tbl_MA_Jahr` (Blatt `R_MaJahr`, berechnet)
+Ziel PT je Mitarbeiter und Jahr (`JAHRESZIEL_ID`, `MA_ID`, `JAHR`, `ZIEL_PT`, `BEMERKUNG`, Audit) und die tägliche
+Auswertung zum letzten Buchungstag (`STICHTAG`, `IST_PT`, `SOLL_BIS_PT`, `ABW_SOLL_PT`, `RATE_PT_AT`, `FC_PT`, `QUOTE`,
+`BEDARF_PT_AT`, `AMPEL`), Kap. 13.12b.
+
 #### `tbl_Jahr_Kennzahl` (Blatt `R_JahrKennzahl`, berechnet)
 Je Vertrag und Kalenderjahr der Laufzeit: `ZIEL_PT`, `IST_PT`, `FC_PT`, `ABW_PT`, `QUOTE`, `REST_PT`, `REST_AT`,
 `BEDARF_PT_AT`, `STATUS`. Die Werte des Jahres von `D` zusätzlich als `JAHR_*` in `tbl_Kennzahl`.

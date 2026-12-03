@@ -76,6 +76,7 @@ Leser sehen alle Masken nur zur Ansicht.
 | Risiken | gelbe/rote/graue Verträge nach Risiko-Score |
 | Auslauf und Verlängerung | Ende und Entscheidungstermin in 30/60/90 Tagen, „Verlängerung vermutlich“ |
 | Maßnahmen | offene Maßnahmen nach Fälligkeit |
+| Jahresziele Mitarbeiter | je Person (intern/extern): Ist bis zum letzten Buchungstag, Soll bis dahin, Vorsprung/Rückstand, Hochrechnung zum 31.12.; nach jedem CATS-Import aktuell | täglicher Blick „erreichen die Mitarbeiter ihre Jahresziele?“ |
 | Jahresziele | Verträge mit Jahresziel: Forecast zum 31.12. gegen Ziel, nötige PT je Arbeitstag; Über- und Unterverbrauch zuerst |
 | Offene Freigaben | importierte Entwürfe mit Grund |
 | Importhistorie | alle Importe mit Zuordnungsquote |

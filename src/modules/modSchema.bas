@@ -5,7 +5,7 @@ Attribute VB_Name = "modSchema"
 '==============================================================================
 Option Explicit
 
-Public Const SCHEMA_VERSION As Long = 12
+Public Const SCHEMA_VERSION As Long = 13
 
 ' --- Tabellen ---
 Public Const T_MITARBEITER As String = "tbl_Mitarbeiter"
@@ -22,6 +22,7 @@ Public Const T_CATS_OVERRIDE As String = "tbl_CATS_Override"
 Public Const T_CATS_MONAT As String = "tbl_CATS_Monat"
 Public Const T_MASSNAHME As String = "tbl_Massnahme"
 Public Const T_FORECASTOVERRIDE As String = "tbl_ForecastOverride"
+Public Const T_MA_JAHRESZIEL As String = "tbl_MA_Jahresziel"
 Public Const T_JAHRESZIEL As String = "tbl_Jahresziel"
 Public Const T_KENNZAHL As String = "tbl_Kennzahl"
 Public Const T_AMPEL_DETAIL As String = "tbl_Ampel_Detail"
@@ -29,6 +30,7 @@ Public Const T_FORECAST_MONAT As String = "tbl_Forecast_Monat"
 Public Const T_SNAPSHOT As String = "tbl_Snapshot"
 Public Const T_MA_KENNZAHL As String = "tbl_MA_Kennzahl"
 Public Const T_MA_MONAT As String = "tbl_MA_Monat"
+Public Const T_MA_JAHR As String = "tbl_MA_Jahr"
 Public Const T_JAHR_KENNZAHL As String = "tbl_Jahr_Kennzahl"
 Public Const T_PROJEKT_KENNZAHL As String = "tbl_Projekt_Kennzahl"
 Public Const T_CONFIG As String = "tbl_Config"
@@ -48,6 +50,7 @@ Public Const T_TEXT As String = "tbl_Text"
 ' --- Spalten (tabellenuebergreifend eindeutig nach Name) ---
 Public Const COL_ABRECH_EINHEIT As String = "ABRECH_EINHEIT"
 Public Const COL_ABW_PT As String = "ABW_PT"
+Public Const COL_ABW_SOLL_PT As String = "ABW_SOLL_PT"
 Public Const COL_AEND_ID As String = "AEND_ID"
 Public Const COL_AKTIV As String = "AKTIV"
 Public Const COL_AMPEL As String = "AMPEL"
@@ -192,6 +195,7 @@ Public Const COL_RATE_3M As String = "RATE_3M"
 Public Const COL_RATE_6M As String = "RATE_6M"
 Public Const COL_RATE_FC As String = "RATE_FC"
 Public Const COL_RATE_GES As String = "RATE_GES"
+Public Const COL_RATE_PT_AT As String = "RATE_PT_AT"
 Public Const COL_REICHWEITE_DATUM As String = "REICHWEITE_DATUM"
 Public Const COL_RESTREICHWEITE_MONATE As String = "RESTREICHWEITE_MONATE"
 Public Const COL_REST_AT As String = "REST_AT"
@@ -208,6 +212,7 @@ Public Const COL_SAP_KONTRAKT As String = "SAP_KONTRAKT"
 Public Const COL_SAP_REFERENZ As String = "SAP_REFERENZ"
 Public Const COL_SCHLUESSEL As String = "SCHLUESSEL"
 Public Const COL_SCHWERE As String = "SCHWERE"
+Public Const COL_SOLL_BIS_PT As String = "SOLL_BIS_PT"
 Public Const COL_SOLL_PT As String = "SOLL_PT"
 Public Const COL_SOLL_STD As String = "SOLL_STD"
 Public Const COL_START As String = "START"
@@ -216,6 +221,7 @@ Public Const COL_STD_GESAMT As String = "STD_GESAMT"
 Public Const COL_STD_JE_PT As String = "STD_JE_PT"
 Public Const COL_STD_ZUGEORDNET As String = "STD_ZUGEORDNET"
 Public Const COL_STELLEN As String = "STELLEN"
+Public Const COL_STICHTAG As String = "STICHTAG"
 Public Const COL_STUNDEN As String = "STUNDEN"
 Public Const COL_STUNDENSATZ As String = "STUNDENSATZ"
 Public Const COL_SUMME_VERTRAGSBUDGET_EUR As String = "SUMME_VERTRAGSBUDGET_EUR"
@@ -261,7 +267,7 @@ Public Const COL_ZUORD_REGEL As String = "ZUORD_REGEL"
 
 ' Liste aller Tabellennamen
 Public Function AllTables() As Variant
-    AllTables = Split("tbl_Mitarbeiter,tbl_Lieferant,tbl_Projekt,tbl_Kontierung,tbl_Vertrag,tbl_Vertragsgruppe,tbl_Kondition,tbl_Vertragsaenderung,tbl_Zuordnung,tbl_CATS,tbl_CATS_Override,tbl_CATS_Monat,tbl_Massnahme,tbl_ForecastOverride,tbl_Jahresziel,tbl_Kennzahl,tbl_Ampel_Detail,tbl_Forecast_Monat,tbl_Snapshot,tbl_MA_Kennzahl,tbl_MA_Monat,tbl_Jahr_Kennzahl,tbl_Projekt_Kennzahl,tbl_Config,tbl_Schwellwert,tbl_Feiertag,tbl_Saison,tbl_ImportMapping,tbl_Import,tbl_ImportFehler,tbl_Aenderung,tbl_Log,tbl_Benutzer,tbl_Nummernkreis,tbl_Sperre,tbl_Text", ",")
+    AllTables = Split("tbl_Mitarbeiter,tbl_Lieferant,tbl_Projekt,tbl_Kontierung,tbl_Vertrag,tbl_Vertragsgruppe,tbl_Kondition,tbl_Vertragsaenderung,tbl_Zuordnung,tbl_CATS,tbl_CATS_Override,tbl_CATS_Monat,tbl_Massnahme,tbl_ForecastOverride,tbl_MA_Jahresziel,tbl_Jahresziel,tbl_Kennzahl,tbl_Ampel_Detail,tbl_Forecast_Monat,tbl_Snapshot,tbl_MA_Kennzahl,tbl_MA_Monat,tbl_MA_Jahr,tbl_Jahr_Kennzahl,tbl_Projekt_Kennzahl,tbl_Config,tbl_Schwellwert,tbl_Feiertag,tbl_Saison,tbl_ImportMapping,tbl_Import,tbl_ImportFehler,tbl_Aenderung,tbl_Log,tbl_Benutzer,tbl_Nummernkreis,tbl_Sperre,tbl_Text", ",")
 End Function
 
 ' Blattname einer Tabelle
@@ -281,6 +287,7 @@ Public Function TableSheet(ByVal tableName As String) As String
         Case T_CATS_MONAT: TableSheet = "D_CATS_Monat"
         Case T_MASSNAHME: TableSheet = "D_Massnahme"
         Case T_FORECASTOVERRIDE: TableSheet = "D_FcOverride"
+        Case T_MA_JAHRESZIEL: TableSheet = "D_MaJahresziel"
         Case T_JAHRESZIEL: TableSheet = "D_Jahresziel"
         Case T_KENNZAHL: TableSheet = "R_Kennzahl"
         Case T_AMPEL_DETAIL: TableSheet = "R_AmpelDetail"
@@ -288,6 +295,7 @@ Public Function TableSheet(ByVal tableName As String) As String
         Case T_SNAPSHOT: TableSheet = "R_Snapshot"
         Case T_MA_KENNZAHL: TableSheet = "R_MaKennzahl"
         Case T_MA_MONAT: TableSheet = "R_MaMonat"
+        Case T_MA_JAHR: TableSheet = "R_MaJahr"
         Case T_JAHR_KENNZAHL: TableSheet = "R_JahrKennzahl"
         Case T_PROJEKT_KENNZAHL: TableSheet = "R_ProjektKennzahl"
         Case T_CONFIG: TableSheet = "S_Config"
@@ -325,6 +333,7 @@ Public Function TableColumns(ByVal tableName As String) As Variant
         Case T_CATS_MONAT: TableColumns = Split("VERTRAG_ID,MA_ID,PROJEKT_ID,PERIODE,STUNDEN,PT,EUR,ARBEITSTAGE", ",")
         Case T_MASSNAHME: TableColumns = Split("MASSNAHME_ID,VERTRAG_ID,TITEL,BESCHREIBUNG,VERANTWORTLICH,FAELLIG,STATUS,ERGEBNIS,ANGELEGT_AM,ANGELEGT_VON,GEAENDERT_AM,GEAENDERT_VON", ",")
         Case T_FORECASTOVERRIDE: TableColumns = Split("OVERRIDE_ID,VERTRAG_ID,ART,WERT,GUELTIG_BIS,BEGRUENDUNG,ANGELEGT_AM,ANGELEGT_VON,GEAENDERT_AM,GEAENDERT_VON", ",")
+        Case T_MA_JAHRESZIEL: TableColumns = Split("JAHRESZIEL_ID,MA_ID,JAHR,ZIEL_PT,BEMERKUNG,ANGELEGT_AM,ANGELEGT_VON,GEAENDERT_AM,GEAENDERT_VON", ",")
         Case T_JAHRESZIEL: TableColumns = Split("JAHRESZIEL_ID,VERTRAG_ID,JAHR,ZIEL_PT,BEMERKUNG,ANGELEGT_AM,ANGELEGT_VON,GEAENDERT_AM,GEAENDERT_VON", ",")
         Case T_KENNZAHL
             s = "VERTRAG_ID,PROJEKT_ID,LIEFERANT_ID,VERTRAGSART,STATUS,BEZEICHNUNG,MA_NAMEN,DATENSTAND,START,ENDE,ENTSCHEIDUNG_BIS,LAUFZEIT_AT,VERGANGEN_AT,REST_AT,REST_KT,ZEIT_PCT,BUDGET_PT,BUDGET_EUR,IST_PT,IST_EUR,VERBRAUCH_PT_PCT,VERBRAUCH_EUR_PCT,REST_PT,REST_EUR,SOLL_PT,BURN_INDEX,AVG_PT_MONAT,AVG_EUR_MONAT,RATE_3M,RATE_6M,RATE_GES,RATE_FC,FC_PT_ENDE,FC_EUR_ENDE,FC_PT_MIN,FC_PT_MAX,FC_ABW_PT,FC_ABW_EUR,FC_ABW_PCT,MEHRKOSTEN_EUR,PT_UEBERSCHREITUNG,REICHWEITE_DATUM,RESTREICHWEITE_MONATE,TREND,TREND_STEIGUNG,FC_METHODE,OVERRIDE_AKTIV,AMPEL,AMPEL_WERT,AMPEL_GRUND,EXPOSURE_EUR,RISIKO_SCORE,ENDE_EFF"
@@ -335,6 +344,7 @@ Public Function TableColumns(ByVal tableName As String) As Variant
         Case T_SNAPSHOT: TableColumns = Split("DATENSTAND,VERTRAG_ID,IST_PT,IST_EUR,FC_PT_ENDE,FC_EUR_ENDE,BUDGET_PT,BUDGET_EUR,AMPEL,RATE_FC,IMPORT_ID", ",")
         Case T_MA_KENNZAHL: TableColumns = Split("MA_ID,NAME,MA_ART,DATENSTAND,ANZ_VERTRAEGE_AKTIV,IST_PT,FC_PT,IST_EUR,FC_EUR,AUSLASTUNG_PCT,ANZ_KRITISCH,AMPEL,AMPEL_WERT,AMPEL_GRUND", ",")
         Case T_MA_MONAT: TableColumns = Split("MA_ID,PERIODE,DATENSTAND,IST_STD,SOLL_STD", ",")
+        Case T_MA_JAHR: TableColumns = Split("MA_ID,NAME,MA_ART,JAHR,STICHTAG,ZIEL_PT,IST_PT,SOLL_BIS_PT,ABW_SOLL_PT,RATE_PT_AT,FC_PT,QUOTE,BEDARF_PT_AT,AMPEL", ",")
         Case T_JAHR_KENNZAHL: TableColumns = Split("VERTRAG_ID,JAHR,ZIEL_PT,IST_PT,FC_PT,ABW_PT,QUOTE,REST_PT,REST_AT,BEDARF_PT_AT,STATUS", ",")
         Case T_PROJEKT_KENNZAHL: TableColumns = Split("PROJEKT_ID,PROJEKTNAME,VERANTWORTLICHER,DATENSTAND,BUDGET_EUR,SUMME_VERTRAGSBUDGET_EUR,IST_EUR,FC_EUR,MEHRKOSTEN_EUR,EXPOSURE_EUR,ANZ_VERTRAEGE,ANZ_ROT,ANZ_GELB,ANZ_GRAU,AMPEL,AMPEL_WERT,AMPEL_GRUND", ",")
         Case T_CONFIG: TableColumns = Split("SCHLUESSEL,WERT,TYP,BESCHREIBUNG", ",")
@@ -375,6 +385,7 @@ Public Function TableColumnMeta(ByVal tableName As String) As Variant
         Case T_CATS_MONAT: TableColumnMeta = Split("VERTRAG_ID:TEXT:1:C,MA_ID:TEXT:0:C,PROJEKT_ID:TEXT:0:C,PERIODE:GANZZAHL:1:C,STUNDEN:ZAHL:0:C,PT:ZAHL:0:C,EUR:ZAHL:0:C,ARBEITSTAGE:ZAHL:0:C", ",")
         Case T_MASSNAHME: TableColumnMeta = Split("MASSNAHME_ID:TEXT:1:Y,VERTRAG_ID:TEXT:1:E,TITEL:TEXT:1:E,BESCHREIBUNG:TEXT:0:E,VERANTWORTLICH:TEXT:1:E,FAELLIG:DATUM:1:E,STATUS:TEXT:1:E,ERGEBNIS:TEXT:0:E,ANGELEGT_AM:DATUMZEIT:0:Y,ANGELEGT_VON:TEXT:0:Y,GEAENDERT_AM:DATUMZEIT:0:Y,GEAENDERT_VON:TEXT:0:Y", ",")
         Case T_FORECASTOVERRIDE: TableColumnMeta = Split("OVERRIDE_ID:TEXT:1:Y,VERTRAG_ID:TEXT:1:E,ART:TEXT:1:E,WERT:WERT:1:E,GUELTIG_BIS:DATUM:1:E,BEGRUENDUNG:TEXT:1:E,ANGELEGT_AM:DATUMZEIT:0:Y,ANGELEGT_VON:TEXT:0:Y,GEAENDERT_AM:DATUMZEIT:0:Y,GEAENDERT_VON:TEXT:0:Y", ",")
+        Case T_MA_JAHRESZIEL: TableColumnMeta = Split("JAHRESZIEL_ID:TEXT:1:Y,MA_ID:TEXT:1:E,JAHR:GANZZAHL:1:E,ZIEL_PT:ZAHL:1:E,BEMERKUNG:TEXT:0:E,ANGELEGT_AM:DATUMZEIT:0:Y,ANGELEGT_VON:TEXT:0:Y,GEAENDERT_AM:DATUMZEIT:0:Y,GEAENDERT_VON:TEXT:0:Y", ",")
         Case T_JAHRESZIEL: TableColumnMeta = Split("JAHRESZIEL_ID:TEXT:1:Y,VERTRAG_ID:TEXT:1:E,JAHR:GANZZAHL:1:E,ZIEL_PT:ZAHL:1:E,BEMERKUNG:TEXT:0:E,ANGELEGT_AM:DATUMZEIT:0:Y,ANGELEGT_VON:TEXT:0:Y,GEAENDERT_AM:DATUMZEIT:0:Y,GEAENDERT_VON:TEXT:0:Y", ",")
         Case T_KENNZAHL
             s = "VERTRAG_ID:TEXT:1:C,PROJEKT_ID:TEXT:0:C,LIEFERANT_ID:TEXT:0:C,VERTRAGSART:TEXT:0:C,STATUS:TEXT:0:C,BEZEICHNUNG:TEXT:0:C,MA_NAMEN:TEXT:0:C,DATENSTAND:DATUM:0:C,START:DATUM:0:C,ENDE:DATUM:0:C,ENTSCHEIDUNG_BIS:DATUM:0:C,LAUFZEIT_AT:ZAHL:0:C,VERGANGEN_AT:ZAHL:0:C,REST_AT:ZAHL:0:C,REST_KT:GANZZAHL:0:C,ZEIT_PCT:PROZENT:0:C,BUDGET_PT:ZAHL:0:C,BUDGET_EUR:ZAHL:0:C,IST_PT:ZAHL:0:C,IST_EUR:ZAHL:0:C,VERBRAUCH_PT_PCT:PROZENT:0:C,VERBRAUCH_EUR_PCT:PROZENT:0:C,REST_PT:ZAHL:0:C,REST_EUR:ZAHL:0:C,SOLL_PT:ZAHL:0:C,BURN_INDEX:ZAHL:0:C,AVG_PT_MONAT:ZAHL:0:C,AVG_EUR_MONAT:ZAHL:0:C,RATE_3M:ZAHL:0:C,RATE_6M:ZAHL:0:C"
@@ -386,6 +397,7 @@ Public Function TableColumnMeta(ByVal tableName As String) As Variant
         Case T_SNAPSHOT: TableColumnMeta = Split("DATENSTAND:DATUM:1:C,VERTRAG_ID:TEXT:1:C,IST_PT:ZAHL:0:C,IST_EUR:ZAHL:0:C,FC_PT_ENDE:ZAHL:0:C,FC_EUR_ENDE:ZAHL:0:C,BUDGET_PT:ZAHL:0:C,BUDGET_EUR:ZAHL:0:C,AMPEL:TEXT:0:C,RATE_FC:ZAHL:0:C,IMPORT_ID:TEXT:0:C", ",")
         Case T_MA_KENNZAHL: TableColumnMeta = Split("MA_ID:TEXT:1:C,NAME:TEXT:0:C,MA_ART:TEXT:0:C,DATENSTAND:DATUM:0:C,ANZ_VERTRAEGE_AKTIV:GANZZAHL:0:C,IST_PT:ZAHL:0:C,FC_PT:ZAHL:0:C,IST_EUR:ZAHL:0:C,FC_EUR:ZAHL:0:C,AUSLASTUNG_PCT:PROZENT:0:C,ANZ_KRITISCH:GANZZAHL:0:C,AMPEL:TEXT:0:C,AMPEL_WERT:GANZZAHL:0:C,AMPEL_GRUND:TEXT:0:C", ",")
         Case T_MA_MONAT: TableColumnMeta = Split("MA_ID:TEXT:1:C,PERIODE:GANZZAHL:1:C,DATENSTAND:DATUM:0:C,IST_STD:ZAHL:0:C,SOLL_STD:ZAHL:0:C", ",")
+        Case T_MA_JAHR: TableColumnMeta = Split("MA_ID:TEXT:1:C,NAME:TEXT:0:C,MA_ART:TEXT:0:C,JAHR:GANZZAHL:0:C,STICHTAG:DATUM:0:C,ZIEL_PT:ZAHL:0:C,IST_PT:ZAHL:0:C,SOLL_BIS_PT:ZAHL:0:C,ABW_SOLL_PT:ZAHL:0:C,RATE_PT_AT:ZAHL:0:C,FC_PT:ZAHL:0:C,QUOTE:PROZENT:0:C,BEDARF_PT_AT:ZAHL:0:C,AMPEL:TEXT:0:C", ",")
         Case T_JAHR_KENNZAHL: TableColumnMeta = Split("VERTRAG_ID:TEXT:1:C,JAHR:GANZZAHL:1:C,ZIEL_PT:ZAHL:0:C,IST_PT:ZAHL:0:C,FC_PT:ZAHL:0:C,ABW_PT:ZAHL:0:C,QUOTE:PROZENT:0:C,REST_PT:ZAHL:0:C,REST_AT:ZAHL:0:C,BEDARF_PT_AT:ZAHL:0:C,STATUS:TEXT:0:C", ",")
         Case T_PROJEKT_KENNZAHL: TableColumnMeta = Split("PROJEKT_ID:TEXT:1:C,PROJEKTNAME:TEXT:0:C,VERANTWORTLICHER:TEXT:0:C,DATENSTAND:DATUM:0:C,BUDGET_EUR:ZAHL:0:C,SUMME_VERTRAGSBUDGET_EUR:ZAHL:0:C,IST_EUR:ZAHL:0:C,FC_EUR:ZAHL:0:C,MEHRKOSTEN_EUR:ZAHL:0:C,EXPOSURE_EUR:ZAHL:0:C,ANZ_VERTRAEGE:GANZZAHL:0:C,ANZ_ROT:GANZZAHL:0:C,ANZ_GELB:GANZZAHL:0:C,ANZ_GRAU:GANZZAHL:0:C,AMPEL:TEXT:0:C,AMPEL_WERT:GANZZAHL:0:C,AMPEL_GRUND:TEXT:0:C", ",")
         Case T_CONFIG: TableColumnMeta = Split("SCHLUESSEL:TEXT:1:E,WERT:WERT:0:E,TYP:TEXT:1:E,BESCHREIBUNG:TEXT:0:E", ",")
@@ -420,11 +432,13 @@ Public Function TableKeyColumns(ByVal tableName As String) As Variant
         Case T_CATS_OVERRIDE: TableKeyColumns = Split("OVERRIDE_ID", ",")
         Case T_MASSNAHME: TableKeyColumns = Split("MASSNAHME_ID", ",")
         Case T_FORECASTOVERRIDE: TableKeyColumns = Split("OVERRIDE_ID", ",")
+        Case T_MA_JAHRESZIEL: TableKeyColumns = Split("JAHRESZIEL_ID", ",")
         Case T_JAHRESZIEL: TableKeyColumns = Split("JAHRESZIEL_ID", ",")
         Case T_KENNZAHL: TableKeyColumns = Split("VERTRAG_ID", ",")
         Case T_SNAPSHOT: TableKeyColumns = Split("DATENSTAND,VERTRAG_ID", ",")
         Case T_MA_KENNZAHL: TableKeyColumns = Split("MA_ID", ",")
         Case T_MA_MONAT: TableKeyColumns = Split("MA_ID,PERIODE", ",")
+        Case T_MA_JAHR: TableKeyColumns = Split("MA_ID", ",")
         Case T_JAHR_KENNZAHL: TableKeyColumns = Split("VERTRAG_ID,JAHR", ",")
         Case T_PROJEKT_KENNZAHL: TableKeyColumns = Split("PROJEKT_ID", ",")
         Case T_CONFIG: TableKeyColumns = Split("SCHLUESSEL", ",")

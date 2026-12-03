@@ -305,10 +305,10 @@ Public Sub OpenMassnahme(ByVal vertragId As String, Optional ByVal massnahmeId A
 End Sub
 
 ' Jahresziele eines Vertrags; nach Aenderungen auf Wunsch neu berechnen (Ampeln, Liste, Dashboard)
-Public Sub OpenJahresziel(ByVal vertragId As String)
+Public Sub OpenJahresziel(ByVal vertragId As String, Optional ByVal fuerMa As Boolean = False)
     Dim f As frmJahresziel, saved As Boolean, msg As String
     Set f = New frmJahresziel
-    f.OpenFor vertragId, Not modSecurity.CanEdit()
+    f.OpenFor vertragId, Not modSecurity.CanEdit(), fuerMa
     saved = f.Saved
     Unload f
     If saved Then
@@ -405,6 +405,33 @@ Public Sub Btn_Jahresziele()
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_Jahresziele"
+End Sub
+
+' Startseite: Mitarbeiter auswaehlen, dann Jahresziele der Person pflegen
+Public Sub Btn_MaJahresziele()
+    Dim items As Variant, id As String
+    On Error GoTo EH
+    items = modMitarbeiter.ListMitarbeiter()
+    If IsEmpty(items) Then
+        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LBL_MITARBEITER")), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    id = PickFromList(modText.T("FRM_AUSWAHL_MITARBEITER"), items, "65 pt;160 pt;70 pt;55 pt;70 pt")
+    If Len(id) > 0 Then OpenJahresziel id, True
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_MaJahresziele"
+End Sub
+
+Public Sub Btn_ListeMaJahresziele()
+    On Error GoTo EH
+    modApp.BeginBulk
+    modListen.RefreshMaJahresziele
+    modApp.EndBulk
+    GotoSheet modListen.SHEET_L_MA_JAHRESZIELE
+    Exit Sub
+EH:
+    modErr.Handle "modUI", "Btn_ListeMaJahresziele"
 End Sub
 
 Public Sub Btn_ListeJahresziele()
@@ -811,6 +838,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         Array("btnProjektDashboard", "BTN_PROJEKT_DASHBOARD", "modUI.Btn_ProjektDashboard"), _
         Array("btnListeRisiken", "BTN_LISTE_RISIKEN", "modUI.Btn_ListeRisiken"), _
         Array("btnListeAuslauf", "BTN_LISTE_AUSLAUF", "modUI.Btn_ListeAuslauf"), _
+        Array("btnListeMaJahresziele", "BTN_LISTE_MA_JAHRESZIELE", "modUI.Btn_ListeMaJahresziele"), _
         Array("btnListeJahresziele", "BTN_LISTE_JAHRESZIELE", "modUI.Btn_ListeJahresziele"), _
         Array("btnMaDashboard", "BTN_MA_DASHBOARD", "modUI.Btn_MaDashboard"), _
         Array("btnMassnahmen", "BTN_LISTE_MASSNAHMEN", "modUI.Btn_ListeMassnahmen"), _
@@ -820,6 +848,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         Array("btnVertragBearbeiten", "BTN_VERTRAG_BEARBEITEN", "modUI.Btn_VertragBearbeiten"), _
         Array("btnVerlaengerung", "BTN_VERLAENGERUNG", "modUI.Btn_Verlaengerung"), _
         Array("btnJahresziele", "BTN_JAHRESZIELE_PFLEGEN", "modUI.Btn_Jahresziele"), _
+        Array("btnMaJahresziele", "BTN_MA_JAHRESZIELE_PFLEGEN", "modUI.Btn_MaJahresziele"), _
         Array("btnFcOverride", "BTN_FC_OVERRIDE", "modUI.Btn_FcOverride"), _
         Array("btnRegeln", "BTN_REGELN", "modUI.Btn_ListeRegeln"), _
         Array("btnProjektNeu", "BTN_PROJEKT_NEU", "modUI.Btn_ProjektNeu"), _
