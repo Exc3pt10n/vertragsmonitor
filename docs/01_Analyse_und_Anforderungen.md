@@ -57,8 +57,9 @@ erbracht, und Personen werden während der Laufzeit ausgetauscht.
 PT-Kontingent). Das kostet im Datenmodell eine Tabelle mehr, verhindert aber, dass Anwender Verträge
 künstlich duplizieren („Vertrag 4711-A, 4711-B“) und damit Budgets doppelt zählen.
 
-> **Offen (K3):** Ob „Vertrag“ fachlich einer Bestellposition, einer Bestellung oder einem Kontrakt
-> mit Abrufen entspricht, ist noch nicht sicher. **Entscheidung:** Das Tool speichert Verträge auf
+> **Geklärt (K3, Fachbereich 03.12.2026):** Ein Vertrag ist die **Bestellposition**; jede Position gehört genau
+> einer Person (F4). Ursprüngliche Fragestellung: Ob „Vertrag“ fachlich einer Bestellposition, einer Bestellung
+> oder einem Kontrakt mit Abrufen entspricht. **Entscheidung:** Das Tool speichert Verträge auf
 > der **feinsten Ebene (Bestellposition)** und bündelt sie optional über eine **Vertragsgruppe**
 > (z. B. alle Positionen einer Bestellung oder alle Abrufe eines Kontrakts). Begründung: Aus
 > Positionen lässt sich jede gröbere Sicht summieren – umgekehrt geht das nicht. Der Vertragsimport

@@ -61,7 +61,7 @@ Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
 |---|---|---|---|
 | K1 | Buchen Externe in CATS? | ✅ Ja, auf PSP; der CATS-Export enthält zusätzlich Einkaufsbeleg/Position | Zuordnung zuerst über Bestellbezug (R1), sonst MA + PSP + Datum (R2), Kap. 12.4 |
 | K2 | Stunden je PT? | ✅ 8 Stunden | Globaler Default 8,0; das optionale Feld je Vertrag bleibt für Ausnahmen bestehen |
-| K3 | Vertrag = Bestellposition, Bestellung oder Kontrakt? | ⏳ Unklar | Verträge werden je **Bestellposition** gespeichert und optional zu **Vertragsgruppen** gebündelt. Eine Strukturanalyse im Vertragsimport zeigt, welche Bündelung passt. Klärt sich mit dem ersten ZDP90-Beispielexport |
+| K3 | Vertrag = Bestellposition, Bestellung oder Kontrakt? | ✅ Bestellposition (03.12.2026), eine Person je Position | Verträge werden je **Bestellposition** gespeichert und optional zu **Vertragsgruppen** gebündelt. Eine Strukturanalyse im Vertragsimport zeigt, welche Bündelung passt. Klärt sich mit dem ersten ZDP90-Beispielexport |
 | K4 | Verfügbare SAP-Quellen? | ◐ **FLM-Zuordnungen** (Person ↔ Bestellposition ↔ PSP, Menge in STD), **CATS-Export**, **SD-Abrechnungsbelege** (vermutlich ZDP90 = aufwandsbezogene Faktura) | Verträge, externe MA und Zuordnungen aus FLM (Kap. 11.5); CATS-Layout um Personalnummer ergänzen (Kap. 12.1); SD-Belege vorerst nicht im MVP (Kap. 11.6) |
 | K5 | Mengengerüst? | ⏳ offen | Annahme: ≤ 500 MA, ≤ 1.500 Verträge, ≤ 150.000 CATS-Zeilen/Jahr |
 | K6 | BR/DSB eingebunden? | ✅ Ja | Verfahrensbeschreibung (Zweck, Felder, Auswertungen, Zugriffe, Löschfristen) wird in Phase 0 erstellt; Konfiguration richtet sich nach der Vereinbarung |
