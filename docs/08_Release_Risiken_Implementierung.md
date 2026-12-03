@@ -207,7 +207,7 @@ Aufgeteilt, damit der riskante Masken-Generator früh unter Windows geprüft wir
 #### Phase 4 – Vertragsimport (4–5 PT) – abgenommen
 - **Quelle:** Statt ZDP90 zuerst die FLM-Auswertung „Fremdleistungsmanagement Zuordnungen“ (Kap. 11.5).
   *Begründung:* Sie liefert Bestellposition, Person, Preis und Menge in einer Datei und damit Verträge,
-  externe Mitarbeiter, Tagessätze und Zuordnungen auf einmal; ZDP90 folgt, sobald K11 geklärt ist.
+  externe Mitarbeiter, Tagessätze und Zuordnungen auf einmal; ZDP90 entfällt (K11 geklärt: nur Einkaufsbudget).
 - **Umgesetzt:** `modImport` (Mapping aus `tbl_ImportMapping`, Kopfzeilensuche, Werteprüfung, Historie),
   `modImportFLM` (Analyse → `clsImportPlan` mit NEU/ÄNDERN/GLEICH, danach Schreiben), `frmImport`
   (Assistent mit 4 Schritten: Datei → Spalten → Prüfung/Vorschau → Ergebnis), Projektzuordnung über

@@ -16,7 +16,7 @@ Alles startet auf der **Startseite** (`UI_Start`). Jede Liste und jedes Dashboar
 
 | Schritt | Wer | Wo |
 |---|---|---|
-| 1. FLM-Auswertung aus SAP exportieren und **Import FLM** | Pflege | Startseite → Monatsablauf |
+| 1. FLM-Auswertung aus SAP (Transaktion `ZFLM_PERSON`) exportieren und **Import FLM** | Pflege | Startseite → Monatsablauf |
 | 2. Ergebnis prüfen: neue Verträge werden **automatisch freigegeben**, wenn ihre Kontierung zu einem Projekt passt; offene Fälle unter **Offene Freigaben** | Pflege | Startseite → Monatsablauf |
 | 3. CATS-Export (Vormonat) und **Import CATS** | Pflege | Startseite → Monatsablauf |
 | 4. **Klärung** offener CATS-Stunden (falls angezeigt) | Pflege | Startseite → Monatsablauf |

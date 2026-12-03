@@ -67,9 +67,9 @@ Build unter Windows: [build/ANLEITUNG.md](build/ANLEITUNG.md)
 | K6 | BR/DSB eingebunden? | ✅ Ja | Verfahrensbeschreibung (Zweck, Felder, Auswertungen, Zugriffe, Löschfristen) wird in Phase 0 erstellt; Konfiguration richtet sich nach der Vereinbarung |
 | K7 | Makrorichtlinie? | ⏸ **Für den POC zurückgestellt:** Der POC wird lokal angelegt und ausgeführt; dort ist der Test bestanden. Test von SharePoint folgt vor dem Rollout (Phase 10) | Lokal bestätigt: Excel 365 64-bit/Windows, AutoSave per VBA steuerbar, Dictionary/ADODB.Stream/FSO/RegExp verfügbar, dynamische Arrays, deutsches Gebietsschema (Dezimal `,`, Liste `;`), Zugriff auf VBA-Projektobjektmodell erlaubt → automatischer Build möglich. Die SharePoint-Tauglichkeit (Sperre, AutoSave, formelbasierte Dashboards) bleibt im Design, damit die spätere Überführung kein Umbau wird |
 | K8 | Wer pflegt, wer liest, Browser-Nutzung? | ⏳ offen | Annahme: 1–3 Pflegende, Leser auch im Browser |
-| K11 | Ist ZDP90 die aufwandsbezogene Faktura (SD-Belege = Verkaufsseite)? Soll das Tool auch Abrechnung/Erlös überwachen oder nur das Einkaufsbudget beim Lieferanten? | ⏳ offen | Entscheidet, ob ein SD-Import ins MVP gehört (Kap. 11.6) |
+| K11 | Ist ZDP90 die aufwandsbezogene Faktura (SD-Belege = Verkaufsseite)? Soll das Tool auch Abrechnung/Erlös überwachen oder nur das Einkaufsbudget beim Lieferanten? | ✅ nein (03.12.2026) – nur Einkaufsbudget, Quellen FLM und CATS | kein SD-/ZDP90-Import; bleibt Roadmap (Kap. 11.6) |
 | K9 | Bundesland, übliche Fristen, Beschaffungsvorlauf? | ⏳ offen | Defaults: NW, 42 Tage Vorlauf |
 
-**Nächster sinnvoller Input:** Build-Protokolle (2 Läufe); je ca. 20 verfremdete Datenzeilen aus FLM-Auswertung und CATS-Export; Antwort zu K11.
+**Alle Klärungsfragen (K1–K11, F1–F5) sind beantwortet.** Nächster Input: Protokolle und Rückmeldungen aus dem Pilot.
 
 Für die Umsetzung mit Claude Code siehe [CLAUDE.md](CLAUDE.md) und Kapitel 20.

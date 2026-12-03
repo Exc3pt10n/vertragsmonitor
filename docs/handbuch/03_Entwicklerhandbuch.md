@@ -54,5 +54,6 @@ Stand: Version 0.15. Verbindliche Regeln stehen in `CLAUDE.md`; das Konzept in `
   der Einzelbuchungen erhalten.
 - Masken `frmImportMapping` (Mapping wird im Repository gepflegt) und `frmFortschritt` (Statusleiste genügt) bewusst
   nicht umgesetzt.
-- Pilot mit echten Daten: K11, F5 (K3/F4 geklärt: Vertrag = Bestellposition, eine Person je Position), Auslegungsregeln Kap. 14.5a/15.7, Performance mit echten Mengen.
+- Pilot mit echten Daten (alle Klärungsfragen beantwortet: K3 Vertrag = Bestellposition, F4 eine Person je
+  Position, K11 nur Einkaufsbudget, F5 FLM-Transaktion `ZFLM_PERSON`), Auslegungsregeln Kap. 14.5a/15.7, Performance mit echten Mengen.
 - Phase 10: SharePoint (Makrofreigabe K7, Sperre und AutoSave im Mehrbenutzerbetrieb, Excel im Browser).

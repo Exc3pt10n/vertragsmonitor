@@ -189,7 +189,7 @@ Dann verlassen die übrigen Daten SAP gar nicht erst; das erleichtert die Abstim
 | F2 | „GültBeginn/GültigEnde“ = Laufzeit der Position, „Gültig ab/bis“ = Einsatz der Person? | ✅ vermutlich ja – mit Beispieldaten prüfen |
 | F3 | Einheit der BME? | ✅ STD (Stunde); Bestellnettopreis = Stundensatz |
 | F4 | Bestellmenge je Person oder je Position? | ✅ jede Bestellposition gehört genau einer Person (Fachbereich, 03.12.2026) – Menge der Position = Menge der Person; mehrere Personen auf einer Position erzeugen einen Hinweis |
-| F5 | Transaktionsname der FLM-Auswertung? | ⏳ offen, nur zur Dokumentation |
+| F5 | Transaktionsname der FLM-Auswertung? | ✅ `ZFLM_PERSON` |
 
 **Abgleich mit den echten Exporten (01.12.2026).** Die ersten Mappings beruhten auf gekürzten Spaltennamen aus einem
 Screenshot („Personalnr“, „GeschPartner“, „BME“, „GültBeginn“ …); der echte FLM-Export hat die langen Namen
@@ -249,7 +249,8 @@ Nutzen der SD-Belege (Roadmap, nach Klärung K11):
 - Erlös- bzw. Deckungsbeitragssicht je Vertrag (Verkauf − Einkauf),
 - Frühwarnung bei zurückgestellten oder abgesagten Stunden.
 
-Im MVP wird **kein** SD-Import gebaut, solange K11 offen ist.
+**K11 geklärt (03.12.2026):** Das Tool überwacht nur das Einkaufsbudget beim Lieferanten; Quellen sind FLM
+(`ZFLM_PERSON`) und CATS. Ein SD-/ZDP90-Import wird nicht gebaut (bleibt Roadmap).
 
 ---
 
