@@ -221,13 +221,14 @@ Spezifikation: `tools/reference_dashboard.py` (dbm), Test `modTest_Dashboard` (3
   im Jahr); daneben im Text „Forecast 31.12.: x / y PT (z %)“. Die Tabelle je Kalenderjahr bleibt unten rechts auf
   Seite 2. Spezifikation `tools/reference_dashboard.py` (`DBV_JAHR`, `KPI … JZ_*`).
 
-## 16.13 Nur Jahresziele je Person (Entscheidung 03.12.2026)
-Jahresziele werden ausschließlich **je Mitarbeiter** gepflegt (ein Vertrag = eine Bestellposition = eine Person; eine
-Person kann aber mehrere Verträge nacheinander oder parallel haben, Interne haben keinen). Die Vertrags-Jahresziele
-(`tbl_Jahresziel`, Liste `L_Jahresziele`) bleiben technisch erhalten, sind aber nicht mehr auf der Startseite.
-- **Vertrags-Dashboard:** Person des Vertrags = aktive Zuordnung mit spätestem Beginn (Name `DB_V_MA`). Kopf: „Jahresziel
-  Person“ und „Hochrechnung 31.12.“; Seite 3: Ist bis Stichtag, Soll bis Stichtag, Vorsprung/Rückstand, nötige PT/AT,
-  letzter Buchungstag und Diagramm Jahresverlauf aus `tbl_MA_Jahr_Monat` (Ist kumuliert, Hochrechnung, Ziel, Soll).
-  Button „Jahresziele“ öffnet die Ziele dieser Person. Die Tabelle je Kalenderjahr zeigt Ist und Forecast des Vertrags.
-- **Management-Dashboard, Zeile 12:** „Jahresziele Mitarbeiter <Jahr>“ über alle Personen mit Ziel (nicht gefiltert):
-  Σ Ziel, Σ Hochrechnung, Quote, Anzahl gelb/rot unter bzw. über dem Ziel.
+## 16.13 Jahresziele je Vertrag und Person (Entscheidung 03.12.2026)
+- **Pflege** am Vertrag (`frmJahresziel`): Person wählen (bei Externen vorbelegt), Jahr, Ziel PT. Startseite → Pflegen →
+  „Jahresziele pflegen“ (Vertrag wählen), Button „Jahresziele“ im Vertrags-Dashboard, Doppelklick in der Liste.
+- **Liste „Jahresziele“** (`L_MaJahresziele`): eine Zeile je Vertrag und Person mit Ziel, Ist, Soll bis Stichtag,
+  Vorsprung/Rückstand, beiden Hochrechnungen und Quoten, nötigen PT/AT, offenen PT, letztem Buchungstag; schlechteste
+  Ampel zuerst.
+- **Vertrags-Dashboard:** Kopf „Jahresziel PT“ und „Hochrechnung 31.12.“ (Summe der Personen); Seite 3 Summen (Ist,
+  Soll, Vorsprung/Rückstand, nötig PT/AT, letzter Buchungstag, Hochrechnung 4 Wochen, offene PT), Tabelle je Person,
+  Diagramm Jahresverlauf (Ist, beide Hochrechnungen, Ziel, Soll).
+- **Mitarbeiter-Dashboard, Zeile 10:** Summen der Person über ihre Verträge, schlechteste Ampel.
+- **Management-Dashboard, Zeile 12:** Summen über die **gefilterten** Verträge, Anzahl gelb/rot unter bzw. über Ziel.

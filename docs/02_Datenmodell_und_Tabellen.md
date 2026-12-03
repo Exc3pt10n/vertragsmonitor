@@ -420,13 +420,14 @@ mehrere Alternativen durch `|` getrennt, z. B. `Einkaufsbeleg|Purchasing Documen
 *Begründung `GUELTIG_BIS`:* Vergessene Overrides sind ein reales Problem; sie laufen automatisch aus.
 
 #### `tbl_Jahresziel` (Blatt `D_Jahresziel`)
-`JAHRESZIEL_ID` (`JZ…`), `VERTRAG_ID`, `JAHR`, `ZIEL_PT`, `BEMERKUNG`, Audit. Je Vertrag und Jahr ein Eintrag,
-Jahr innerhalb der Laufzeit (Kap. 13.12a).
+`JAHRESZIEL_ID` (`JZ…`), `VERTRAG_ID`, `MA_ID`, `JAHR`, `ZIEL_PT`, `BEMERKUNG`, Audit. Je Vertrag, Person und Jahr ein
+Eintrag, Jahr innerhalb der Laufzeit, Person dem Vertrag zugeordnet (Kap. 13.12b).
 
-#### `tbl_MA_Jahresziel` (Blatt `D_MaJahresziel`) und `tbl_MA_Jahr` (Blatt `R_MaJahr`, berechnet)
-Ziel PT je Mitarbeiter und Jahr (`JAHRESZIEL_ID`, `MA_ID`, `JAHR`, `ZIEL_PT`, `BEMERKUNG`, Audit) und die tägliche
-Auswertung zum letzten Buchungstag (`STICHTAG`, `IST_PT`, `SOLL_BIS_PT`, `ABW_SOLL_PT`, `RATE_PT_AT`, `FC_PT`, `QUOTE`,
-`BEDARF_PT_AT`, `AMPEL`), Kap. 13.12b.
+#### `tbl_Jahresziel` mit Person, `tbl_MA_Jahr` und `tbl_MA_Jahr_Monat` (berechnet)
+Ziel PT je **Vertrag, Person** (`MA_ID`) und Jahr; tägliche Auswertung je Vertrag und Person zum letzten Buchungstag
+(`STICHTAG`, `IST_PT`, `SOLL_BIS_PT`, `ABW_SOLL_PT`, `RATE_PT_AT`, `RATE_4W_PT_AT`, `FC_PT`, `FC_4W_PT`, `QUOTE`,
+`QUOTE_4W`, `BEDARF_PT_AT`, `OFFEN_PT`, `AMPEL`) und Monatsverlauf (Kap. 13.12b). `tbl_MA_Jahresziel` (nur Person) ist
+veraltet; der Build überträgt den Inhalt.
 
 #### `tbl_Jahr_Kennzahl` (Blatt `R_JahrKennzahl`, berechnet)
 Je Vertrag und Kalenderjahr der Laufzeit: `ZIEL_PT`, `IST_PT`, `FC_PT`, `ABW_PT`, `QUOTE`, `REST_PT`, `REST_AT`,

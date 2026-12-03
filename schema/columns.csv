@@ -182,7 +182,7 @@ tbl_ForecastOverride;ANGELEGT_AM;DATUMZEIT;0;Y;0;Anlagezeitpunkt
 tbl_ForecastOverride;ANGELEGT_VON;TEXT;0;Y;0;Anlegender Benutzer
 tbl_ForecastOverride;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
 tbl_ForecastOverride;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
-tbl_MA_Jahresziel;JAHRESZIEL_ID;TEXT;1;Y;1;Technischer Schlüssel
+tbl_MA_Jahresziel;JAHRESZIEL_ID;TEXT;1;Y;1;Veraltet: wird beim Build nach tbl_Jahresziel (Vertrag + Person) übernommen
 tbl_MA_Jahresziel;MA_ID;TEXT;1;E;0;Mitarbeiter
 tbl_MA_Jahresziel;JAHR;GANZZAHL;1;E;0;Kalenderjahr
 tbl_MA_Jahresziel;ZIEL_PT;ZAHL;1;E;0;PT, die die Person in diesem Jahr leisten soll
@@ -193,6 +193,7 @@ tbl_MA_Jahresziel;GEAENDERT_AM;DATUMZEIT;0;Y;0;Letzte Änderung
 tbl_MA_Jahresziel;GEAENDERT_VON;TEXT;0;Y;0;Letzter Bearbeiter
 tbl_Jahresziel;JAHRESZIEL_ID;TEXT;1;Y;1;Technischer Schlüssel
 tbl_Jahresziel;VERTRAG_ID;TEXT;1;E;0;Vertrag
+tbl_Jahresziel;MA_ID;TEXT;0;E;0;Person auf dem Vertrag (Ziel je Vertrag und Person)
 tbl_Jahresziel;JAHR;GANZZAHL;1;E;0;Kalenderjahr
 tbl_Jahresziel;ZIEL_PT;ZAHL;1;E;0;PT, die in diesem Jahr verbraucht werden sollen
 tbl_Jahresziel;BEMERKUNG;TEXT;0;E;0;Bemerkung
@@ -310,6 +311,7 @@ tbl_MA_Monat;PERIODE;GANZZAHL;1;C;1;Monat JJJJMM
 tbl_MA_Monat;DATENSTAND;DATUM;0;C;0;
 tbl_MA_Monat;IST_STD;ZAHL;0;C;0;Gebuchte Stunden auf berechneten Verträgen
 tbl_MA_Monat;SOLL_STD;ZAHL;0;C;0;Auslastung x Arbeitstage x Std/PT der aktiven Zuordnungen
+tbl_MA_Jahr;VERTRAG_ID;TEXT;1;C;1;Vertrag
 tbl_MA_Jahr;MA_ID;TEXT;1;C;1;Mitarbeiter
 tbl_MA_Jahr;NAME;TEXT;0;C;0;Name
 tbl_MA_Jahr;MA_ART;TEXT;0;C;0;INTERN / EXTERN
@@ -319,15 +321,21 @@ tbl_MA_Jahr;ZIEL_PT;ZAHL;0;C;0;Jahresziel PT
 tbl_MA_Jahr;IST_PT;ZAHL;0;C;0;Ist PT im Jahr bis zum Stichtag (ohne ignorierte Buchungen)
 tbl_MA_Jahr;SOLL_BIS_PT;ZAHL;0;C;0;Anteiliges Ziel bis zum Stichtag (Arbeitstage)
 tbl_MA_Jahr;ABW_SOLL_PT;ZAHL;0;C;0;Ist minus Soll bis zum Stichtag (Vorsprung + / Rückstand -)
-tbl_MA_Jahr;RATE_PT_AT;ZAHL;0;C;0;Bisheriges Tempo PT je Arbeitstag
-tbl_MA_Jahr;FC_PT;ZAHL;0;C;0;Hochrechnung zum 31.12. bzw. Austritt
-tbl_MA_Jahr;QUOTE;PROZENT;0;C;0;Hochrechnung geteilt durch Ziel
+tbl_MA_Jahr;RATE_PT_AT;ZAHL;0;C;0;Tempo seit Jahresbeginn PT je Arbeitstag
+tbl_MA_Jahr;RATE_4W_PT_AT;ZAHL;0;C;0;Tempo der letzten 4 Wochen PT je Arbeitstag
+tbl_MA_Jahr;FC_PT;ZAHL;0;C;0;Hochrechnung zum Jahresende (Tempo seit Jahresbeginn)
+tbl_MA_Jahr;FC_4W_PT;ZAHL;0;C;0;Hochrechnung zum Jahresende (Tempo letzte 4 Wochen)
+tbl_MA_Jahr;QUOTE;PROZENT;0;C;0;Hochrechnung (Jahr) geteilt durch Ziel
+tbl_MA_Jahr;QUOTE_4W;PROZENT;0;C;0;Hochrechnung (4 Wochen) geteilt durch Ziel
 tbl_MA_Jahr;BEDARF_PT_AT;ZAHL;0;C;0;Nötige PT je verbleibendem Arbeitstag
-tbl_MA_Jahr;AMPEL;TEXT;0;C;0;Ampel nach den Schwellen JAHRESZIEL_UNTER/UEBER
+tbl_MA_Jahr;OFFEN_PT;ZAHL;0;C;0;Offene (nicht zugeordnete) PT der Person im Jahr – zählen nicht
+tbl_MA_Jahr;AMPEL;TEXT;0;C;0;Schlechteres Ergebnis beider Hochrechnungen nach JAHRESZIEL_UNTER/UEBER
+tbl_MA_Jahr_Monat;VERTRAG_ID;TEXT;1;C;1;Vertrag
 tbl_MA_Jahr_Monat;MA_ID;TEXT;1;C;1;Mitarbeiter
 tbl_MA_Jahr_Monat;PERIODE;GANZZAHL;1;C;1;Monat JJJJMM
 tbl_MA_Jahr_Monat;IST_KUM;ZAHL;0;C;0;Ist PT kumuliert bis Monatsende bzw. letzter Buchungstag
-tbl_MA_Jahr_Monat;FC_KUM;ZAHL;0;C;0;Hochrechnung kumuliert ab dem Monat des letzten Buchungstags
+tbl_MA_Jahr_Monat;FC_KUM;ZAHL;0;C;0;Hochrechnung (Tempo Jahr) kumuliert ab dem Monat des letzten Buchungstags
+tbl_MA_Jahr_Monat;FC4_KUM;ZAHL;0;C;0;Hochrechnung (Tempo 4 Wochen) kumuliert
 tbl_MA_Jahr_Monat;SOLL_KUM;ZAHL;0;C;0;Ziel anteilig nach Arbeitstagen kumuliert
 tbl_Jahr_Kennzahl;VERTRAG_ID;TEXT;1;C;1;Vertrag
 tbl_Jahr_Kennzahl;JAHR;GANZZAHL;1;C;1;Kalenderjahr

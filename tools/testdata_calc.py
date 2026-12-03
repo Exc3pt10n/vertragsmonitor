@@ -188,17 +188,21 @@ SNAPSHOT = [
     {"DATENSTAND": D(2026, 8, 31), "VERTRAG_ID": "C22", "FC_EUR_ENDE": 0.0},        # Basis 0: Prozent leer
 ]
 
-def _j(vid, jahr, ziel):
-    return {"VERTRAG_ID": vid, "JAHR": jahr, "ZIEL_PT": ziel}
+def _j(vid, jahr, ziel, ma=None):
+    return {"VERTRAG_ID": vid, "MA_ID": ma, "JAHR": jahr, "ZIEL_PT": ziel}
 
 
 JAHRESZIEL = [
-    _j("C01", 2026, 200.0), _j("C01", 2027, 10.0),
+    # Ziel je Vertrag und Person (Kap. 13.12b); ohne Person = Altbestand, zaehlt nur in der Vertragssumme
+    _j("C01", 2026, 60.0, "M1"), _j("C01", 2026, 30.0, "M2"),     # zwei Personen auf einem Vertrag (wie Interne)
+    _j("C01", 2027, 10.0),                                         # ausserhalb der Laufzeit
     _j("C02", 2026, 15.0), _j("C02", 2027, 85.0),
-    _j("C04", 2026, 30.0), _j("C04", 2027, 30.0),
+    _j("C04", 2026, 30.0, "M1"), _j("C04", 2027, 30.0, "M1"),      # M1 auf zwei Vertraegen
     _j("C05", 2026, 60.0), _j("C05", 2027, 60.0),
+    _j("C11", 2026, 20.0, "M3"),                                   # interne Person
     _j("C12", 2026, 20.0), _j("C12", 2027, 280.0),
-    _j("C17", 2026, 200.0), _j("C17", 2027, 50.0),
+    _j("C17", 2026, 60.0, "M5"), _j("C17", 2027, 50.0, "M5"),      # Austritt 30.11.2026
+    _j("C17", 2025, 40.0, "M5"),                                   # anderes Jahr
 ]
 
 # Jahresziele je Mitarbeiter (taeglich, Phase 9c): CATS-Einzelbuchungen bis zum Stichtag (letzter importierter Tag)
@@ -214,22 +218,16 @@ def _wochen(ma, erster, letzter, pt, vid="C01"):
 
 
 CATS_EINZEL = (
-    _wochen("M1", D(2026, 1, 5), D(2026, 10, 12), 1.0) +                     # extern, gleichmaessig
-    _wochen("M3", D(2026, 1, 7), D(2026, 10, 14), 0.5, vid="OFFEN") +        # intern, ohne Vertrag
-    [{"MA_ID": "M3", "DATUM": D(2025, 12, 29), "PT": 3.0, "VERTRAG_ID": "C11"},   # Vorjahr: zaehlt nicht
-     {"MA_ID": "M3", "DATUM": D(2026, 10, 20), "PT": 3.0, "VERTRAG_ID": "C11"},   # nach dem Stichtag
+    _wochen("M1", D(2026, 1, 5), D(2026, 7, 27), 1.0) +                      # extern auf C01 ...
+    _wochen("M1", D(2026, 8, 3), D(2026, 10, 12), 1.0, vid="C04") +          # ... ab August auf C04
+    _wochen("M3", D(2026, 1, 7), D(2026, 10, 14), 0.5, vid="C11") +          # intern auf C11
+    [{"MA_ID": "M3", "DATUM": D(2026, 2, 10), "PT": 1.0, "VERTRAG_ID": "OFFEN"},       # offen: Hinweis
+     {"MA_ID": "M3", "DATUM": D(2025, 12, 29), "PT": 3.0, "VERTRAG_ID": "C11"},       # Vorjahr: zaehlt nicht
+     {"MA_ID": "M3", "DATUM": D(2026, 10, 20), "PT": 3.0, "VERTRAG_ID": "C11"},       # nach dem Stichtag
      {"MA_ID": "M1", "DATUM": D(2026, 3, 3), "PT": 2.0, "VERTRAG_ID": "IGNORIEREN"}] +  # ignoriert
-    _wochen("M5", D(2026, 1, 6), D(2026, 10, 13), 1.5, vid="C17") +         # Austritt 30.11.2026
-    _wochen("M2", D(2026, 4, 1), D(2026, 10, 14), 0.8)                      # ab April (C01 ab 01.04.)
+    _wochen("M5", D(2026, 1, 6), D(2026, 10, 13), 1.5, vid="C17") +
+    _wochen("M2", D(2026, 4, 1), D(2026, 10, 14), 0.8)                      # ab April (Zuordnung C01 ab 01.04.)
 )
-
-MA_JAHRESZIEL = [
-    {"MA_ID": "M1", "JAHR": 2026, "ZIEL_PT": 60.0},     # Unterverbrauch
-    {"MA_ID": "M3", "JAHR": 2026, "ZIEL_PT": 20.0},
-    {"MA_ID": "M5", "JAHR": 2026, "ZIEL_PT": 60.0},
-    {"MA_ID": "M2", "JAHR": 2026, "ZIEL_PT": 30.0},
-    {"MA_ID": "M2", "JAHR": 2025, "ZIEL_PT": 50.0},      # anderes Jahr: keine Zeile
-]
 
 STAMM = {
     "vertrag": VERTRAG,
@@ -242,7 +240,6 @@ STAMM = {
     "snapshot": SNAPSHOT,
     "jahresziel": JAHRESZIEL,
     "cats_einzel": CATS_EINZEL,
-    "ma_jahresziel": MA_JAHRESZIEL,
 }
 
 # Datenstand-Ermittlung: (manuell, Ende des letzten CATS-Importzeitraums, heute) -> erwartet

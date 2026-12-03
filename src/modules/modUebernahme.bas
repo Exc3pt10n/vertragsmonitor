@@ -283,6 +283,8 @@ Public Function Uebernehmen(ByVal pfad As String) As String
     modCalendar.Reset
     modSecurity.Reset
     modApp.ApplySheetSettings
+    zeile = modJahresziel.Migriere()
+    If Len(zeile) > 0 Then mBericht.Add zeile
     For Each zeile In mBericht
         modLog.LogInfo "modUebernahme", "Uebernehmen", CStr(zeile)
     Next zeile

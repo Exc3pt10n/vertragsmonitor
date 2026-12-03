@@ -8,7 +8,7 @@ Attribute VB_Name = "modApp"
 '==============================================================================
 Option Explicit
 
-Public Const APP_VERSION As String = "0.21.0"
+Public Const APP_VERSION As String = "0.22.0"
 
 ' Blattschutz verhindert versehentliche Eingaben. Er ist KEINE Sicherheitsgrenze
 ' (siehe docs Kap. 19, R3). Muss identisch mit SHEET_PWD in modBootstrap sein.
@@ -185,6 +185,10 @@ Public Function App_AfterBuild() As String
     res = "INFO: Feiertag-Datum vor dem Abgleich gelesen als " & modCalendar.HolidayDateDiagnosis() & vbLf
     nNeu = modCalendar.EnsureHolidays(Year(Date) - 3, Year(Date) + 5, "", nDup)
     res = res & "OK: Feiertage ergaenzt: " & nNeu & ", Dubletten entfernt: " & nDup & vbLf
+    ' Jahresziele: Altbestand (nur je Vertrag bzw. nur je Person) auf Vertrag + Person umstellen
+    Dim mig As String
+    mig = modJahresziel.Migriere()
+    If Len(mig) > 0 Then res = res & "INFO: " & mig & vbLf
     modSecurity.Reset
     modListen.RefreshAll
     res = res & modDashboard.BuildAll()

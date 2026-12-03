@@ -7,7 +7,6 @@ Option Explicit
 
 Public Sub RunTests()
     TestValidate
-    TestValidateMa
     TestVorschlag
     TestListe
 End Sub
@@ -22,41 +21,38 @@ Private Function Vertrag() As Object
     Set Vertrag = v
 End Function
 
+Private Function Personen() As Object
+    Dim d As Object
+    Set d = CreateObject("Scripting.Dictionary")
+    d("MA1") = "Muster, Max"
+    d("MA2") = "Beispiel, Erika"
+    Set Personen = d
+End Function
+
 Private Sub TestValidate()
     Dim z As Object, vorh As Collection
-    CaseName "Jahresziel Pruefung"
+    CaseName "Jahresziel Pruefung (Vertrag + Person)"
     Set vorh = New Collection
-    vorh.Add Array("JZ000001", 2026)
-    Set z = modJahresziel.NewJahresziel("V1", 2027, 60, "")
-    AssertEqual 0, modJahresziel.Validate(z, Vertrag(), vorh).Count, "gueltig"
-    Set z = modJahresziel.NewJahresziel("V1", 2026, 60, "")
-    AssertEqual 1, modJahresziel.Validate(z, Vertrag(), vorh).Count, "Jahr doppelt"
-    Set z = modJahresziel.NewJahresziel("V1", 2026, 70, "", "JZ000001")
-    AssertEqual 0, modJahresziel.Validate(z, Vertrag(), vorh).Count, "eigenen Eintrag bearbeiten"
-    Set z = modJahresziel.NewJahresziel("V1", 2028, 10, "")
-    AssertEqual 1, modJahresziel.Validate(z, Vertrag(), vorh).Count, "ausserhalb der Laufzeit"
-    Set z = modJahresziel.NewJahresziel("V1", 2026.5, -1, "")
-    AssertEqual 2, modJahresziel.Validate(z, Vertrag(), Nothing).Count, "Jahr ungueltig und Ziel negativ"
-    Set z = modJahresziel.NewJahresziel("V1", Empty, Empty, "")
-    AssertEqual 2, modJahresziel.Validate(z, Vertrag(), Nothing).Count, "Pflichtfelder"
-    AssertEqual 1, modJahresziel.Validate(z, Nothing, Nothing).Count, "Vertrag unbekannt"
-End Sub
-
-Private Sub TestValidateMa()
-    Dim m As Object, z As Object
-    CaseName "Jahresziel Mitarbeiter Pruefung"
-    Set m = modMaint.NewRecord()
-    m(COL_MA_ID) = "MA000001"
-    m(COL_EINTRITT) = #4/1/2025#
-    Set z = modJahresziel.NewJahresziel("MA000001", 2026, 180, "", "", True)
-    AssertEqual "MA000001", CStr(z(COL_MA_ID)), "Schluessel MA_ID"
-    AssertEqual 0, modJahresziel.Validate(z, m, Nothing, True).Count, "gueltig ohne Austritt"
-    Set z = modJahresziel.NewJahresziel("MA000001", 2024, 180, "", "", True)
-    AssertEqual 1, modJahresziel.Validate(z, m, Nothing, True).Count, "vor dem Eintritt"
-    m(COL_AUSTRITT) = #6/30/2026#
-    Set z = modJahresziel.NewJahresziel("MA000001", 2027, 180, "", "", True)
-    AssertEqual 1, modJahresziel.Validate(z, m, Nothing, True).Count, "nach dem Austritt"
-    AssertEqual 1, modJahresziel.Validate(z, Nothing, Nothing, True).Count, "Mitarbeiter unbekannt"
+    vorh.Add Array("JZ000001", 2026, "MA1")
+    Set z = modJahresziel.NewJahresziel("V1", "MA1", 2027, 60, "")
+    AssertEqual 0, modJahresziel.Validate(z, Vertrag(), Personen(), vorh).Count, "gueltig"
+    Set z = modJahresziel.NewJahresziel("V1", "MA1", 2026, 60, "")
+    AssertEqual 1, modJahresziel.Validate(z, Vertrag(), Personen(), vorh).Count, "Jahr doppelt fuer dieselbe Person"
+    Set z = modJahresziel.NewJahresziel("V1", "MA2", 2026, 40, "")
+    AssertEqual 0, modJahresziel.Validate(z, Vertrag(), Personen(), vorh).Count, "zweite Person, gleiches Jahr"
+    Set z = modJahresziel.NewJahresziel("V1", "MA1", 2026, 70, "", "JZ000001")
+    AssertEqual 0, modJahresziel.Validate(z, Vertrag(), Personen(), vorh).Count, "eigenen Eintrag bearbeiten"
+    Set z = modJahresziel.NewJahresziel("V1", "MA9", 2026, 10, "")
+    AssertEqual 1, modJahresziel.Validate(z, Vertrag(), Personen(), vorh).Count, "Person nicht zugeordnet"
+    Set z = modJahresziel.NewJahresziel("V1", "", 2026, 10, "")
+    AssertEqual 1, modJahresziel.Validate(z, Vertrag(), Personen(), vorh).Count, "Person fehlt"
+    Set z = modJahresziel.NewJahresziel("V1", "MA1", 2028, 10, "")
+    AssertEqual 1, modJahresziel.Validate(z, Vertrag(), Personen(), vorh).Count, "ausserhalb der Laufzeit"
+    Set z = modJahresziel.NewJahresziel("V1", "MA1", 2026.5, -1, "")
+    AssertEqual 2, modJahresziel.Validate(z, Vertrag(), Personen(), Nothing).Count, "Jahr ungueltig und Ziel negativ"
+    Set z = modJahresziel.NewJahresziel("V1", "MA1", Empty, Empty, "")
+    AssertEqual 2, modJahresziel.Validate(z, Vertrag(), Personen(), Nothing).Count, "Pflichtfelder"
+    AssertEqual 1, modJahresziel.Validate(z, Nothing, Personen(), Nothing).Count, "Vertrag unbekannt"
 End Sub
 
 Private Sub TestVorschlag()
@@ -67,6 +63,7 @@ Private Sub TestVorschlag()
     AssertTrue a > b And b > 0, "Mai-Dez 2026 groesser als Jan-Apr 2027"
     AssertTrue Abs(a + b - 120) <= 0.1, "Summe = Budget (gerundet): " & a & " + " & b
     AssertTrue IsEmpty(modJahresziel.Vorschlag(Vertrag(), 2028)), "ausserhalb der Laufzeit"
+    AssertTrue Abs(modJahresziel.Vorschlag(Vertrag(), 2026, 2) - a / 2) <= 0.06, "zwei Personen: Haelfte"
 End Sub
 
 Private Function KzZeile(ByVal vid As String, ByVal ziel As Variant, ByVal abw As Variant) As Object

@@ -61,7 +61,7 @@ mehrdeutig), stehen in **Klärung**. Doppelklick auf eine Zeile öffnet die Klä
 | Verlängerung / Folgevertrag | neuen Folgevertrag anlegen oder einen importierten Vertrag als Nachfolger verknüpfen | Die Kette zählt für die Einsatzdauer (AÜG) |
 | Maßnahmen | Maßnahmen zu einem Vertrag mit Verantwortlichem und Fälligkeit | Liste „Maßnahmen“ zeigt offene zuerst |
 | Zuordnungsregeln | manuelle Klärungen (Person, Kontierung, Zeitraum → Vertrag oder ignorieren) | Liste „Zuordnungsregeln“, Doppelklick zum Ändern oder Löschen – nicht im Tabellenblatt löschen |
-| Jahresziele | PT-Ziel je Person (intern/extern) und Kalenderjahr | Startseite → Pflegen → Jahresziele pflegen, oder Button „Jahresziele“ im Vertrags-Dashboard (Person des Vertrags); danach neu berechnen |
+| Jahresziele | PT-Ziel je Vertrag, Person und Jahr (Externe: eine Person je Vertrag; interne Verträge: je Person) | Startseite → Pflegen → Jahresziele pflegen (Vertrag wählen) oder Button „Jahresziele“ im Vertrags-Dashboard; danach neu berechnen |
 | Forecast anpassen | Rate, erwartete End-PT oder Einsatzende mit Begründung und Ablaufdatum | läuft automatisch aus |
 
 Leser sehen alle Masken nur zur Ansicht.
@@ -76,7 +76,7 @@ Leser sehen alle Masken nur zur Ansicht.
 | Risiken | gelbe/rote/graue Verträge nach Risiko-Score |
 | Auslauf und Verlängerung | Ende und Entscheidungstermin in 30/60/90 Tagen, „Verlängerung vermutlich“ |
 | Maßnahmen | offene Maßnahmen nach Fälligkeit |
-| Jahresziele | je Person (intern/extern): Ist bis zum letzten Buchungstag, Soll bis dahin, Vorsprung/Rückstand, Hochrechnung zum 31.12.; nach jedem CATS-Import aktuell | täglicher Blick „erreichen die Mitarbeiter ihre Jahresziele?“ |
+| Jahresziele | je Vertrag und Person: Ist bis zum letzten Buchungstag, Soll, Vorsprung/Rückstand, Hochrechnung zum 31.12. mit Tempo seit Jahresbeginn und der letzten 4 Wochen, offene Stunden; nach jedem CATS-Import aktuell | täglicher Blick „wird das Jahresziel ausgeschöpft?“ – offene Stunden vorher klären |
 | Offene Freigaben | importierte Entwürfe mit Grund |
 | Importhistorie | alle Importe mit Zuordnungsquote |
 

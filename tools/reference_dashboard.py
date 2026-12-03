@@ -127,15 +127,14 @@ def calc(art, lief, verantw):
                 if lo <= rk <= hi:
                     kpi[key] += 1
 
-    # Jahresziele je Mitarbeiter (alle Personen mit Ziel, unabhaengig vom Filter), Kap. 13.12b
-    mj = C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz())
-    kpi["JZ_ZIEL"] = sum(o["ZIEL_PT"] for o in mj.values())
-    kpi["JZ_FC"] = sum(o["FC_PT"] for o in mj.values())
+    # Jahresziele je Vertrag und Person ueber die gefilterten Vertraege (Kap. 13.12b)
+    ids = {r["VERTRAG_ID"] for r in M}
+    mj = [o for k_, o in C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz()).items() if k_.split("|")[0] in ids]
+    kpi["JZ_ZIEL"] = sum(o["ZIEL_PT"] for o in mj)
+    kpi["JZ_FC"] = sum(o["FC_PT"] for o in mj)
     kpi["JZ_QUOTE"] = kpi["JZ_FC"] / kpi["JZ_ZIEL"] if kpi["JZ_ZIEL"] else None
-    kpi["JZ_UNTER"] = sum(1 for o in mj.values() if o["AMPEL"] in ("GELB", "ROT") and o["QUOTE"] is not None
-                          and o["QUOTE"] < 1)
-    kpi["JZ_UEBER"] = sum(1 for o in mj.values() if o["AMPEL"] in ("GELB", "ROT") and o["QUOTE"] is not None
-                          and o["QUOTE"] > 1)
+    kpi["JZ_UNTER"] = sum(1 for o in mj if o["AMPEL"] in ("GELB", "ROT") and o["QUOTE"] is not None and o["QUOTE"] < 1)
+    kpi["JZ_UEBER"] = sum(1 for o in mj if o["AMPEL"] in ("GELB", "ROT") and o["QUOTE"] is not None and o["QUOTE"] > 1)
 
     top = {}
     ris = [r for r in M if r["AMPEL"] in ("ROT", "GELB", "GRAU")]
@@ -239,23 +238,30 @@ def dbv(vid, res, ist, fc, vout, detail):
             out.append("DBV_BURN;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
     out.append("DBV_COUNT;%s;AMPEL;;%d" % (vid, sum(1 for x in detail if x.startswith(vid + "|"))))
     out.append("DBV_COUNT;%s;KOND;;%d" % (vid, sum(1 for x in T.STAMM["kondition"] if x["VERTRAG_ID"] == vid)))
-    # Jahresziel der Person des Vertrags (aktive Zuordnung mit spaetestem Beginn), Kap. 13.12b
-    zs = [z for z in T.STAMM["zuordnung"] if z["VERTRAG_ID"] == vid and z.get("AKTIV") is not False]
-    zs.sort(key=lambda z: z.get("GUELTIG_AB") or dt.date(1900, 1, 1), reverse=True)
-    ma = zs[0]["MA_ID"] if zs else None
+    # Jahresziele des Vertrags = Summe ueber seine Personen (tbl_MA_Jahr, Kap. 13.12b)
     mj = C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz())
-    o = mj.get(ma, {}) if ma else {}
+    keys = sorted(k_ for k_ in mj if k_.split("|")[0] == vid)
+    rows_mj = [mj[k_] for k_ in keys]
+
+    def summe(f):
+        return sum(n(o.get(f)) for o in rows_mj) if rows_mj else None
     for f, k_ in (("MJ_ZIEL", "ZIEL_PT"), ("MJ_FC", "FC_PT"), ("MJ_IST", "IST_PT"), ("MJ_SOLL", "SOLL_BIS_PT"),
-                  ("MJ_ABW", "ABW_SOLL_PT"), ("MJ_BEDARF", "BEDARF_PT_AT")):
-        out.append("DBV_KPI;%s;%s;;%s" % (vid, f, C.fmt(o.get(k_))))
-    if o:
-        y = o["JAHR"]
+                  ("MJ_ABW", "ABW_SOLL_PT"), ("MJ_BEDARF", "BEDARF_PT_AT"), ("MJ_FC4", "FC_4W_PT"), ("MJ_OFFEN", "OFFEN_PT")):
+        out.append("DBV_KPI;%s;%s;;%s" % (vid, f, C.fmt(summe(k_))))
+    out.append("DBV_COUNT;%s;MJ;;%d" % (vid, min(6, len(rows_mj))))
+    if rows_mj:
+        y = max(o["JAHR"] for o in rows_mj)
+        S_ = max(o["STICHTAG"] for o in rows_mj)
+        ps = S_.year * 100 + S_.month
         for mo in range(1, 13):
-            r = C.ma_jahr.monat["%s|%d" % (ma, y * 100 + mo)]
-            me = monatsende(y * 100 + mo)
-            vals = {"ISTKUM": r["IST_KUM"], "FCKUM": r["FC_KUM"], "ZIEL": o["ZIEL_PT"], "SOLL": r["SOLL_KUM"]}
-            for f in ("ISTKUM", "FCKUM", "ZIEL", "SOLL"):
-                out.append("DBV_JAHR;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
+            p = y * 100 + mo
+            ms = [C.ma_jahr.monat["%s|%d" % (k_, p)] for k_ in keys]
+            vals = {"ISTKUM": None if p > ps else sum(n(x["IST_KUM"]) for x in ms),
+                    "FCKUM": None if p < ps else sum(n(x["FC_KUM"]) for x in ms),
+                    "FC4KUM": None if p < ps else sum(n(x["FC4_KUM"]) for x in ms),
+                    "ZIEL": summe("ZIEL_PT"), "SOLL": sum(n(x["SOLL_KUM"]) for x in ms)}
+            for f in ("ISTKUM", "FCKUM", "FC4KUM", "ZIEL", "SOLL"):
+                out.append("DBV_JAHR;%s;%s;%s;%s" % (vid, monatsende(p).isoformat(), f, C.fmt(vals[f])))
     out.append("DBV_COUNT;%s;JAHR;;%d" % (vid, min(8, sum(1 for x in C.calc_all.jahr if x.split("|")[0] == vid))))
     D = T.DATENSTAND
     snaps = [s for s in T.STAMM["snapshot"] if s["DATENSTAND"] != D and s["VERTRAG_ID"] == vid]
@@ -329,9 +335,10 @@ def dbm(ma, mas, detail):
     kpi = {"NAME": o["NAME"], "MA_ART": m.get("MA_ART"), "ANZ_VERTRAEGE_AKTIV": o["ANZ_VERTRAEGE_AKTIV"],
            "IST_PT": o["IST_PT"], "FC_PT": o["FC_PT"], "AUSLASTUNG_PCT": o["AUSLASTUNG_PCT"],
            "EINSATZDAUER": max(ed) if ed else None}
-    mj = C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz()).get(ma, {})
-    for f, k in (("MJ_ZIEL", "ZIEL_PT"), ("MJ_IST", "IST_PT"), ("MJ_FC", "FC_PT"), ("MJ_QUOTE", "QUOTE")):
-        kpi[f] = mj.get(k)
+    mj = [o for k_, o in C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz()).items() if k_.split("|")[1] == ma]
+    for f, k in (("MJ_ZIEL", "ZIEL_PT"), ("MJ_IST", "IST_PT"), ("MJ_FC", "FC_PT")):
+        kpi[f] = sum(o[k] for o in mj) if mj else None
+    kpi["MJ_QUOTE"] = kpi["MJ_FC"] / kpi["MJ_ZIEL"] if mj and kpi["MJ_ZIEL"] else None
     for f in kpi:
         out.append("DBM_KPI;%s;%s;;%s" % (ma, f, C.fmt(kpi[f])))
     out.append("DBM_COUNT;%s;VERTRAG;;%d" % (ma, len(rows)))

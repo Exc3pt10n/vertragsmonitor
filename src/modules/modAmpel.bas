@@ -129,21 +129,35 @@ Private Function Vergleich(ByVal m As Double, ByVal richtung As String, ByVal s 
     End Select
 End Function
 
-' Ampel der Jahresziele je Mitarbeiter (res("MA_JAHR"), Arrays nach modCalc.MaJahrFelder): schlechteres Ergebnis
-' der Schwellen JAHRESZIEL_UNTER und JAHRESZIEL_UEBER fuer FC/Ziel
+' Ampel der Jahresziele je Vertrag und Person (res("MA_JAHR"), Arrays nach modCalc.MaJahrFelder): schlechteres
+' Ergebnis beider Hochrechnungen (Tempo Jahr, Tempo 4 Wochen) nach JAHRESZIEL_UNTER und JAHRESZIEL_UEBER
 Public Sub ApplyMaJahr(ByVal res As Object, ByVal sw As Object)
-    Dim k As Variant, a As Variant, iQ As Long, iA As Long, e1 As String, e2 As String
+    Dim k As Variant, a As Variant, e As String
     If Not res.Exists("MA_JAHR") Then Exit Sub
-    iQ = 11
-    iA = 13
     For Each k In res("MA_JAHR").Keys
         a = res("MA_JAHR")(k)
-        e1 = Bewerte(a(iQ), Schwelle(sw, "JAHRESZIEL_UNTER", ""))
-        e2 = Bewerte(a(iQ), Schwelle(sw, "JAHRESZIEL_UEBER", ""))
-        If AmpelWert(e2) > AmpelWert(e1) Or (e1 = NA And e2 <> NA) Then a(iA) = e2 Else a(iA) = e1
+        e = Schlechter(JzAmpel(a(14), sw), JzAmpel(a(15), sw))
+        a(18) = e
         res("MA_JAHR")(k) = a
     Next k
 End Sub
+
+Private Function JzAmpel(ByVal q As Variant, ByVal sw As Object) As String
+    JzAmpel = Schlechter(Bewerte(q, Schwelle(sw, "JAHRESZIEL_UNTER", "")), Bewerte(q, Schwelle(sw, "JAHRESZIEL_UEBER", "")))
+End Function
+
+' Schlechteres von zwei Ergebnissen; NA zaehlt nur, wenn beide NA sind
+Private Function Schlechter(ByVal e1 As String, ByVal e2 As String) As String
+    If e1 = NA Then
+        Schlechter = e2
+    ElseIf e2 = NA Then
+        Schlechter = e1
+    ElseIf AmpelWert(e2) > AmpelWert(e1) Then
+        Schlechter = e2
+    Else
+        Schlechter = e1
+    End If
+End Function
 
 ' ROT / GELB / GRUEN; NA ohne Schwelle, inaktiv oder ohne Messwert
 Public Function Bewerte(ByVal m As Variant, ByVal s As Variant) As String

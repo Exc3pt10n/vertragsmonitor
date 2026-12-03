@@ -399,7 +399,9 @@ def jahre(v, o, ist, fc, ziele, D):
     S, E = v["START"], v["ENDE"]
     if S is None or E is None:
         return out
-    zmap = {z["JAHR"]: z["ZIEL_PT"] for z in ziele}
+    zmap = {}
+    for z in ziele:                        # Ziel des Vertrags = Summe ueber seine Personen (und Altbestand ohne Person)
+        zmap[z["JAHR"]] = zmap.get(z["JAHR"], 0.0) + z["ZIEL_PT"]
     for y in range(S.year, E.year + 1):
         ip = sum(r["PT"] for k, r in ist.items() if k.startswith(vid + "|") and int(k.split("|")[1]) // 100 == y)
         fp = ip + sum(r["PT"] for k, r in fc.items() if k.startswith(vid + "|") and int(k.split("|")[1]) // 100 == y)
@@ -570,8 +572,8 @@ def ma_monat(stamm, D, mas):
 
 MA_MONAT_FELDER = ("IST_STD", "SOLL_STD")
 
-MA_JAHR_FELDER = ("JAHR", "STICHTAG", "ZIEL_PT", "IST_PT", "SOLL_BIS_PT", "ABW_SOLL_PT", "RATE_PT_AT", "FC_PT", "QUOTE",
-                  "BEDARF_PT_AT", "AMPEL")
+MA_JAHR_FELDER = ("JAHR", "STICHTAG", "ZIEL_PT", "IST_PT", "SOLL_BIS_PT", "ABW_SOLL_PT", "RATE_PT_AT", "RATE_4W_PT_AT",
+                  "FC_PT", "FC_4W_PT", "QUOTE", "QUOTE_4W", "BEDARF_PT_AT", "OFFEN_PT", "AMPEL")
 
 
 def bewerte_jz(q, sw):
@@ -592,62 +594,81 @@ def bewerte_jz(q, sw):
     return best
 
 
-MA_JAHR_MONAT_FELDER = ("IST_KUM", "FC_KUM", "SOLL_KUM")
+MA_JAHR_MONAT_FELDER = ("IST_KUM", "FC_KUM", "FC4_KUM", "SOLL_KUM")
+RANG = {"NA": 0, "GRUEN": 1, "GELB": 2, "ROT": 3}
 
 
 def ma_jahr(stamm, S, sw, intern_personenbezug=True):
-    """Jahresziele je Mitarbeiter (docs Kap. 13.12b), taeglich zum Stichtag S (letzter importierter CATS-Tag).
-    Jahr y = Jahr von S; Zeitraum der Person: max(01.01., Eintritt) .. min(31.12., Austritt).
-    IST_PT = PT der CATS-Einzelbuchungen der Person (MA_ID) im Jahr bis S, ohne IGNORIEREN (OFFEN zaehlt);
-    RATE_PT_AT = IST / Arbeitstage(Beginn .. S); FC_PT = IST + RATE x Arbeitstage(S+1 .. Ende);
-    SOLL_BIS_PT = ZIEL x AT(Beginn .. S) / AT(Beginn .. Ende); ABW_SOLL_PT = IST - SOLL_BIS;
-    QUOTE = FC / ZIEL; BEDARF_PT_AT = (ZIEL - IST) / AT(S+1 .. Ende); AMPEL nach JAHRESZIEL_UNTER/UEBER.
-    Nur Personen mit Ziel im Jahr; Interne entfallen bei INTERN_PERSONENBEZUG = FALSCH."""
+    """Jahresziele je Vertrag und Person (docs Kap. 13.12b), taeglich zum Stichtag S (letzter Buchungstag).
+    Ziele: tbl_Jahresziel-Zeilen mit MA_ID fuer das Jahr y von S (erster Eintrag je Vertrag+Person gilt); Vertrag
+    nicht storniert/inaktiv; Interne entfallen bei INTERN_PERSONENBEZUG = FALSCH.
+    Zeitraum: max(01.01., Vertragsbeginn, Zuordnung ab, Eintritt) .. min(31.12., Vertragsende, Zuordnung bis, Austritt)
+    (Zuordnung: aktive Zeilen von Vertrag+Person, fruehestes Ab / spaetestes Bis, leer = offen).
+    IST_PT = PT der CATS-Einzelbuchungen der Person auf diesem Vertrag im Jahr bis S; Tempo Jahr = IST / AT(Beginn..S);
+    Tempo 4 Wochen = Ist(S-27 .. S) / AT(max(Beginn, S-27) .. S); FC_PT / FC_4W_PT = IST + Tempo x AT(S+1 .. Ende);
+    SOLL_BIS_PT = Ziel x AT(Beginn..S) / AT(Beginn..Ende); QUOTE/QUOTE_4W = FC / Ziel; BEDARF = (Ziel-IST)/AT(S+1..Ende);
+    OFFEN_PT = offene (nicht zugeordnete) PT der Person im Jahr bis S (Hinweis); AMPEL = schlechteres Ergebnis der
+    beiden Hochrechnungen nach JAHRESZIEL_UNTER/UEBER. Monatsverlauf in ma_jahr.monat ("VID|MA|PERIODE")."""
     y = S.year
     j0, j1 = dt.date(y, 1, 1), dt.date(y, 12, 31)
     mas = {m["MA_ID"]: m for m in stamm["mitarbeiter"]}
+    vmap = {}
+    for v in stamm["vertrag"]:
+        if v.get("AKTIV") is not False and (v.get("STATUS") or "").upper() != "STORNIERT" and v["VERTRAG_ID"] not in vmap:
+            vmap[v["VERTRAG_ID"]] = v
+    einzel = stamm.get("cats_einzel", [])
     ma_jahr.monat = {}
     out = {}
-    for z in stamm.get("ma_jahresziel", []):
-        if z["JAHR"] != y or z["MA_ID"] in out:
+    s1 = S + dt.timedelta(days=1)
+    s28 = S - dt.timedelta(days=27)
+    for z in stamm.get("jahresziel", []):
+        vid, ma = z["VERTRAG_ID"], z.get("MA_ID")
+        key = "%s|%s" % (vid, ma)
+        if not ma or z["JAHR"] != y or key in out or vid not in vmap:
             continue
-        ma = z["MA_ID"]
         m = mas.get(ma, {})
         if not intern_personenbezug and m.get("MA_ART") == "INTERN":
             continue
-        von = max(j0, m.get("EINTRITT") or j0)
-        bis = min(j1, m.get("AUSTRITT") or j1)
-        ist = sum(r["PT"] for r in stamm.get("cats_einzel", []) if r["MA_ID"] == ma
-                  and r["VERTRAG_ID"] != "IGNORIEREN" and j0 <= r["DATUM"] <= S)
-        at_bisher = at(von, S) if S >= von else 0.0
-        s1 = S + dt.timedelta(days=1)
-        at_rest = at(max(s1, von), bis) if bis >= max(s1, von) else 0.0
-        at_ges = at(von, bis) if bis >= von else 0.0
-        rate = ist / at_bisher if at_bisher else None
-        fc = ist + (rate or 0.0) * at_rest
+        v = vmap[vid]
+        zs = [x for x in stamm["zuordnung"] if x["VERTRAG_ID"] == vid and x["MA_ID"] == ma and x.get("AKTIV") is not False]
+        ab = min((x["GUELTIG_AB"] or j0 for x in zs), default=j0)
+        zb = max((x["GUELTIG_BIS"] or j1 for x in zs), default=j1)
+        von = max(j0, v["START"] or j0, ab, m.get("EINTRITT") or j0)
+        bis = min(j1, v["ENDE"] or j1, zb, m.get("AUSTRITT") or j1)
+        mine = [r for r in einzel if r["MA_ID"] == ma and r["VERTRAG_ID"] == vid and j0 <= r["DATUM"] <= S]
+        ist = sum(r["PT"] for r in mine)
+        ist4 = sum(r["PT"] for r in mine if r["DATUM"] >= s28)
+        offen = sum(r["PT"] for r in einzel if r["MA_ID"] == ma and r["VERTRAG_ID"].startswith("OFFEN")
+                    and j0 <= r["DATUM"] <= S)
+        at_b = at(von, S) if S >= von else 0.0
+        r0 = max(s1, von)
+        at_r = at(r0, bis) if bis >= r0 else 0.0
+        at_g = at(von, bis) if bis >= von else 0.0
+        v4 = max(von, s28)
+        at_4 = at(v4, S) if S >= v4 else 0.0
+        rate = ist / at_b if at_b else None
+        rate4 = ist4 / at_4 if at_4 else None
+        fc = ist + (rate or 0.0) * at_r
+        fc4 = ist + (rate4 or 0.0) * at_r
         ziel = z["ZIEL_PT"]
-        soll = ziel * at_bisher / at_ges if at_ges else None
-        q = div(fc, ziel)
-        # Monatsverlauf (Vertrags-/Mitarbeiter-Dashboard): kumuliert je Monatsende me des Jahres
-        #   IST_KUM bis min(me, S) fuer Monate, die bis S begonnen haben; FC_KUM = IST + Tempo x AT(S+1 .. min(me, Ende))
-        #   fuer Monate mit me >= S; SOLL_KUM = Ziel x AT(Beginn .. min(me, Ende)) / AT(Beginn .. Ende)
+        soll = ziel * at_b / at_g if at_g else None
+        q, q4 = div(fc, ziel), div(fc4, ziel)
+        a1, a2 = bewerte_jz(q, sw), bewerte_jz(q4, sw)
         for mo in range(1, 13):
             m0 = dt.date(y, mo, 1)
             me = (dt.date(y + (mo == 12), mo % 12 + 1, 1) - dt.timedelta(days=1))
-            ik = sum(r["PT"] for r in stamm.get("cats_einzel", []) if r["MA_ID"] == ma
-                     and r["VERTRAG_ID"] != "IGNORIEREN" and j0 <= r["DATUM"] <= min(me, S)) if m0 <= S else None
-            if me >= S:
-                b = min(me, bis)
-                fk = ist + (rate or 0.0) * (at(max(s1, von), b) if b >= max(s1, von) else 0.0)
-            else:
-                fk = None
+            ik = sum(r["PT"] for r in mine if r["DATUM"] <= me) if m0 <= S else None
             b = min(me, bis)
-            sk = ziel * (at(von, b) if b >= von else 0.0) / at_ges if at_ges else None
-            ma_jahr.monat["%s|%d" % (ma, y * 100 + mo)] = {"IST_KUM": ik, "FC_KUM": fk, "SOLL_KUM": sk}
-        out[ma] = {"JAHR": y, "STICHTAG": S, "ZIEL_PT": ziel, "IST_PT": ist, "SOLL_BIS_PT": soll,
-                   "ABW_SOLL_PT": ist - soll if soll is not None else None, "RATE_PT_AT": rate, "FC_PT": fc,
-                   "QUOTE": q, "BEDARF_PT_AT": (ziel - ist) / at_rest if at_rest else None,
-                   "AMPEL": bewerte_jz(q, sw)}
+            rest = (at(r0, b) if b >= r0 else 0.0) if me >= S else None
+            fk = ist + (rate or 0.0) * rest if rest is not None else None
+            f4 = ist + (rate4 or 0.0) * rest if rest is not None else None
+            sk = ziel * (at(von, b) if b >= von else 0.0) / at_g if at_g else None
+            ma_jahr.monat["%s|%d" % (key, y * 100 + mo)] = {"IST_KUM": ik, "FC_KUM": fk, "FC4_KUM": f4, "SOLL_KUM": sk}
+        out[key] = {"JAHR": y, "STICHTAG": S, "ZIEL_PT": ziel, "IST_PT": ist, "SOLL_BIS_PT": soll,
+                    "ABW_SOLL_PT": ist - soll if soll is not None else None, "RATE_PT_AT": rate, "RATE_4W_PT_AT": rate4,
+                    "FC_PT": fc, "FC_4W_PT": fc4, "QUOTE": q, "QUOTE_4W": q4,
+                    "BEDARF_PT_AT": (ziel - ist) / at_r if at_r else None, "OFFEN_PT": offen,
+                    "AMPEL": a1 if RANG[a1] >= RANG[a2] else a2}
     return out
 
 

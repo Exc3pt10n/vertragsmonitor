@@ -304,11 +304,11 @@ Public Sub OpenMassnahme(ByVal vertragId As String, Optional ByVal massnahmeId A
     If saved Then modListen.RefreshMassnahmen
 End Sub
 
-' Jahresziele eines Vertrags; nach Aenderungen auf Wunsch neu berechnen (Ampeln, Liste, Dashboard)
-Public Sub OpenJahresziel(ByVal vertragId As String, Optional ByVal fuerMa As Boolean = False)
+' Jahresziele eines Vertrags (je Person); nach Aenderungen auf Wunsch neu berechnen (Ampeln, Liste, Dashboard)
+Public Sub OpenJahresziel(ByVal vertragId As String, Optional ByVal maId As String = "")
     Dim f As frmJahresziel, saved As Boolean, msg As String
     Set f = New frmJahresziel
-    f.OpenFor vertragId, Not modSecurity.CanEdit(), fuerMa
+    f.OpenFor vertragId, Not modSecurity.CanEdit(), maId
     saved = f.Saved
     Unload f
     If saved Then
@@ -385,13 +385,7 @@ Public Sub Btn_JahreszielAusDashboard()
         MsgBox modText.T("DB_KEINE_AUSWAHL"), vbInformation, modText.T("APP_TITEL")
         Exit Sub
     End If
-    ' Jahresziele gelten je Person: Person des Vertrags (Name DB_V_MA im Vertrags-Dashboard)
-    id = modDashboard.Auswahl("DB_V_MA")
-    If Len(id) = 0 Then
-        MsgBox modText.T("DB_V_KEINE_PERSON"), vbInformation, modText.T("APP_TITEL")
-        Exit Sub
-    End If
-    OpenJahresziel id, True
+    OpenJahresziel id
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_JahreszielAusDashboard"
@@ -411,22 +405,6 @@ Public Sub Btn_Jahresziele()
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_Jahresziele"
-End Sub
-
-' Startseite: Mitarbeiter auswaehlen, dann Jahresziele der Person pflegen
-Public Sub Btn_MaJahresziele()
-    Dim items As Variant, id As String
-    On Error GoTo EH
-    items = modMitarbeiter.ListMitarbeiter()
-    If IsEmpty(items) Then
-        MsgBox modText.T("MSG_KEINE_DATEN", modText.T("LBL_MITARBEITER")), vbInformation, modText.T("APP_TITEL")
-        Exit Sub
-    End If
-    id = PickFromList(modText.T("FRM_AUSWAHL_MITARBEITER"), items, "65 pt;160 pt;70 pt;55 pt;70 pt")
-    If Len(id) > 0 Then OpenJahresziel id, True
-    Exit Sub
-EH:
-    modErr.Handle "modUI", "Btn_MaJahresziele"
 End Sub
 
 Public Sub Btn_ListeMaJahresziele()
@@ -852,7 +830,7 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         Array("btnVertragNeu", "BTN_VERTRAG_NEU", "modUI.Btn_VertragNeu"), _
         Array("btnVertragBearbeiten", "BTN_VERTRAG_BEARBEITEN", "modUI.Btn_VertragBearbeiten"), _
         Array("btnVerlaengerung", "BTN_VERLAENGERUNG", "modUI.Btn_Verlaengerung"), _
-        Array("btnMaJahresziele", "BTN_MA_JAHRESZIELE_PFLEGEN", "modUI.Btn_MaJahresziele"), _
+        Array("btnJahresziele", "BTN_MA_JAHRESZIELE_PFLEGEN", "modUI.Btn_Jahresziele"), _
         Array("btnFcOverride", "BTN_FC_OVERRIDE", "modUI.Btn_FcOverride"), _
         Array("btnRegeln", "BTN_REGELN", "modUI.Btn_ListeRegeln"), _
         Array("btnProjektNeu", "BTN_PROJEKT_NEU", "modUI.Btn_ProjektNeu"), _

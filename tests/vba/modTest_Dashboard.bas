@@ -260,6 +260,7 @@ Private Sub PruefeVertrag(ByVal g As Variant, ByVal vid As String)
                         Case "AMPEL": actual = TabAnzahl("DB_V_TAB_AMPEL")
                         Case "KOND": actual = TabAnzahl("DB_V_TAB_KOND")
                         Case "JAHR": actual = TabAnzahl("DB_V_TAB_JAHR")
+                        Case "MJ": actual = TabAnzahl("DB_V_TAB_MJ")
                         Case Else: actual = Kategorien("Z5")
                     End Select
                     AssertEqual CLng(wert), actual, vid & " Anzahl " & key
@@ -283,8 +284,9 @@ Private Function JahrSpalte(ByVal feld As String) As Long
     Select Case feld
         Case "ISTKUM": JahrSpalte = 1
         Case "FCKUM": JahrSpalte = 2
-        Case "ZIEL": JahrSpalte = 3
-        Case "SOLL": JahrSpalte = 4
+        Case "FC4KUM": JahrSpalte = 3
+        Case "ZIEL": JahrSpalte = 4
+        Case "SOLL": JahrSpalte = 5
     End Select
 End Function
 

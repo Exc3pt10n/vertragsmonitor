@@ -643,17 +643,17 @@ VL_ERR_HAT_NACHFOLGER;Vertrag {0} hat bereits den Folgevertrag {1}.
 IMP_ZU_GELOESCHT;Personenzuordnung {0} auf {1} ist in SAP gelöscht und wird nicht importiert. Eine bereits vorhandene Zuordnung bitte im Vertrag beenden.
 AMP_JAHRESZIEL_UEBER;Forecast {3}: {0} PT zum 31.12. = {2} des Jahresziels ({1} PT) – Überschreitung
 AMP_JAHRESZIEL_UNTER;Forecast {3}: {0} PT zum 31.12. = nur {2} des Jahresziels ({1} PT) – Rest verfällt
-FRM_JAHRESZIEL;Jahresziele PT
+FRM_JAHRESZIEL;Jahresziele PT je Person
 JZ_JAHR;Jahr
 JZ_ZIEL;Ziel PT
 JZ_ERR_JAHR;Jahr {0} ist kein gültiges Kalenderjahr.
 JZ_ERR_LAUFZEIT;Jahr {0} liegt außerhalb der Vertragslaufzeit ({1} bis {2}).
 JZ_ERR_NEGATIV;Das Ziel PT darf nicht negativ sein.
-JZ_ERR_DOPPELT;Für {0} gibt es bereits ein Jahresziel – bitte den vorhandenen Eintrag bearbeiten.
-JZ_SUMME;Summe von {0} Jahreszielen: {1} PT, Budget des Vertrags: {2} PT.
+JZ_ERR_DOPPELT;Für diese Person gibt es {0} bereits ein Jahresziel – bitte den vorhandenen Eintrag bearbeiten.
+JZ_SUMME;Summe von {0} Jahreszielen (alle Personen und Jahre): {1} PT, Budget des Vertrags: {2} PT.
 JZ_SUMME_ABWEICHUNG;Abweichung zum Budget: {0} PT.
 JZ_SUMME_OHNE_BUDGET;Summe von {0} Jahreszielen: {1} PT (Vertrag ohne Budget PT).
-JZ_INFO_NEU;Neues Jahresziel: Jahr und Ziel PT eingeben. Ist und Forecast erscheinen nach der nächsten Neuberechnung.
+JZ_INFO_NEU;Neues Jahresziel: Person, Jahr und Ziel PT eingeben. Ist und Hochrechnung erscheinen nach der nächsten Neuberechnung.
 JZ_INFO_BEARBEITEN;Jahresziel {0} bearbeiten.
 JZ_GESPEICHERT;Jahresziel {0} gespeichert. Ist und Forecast erscheinen nach der Neuberechnung.
 JZ_LOESCHEN_FRAGE;Jahresziel {0} löschen?
@@ -745,13 +745,13 @@ JZ_MA_HINWEIS;Ist zählt alle CATS-Buchungen der Person im Jahr (auf allen Vertr
 JZ_ERR_BESCHAEFTIGUNG;Jahr {0} liegt außerhalb von Eintritt und Austritt des Mitarbeiters.
 BTN_MA_JAHRESZIELE_PFLEGEN;Jahresziele pflegen
 BTN_LISTE_MA_JAHRESZIELE;Jahresziele
-LISTE_MA_JAHRESZIELE;Jahresziele je Mitarbeiter – Ist bis zum letzten Buchungstag, Hochrechnung zum 31.12.
+LISTE_MA_JAHRESZIELE;Jahresziele je Vertrag und Person – Ist bis zum letzten Buchungstag, Hochrechnungen zum Jahresende
 LMJ_IST;Ist PT
 LMJ_SOLL;Soll bis Stichtag
 LMJ_ABW;Vorsprung/Rückstand PT
 LMJ_TEMPO;Tempo PT/AT
 LMJ_STICHTAG;Letzter Buchungstag
-LMJ_HINWEIS;Laufender Monat vorläufig (nicht genehmigte Stunden fehlen ggf.) – Stand {0}. Doppelklick öffnet die Pflege der Ziele.
+LMJ_HINWEIS;Laufender Monat vorläufig (nicht erfasste oder genehmigte Stunden fehlen) – offene Stunden zählen nicht, bitte klären. Stand {0}. Doppelklick öffnet die Pflege.
 DB_A_MJ_ZIEL;Jahresziel PT
 DB_A_MJ_IST;Ist bis heute
 DB_A_MJ_FC;Hochrechnung 31.12.
@@ -761,3 +761,13 @@ DB_V_MJ_IST;Ist bis Stichtag
 DB_V_MJ_SOLL;Soll bis Stichtag
 DB_V_MJ_ABW;Vorsprung/Rückstand
 DB_V_S_HOCHRECHNUNG;Hochrechnung
+JZ_PERSON;Person
+JZ_ERR_PERSON;Person {0} ist dem Vertrag nicht zugeordnet.
+JZ_OHNE_PERSON;(ohne Person – bitte Person wählen)
+JZ_KEINE_PERSON;Dem Vertrag ist keine Person zugeordnet – zuerst im Vertrag eine Zuordnung anlegen.
+LMJ_PERSON_ID;Person
+LMJ_FC_JAHR;Hochrechnung (Tempo Jahr)
+LMJ_FC_4W;Hochrechnung (Tempo 4 Wochen)
+LMJ_QUOTE_JAHR;Ziel erreicht (Jahr)
+LMJ_QUOTE_4W;Ziel erreicht (4 Wochen)
+LMJ_OFFEN;Offene PT (zählen nicht)

@@ -517,3 +517,17 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
    Seite 3 Ist bis Stichtag, Soll, Vorsprung/Rückstand, nötig PT/AT, letzter Buchungstag (inkl. laufendem Monat) und
    Diagramm. Button „Jahresziele“ öffnet die Pflege der Person. Vertrag ohne Person/Ziel: Hinweistext.
 4. Management-Dashboard Zeile 12: Summen über alle Personen mit Ziel.
+
+## Jahresziele je Vertrag und Person (ersetzt die beiden vorigen Abschnitte zu Jahreszielen)
+
+`modBootstrap` muss **nicht** neu importiert werden. Schema 15.
+
+1. `Build_Run` in der **Pilotmappe**. Im Build-Protokoll steht ggf. „INFO: Jahresziele: … übernommen … nicht eindeutig“
+   – nicht eindeutige Altziele bitte von Hand neu pflegen. Kompilieren, `Test_RunAll`, `Test_Handtest`, `Test_Performance`.
+2. Startseite → Pflegen → **Jahresziele pflegen** → externen Vertrag wählen: Person ist vorbelegt → Jahr 2026, Ziel PT →
+   Speichern. Dann deinen **internen Vertrag**: je Person ein Ziel. Schließen → neu berechnen.
+3. Startseite → Auswertungen → **Jahresziele**: je Vertrag und Person Ist (inkl. laufendem Monat), Soll, Vorsprung/
+   Rückstand, Hochrechnung (Jahr) und (4 Wochen), Ziel erreicht in %, nötig PT/AT, offene PT, letzter Buchungstag.
+   Kontrolle: Ist = Summe der Buchungen der Person mit diesem Vertrag in `D_CATS` im Jahr (Spalte PT).
+4. Vertrags-Dashboard des internen Vertrags: Kopf Summe beider Ziele; Seite 3 Tabelle mit beiden Personen, Diagramm.
+5. Mitarbeiter-Dashboard einer Person, Management-Dashboard Zeile 12 (Filter ändern → Werte ändern sich).

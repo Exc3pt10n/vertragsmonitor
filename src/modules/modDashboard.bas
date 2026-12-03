@@ -370,22 +370,25 @@ Private Sub Kachel(ByVal ws As Worksheet, ByVal addr As String, ByVal caption As
     r.Rows(4).Font.Color = RGB(118, 118, 118)
 End Sub
 
-' Zeile 12: Jahresziele je Mitarbeiter (tbl_MA_Jahr, alle Personen mit Ziel, Kap. 13.12b) - unabhaengig vom Filter
+' Zeile 12: Jahresziele je Vertrag und Person (tbl_MA_Jahr, Kap. 13.12b) ueber die gefilterten Vertraege
 Private Sub Jahresziele(ByVal ws As Worksheet)
-    Dim cnt As String
+    Dim summe As String, mz As String, cnt As String
+    summe = "SUM(" & MaskeN() & "*SUMIFS(" & TC(T_MA_JAHR, "{C}") & "," & TC(T_MA_JAHR, COL_VERTRAG_ID) & "," & _
+            K(COL_VERTRAG_ID) & "))"
+    ' Maske je Zeile von tbl_MA_Jahr: Vertrag gehoert zur Auswahl
+    mz = "XLOOKUP(" & TC(T_MA_JAHR, COL_VERTRAG_ID) & "," & K(COL_VERTRAG_ID) & "," & MaskeN() & ",0)"
     SetF ws, "B12", "LET(y_,MAX(" & TC(T_MA_JAHR, COL_JAHR) & ")," & Q(modText.T("DB_JZ_TITEL")) & _
          "&IF(y_=0,"""","" ""&y_))"
     ws.Range("B12").Font.Bold = True
     ws.Range("D12").Value = modText.T("SP_ZIEL_PT")
-    SetF ws, "E12", "SUM(IF(" & TC(T_MA_JAHR, COL_ZIEL_PT) & "="""",0," & TC(T_MA_JAHR, COL_ZIEL_PT) & "))", _
-         PFX & "K_JZ_ZIEL", "#,##0"
+    SetF ws, "E12", Replace(summe, "{C}", COL_ZIEL_PT), PFX & "K_JZ_ZIEL", "#,##0"
     ws.Range("F12").Value = modText.T("SP_FC_PT_JAHR")
-    SetF ws, "G12", "SUM(IF(" & TC(T_MA_JAHR, COL_FC_PT) & "="""",0," & TC(T_MA_JAHR, COL_FC_PT) & "))", PFX & "K_JZ_FC", "#,##0"
+    SetF ws, "G12", Replace(summe, "{C}", COL_FC_PT), PFX & "K_JZ_FC", "#,##0"
     ws.Range("H12").Value = modText.T("SP_FC_QUOTE_ZIEL")
     SetF ws, "I12", "IF(" & PFX & "K_JZ_ZIEL=0,""""," & PFX & "K_JZ_FC/" & PFX & "K_JZ_ZIEL)", PFX & "K_JZ_QUOTE", "0%"
-    ' gelbe/rote Personen mit Hochrechnung unter bzw. ueber dem Ziel
-    cnt = "SUM(((" & TC(T_MA_JAHR, COL_AMPEL) & "=""GELB"")+(" & TC(T_MA_JAHR, COL_AMPEL) & "=""ROT""))*IFERROR((" & _
-          TC(T_MA_JAHR, COL_QUOTE) & "{OP}1)*(" & TC(T_MA_JAHR, COL_QUOTE) & "<>""""),0))"
+    ' gelbe/rote Ziele (Vertrag+Person) mit Hochrechnung unter bzw. ueber dem Ziel
+    cnt = "IFERROR(SUM(" & mz & "*((" & TC(T_MA_JAHR, COL_AMPEL) & "=""GELB"")+(" & TC(T_MA_JAHR, COL_AMPEL) & _
+          "=""ROT""))*IFERROR((" & TC(T_MA_JAHR, COL_QUOTE) & "{OP}1)*(" & TC(T_MA_JAHR, COL_QUOTE) & "<>""""),0)),0)"
     ws.Range("J12").Value = modText.T("DB_JZ_UNTER")
     SetF ws, "K12", Replace(cnt, "{OP}", "<"), PFX & "K_JZ_UNTER", "0"
     ws.Range("L12").Value = modText.T("DB_JZ_UEBER")
@@ -753,14 +756,15 @@ Public Sub BuildVertrag()
     mSchritt = "Diagramme": VertragDiagramme ws
     mSchritt = "Tabellen": VertragTabellen ws
     mSchritt = "Jahresverlauf": VertragJahr ws
-    mSchritt = "Druck": Druck ws, 110, modText.T("DB_V_TITEL"), 52, 91
+    mSchritt = "Druck": Druck ws, 120, modText.T("DB_V_TITEL"), 52, 91
     mSchritt = "Schutz": Schutz ws
     mSchritt = ""
 End Sub
 
-' Wert aus tbl_MA_Jahr fuer die Person des gewaehlten Vertrags
-Private Function MJV(ByVal col As String) As String
-    MJV = WertF(T_MA_JAHR, COL_MA_ID, col, PFX_V & "MA")
+' Summe einer Spalte von tbl_MA_Jahr ueber die Personen des gewaehlten Vertrags ("" ohne Jahresziel)
+Private Function MJS(ByVal col As String) As String
+    MJS = "IF(COUNTIF(" & TC(T_MA_JAHR, COL_VERTRAG_ID) & "," & NAME_V_SEL & ")=0,"""",SUMIFS(" & TC(T_MA_JAHR, col) & _
+          "," & TC(T_MA_JAHR, COL_VERTRAG_ID) & "," & NAME_V_SEL & "))"
 End Function
 
 Private Function VW(ByVal col As String) As String
@@ -805,14 +809,9 @@ Private Sub VertragKopf(ByVal ws As Worksheet, ByVal alt As String)
     Feld ws, "K7", modText.T("DB_V_MAX_PT"), VWV(COL_MAX_PT), "#,##0.0"
     Feld ws, "K8", modText.T("DB_V_MAX_EUR"), VWV(COL_MAX_EUR), "#,##0"
     ' Jahresziel des Jahres von D (Kap. 13a)
-    ' Person des Vertrags (eine Person je Bestellposition): aktive Zuordnung mit spaetestem Beginn
-    SetF ws, "AL5", "LET(f_,(" & TC(T_ZUORDNUNG, COL_VERTRAG_ID) & "=" & NAME_V_SEL & ")*(" & TC(T_ZUORDNUNG, COL_AKTIV) & _
-         "<>FALSE),IFERROR(TAKE(SORTBY(FILTER(" & TC(T_ZUORDNUNG, COL_MA_ID) & ",f_),FILTER(" & TC(T_ZUORDNUNG, COL_GUELTIG_AB) & _
-         ",f_),-1),1)&"""",""""))", PFX_V & "MA"
-    ws.Range("AL:AL").EntireColumn.Hidden = True
-    ' Jahresziel der Person zum letzten Buchungstag (tbl_MA_Jahr, Kap. 13.12b)
-    Feld ws, "H9", modText.T("DB_V_JAHRESZIEL"), MJV(COL_ZIEL_PT), "#,##0.0", PFX_V & "K_MJ_ZIEL"
-    Feld ws, "K9", modText.T("DB_V_JAHR_FC"), MJV(COL_FC_PT), "#,##0.0", PFX_V & "K_MJ_FC"
+    ' Jahresziel des Vertrags = Summe ueber seine Personen, zum letzten Buchungstag (tbl_MA_Jahr, Kap. 13.12b)
+    Feld ws, "H9", modText.T("DB_V_JAHRESZIEL"), MJS(COL_ZIEL_PT), "#,##0.0", PFX_V & "K_MJ_ZIEL"
+    Feld ws, "K9", modText.T("DB_V_JAHR_FC"), MJS(COL_FC_PT), "#,##0.0", PFX_V & "K_MJ_FC"
     Feld ws, "B10", modText.T("SP_MITARBEITER"), VW(COL_MA_NAMEN)
     Feld ws, "B11", modText.T("SP_AMPEL_GRUND"), VW(COL_AMPEL_GRUND)
     ws.Range("C10:C11").Font.Bold = False
@@ -891,57 +890,74 @@ Private Sub VertragHelpers(ByVal ws As Worksheet)
     ws.Range("P:AE").EntireColumn.Hidden = True
 End Sub
 
-' Jahresziel der Person des Vertrags: Kennzahlen zum letzten Buchungstag und Monatsverlauf (tbl_MA_Jahr_Monat):
-' Ist kumuliert, Hochrechnung, Ziel, Soll nach Arbeitstagen. Hilfsspalten AG..AK, Spezifikation reference_dashboard (DBV_JAHR).
-Private Sub VertragJahr(ByVal ws As Worksheet)
-    Dim f As String, ma As String, ch As Chart
-    ma = PFX_V & "MA"
-    ws.Range("AG4").Resize(1, 5).Value = Array("Monat", "Ist kum", "FC kum", "Ziel", "Soll")
+' Jahresziele des Vertrags (je Person, Summe) zum letzten Buchungstag: Kennzahlen, Tabelle je Person und Monatsverlauf
+' (tbl_MA_Jahr_Monat, Summe ueber die Personen). Hilfsspalten AG..AL, Spezifikation reference_dashboard (DBV_JAHR).
+Private Sub VertragJahr(ws As Worksheet)
+    Dim y As String, f As String, ch As Chart, jzLet As String, keine As String
+    keine = Q(modText.T("DB_KEINE"))
+    ws.Range("AG4").Resize(1, 6).Value = Array("Monat", "Ist kum", "FC kum", "FC 4W kum", "Ziel", "Soll")
     ws.Range("AG5").Resize(12, 1).NumberFormat = "dd.mm.yyyy"
-    f = "f_," & TC(T_MA_JAHR_MONAT, COL_MA_ID) & "=" & ma & ",p_," & TC(T_MA_JAHR_MONAT, COL_PERIODE) & ","
-    SetF ws, "AG5", "LET(" & f & "IFERROR(LET(q_,SORT(FILTER(p_,f_)),DATE(INT(q_/100),MOD(q_,100)+1,0)),NA()))"
+    ' y_ = Jahr der Ziele des Vertrags, ps_ = Periode des letzten Buchungstags, p_ = 12 Perioden
+    jzLet = "m_," & TC(T_MA_JAHR, COL_VERTRAG_ID) & "=" & NAME_V_SEL & ",n_,SUM(--m_),y_,IF(n_=0,YEAR(TODAY())," & _
+         "MAX(FILTER(" & TC(T_MA_JAHR, COL_JAHR) & ",m_))),s_,IF(n_=0,0,MAX(FILTER(" & TC(T_MA_JAHR, COL_STICHTAG) & _
+         ",m_))),ps_,YEAR(s_)*100+MONTH(s_),p_,y_*100+SEQUENCE(12),"
+    f = "SUMIFS(" & TC(T_MA_JAHR_MONAT, "{C}") & "," & TC(T_MA_JAHR_MONAT, COL_VERTRAG_ID) & "," & NAME_V_SEL & "," & _
+        TC(T_MA_JAHR_MONAT, COL_PERIODE) & ",p_)"
+    SetF ws, "AG5", "LET(" & jzLet & "IF(n_=0,NA()+p_,EOMONTH(DATE(y_,SEQUENCE(12),1),0)))"
     AddSpillName ws, PFX_V & "C_J_MONAT", "AG5"
-    SetF ws, "AH5", MjmSpalte(f, COL_IST_KUM)
+    SetF ws, "AH5", "LET(" & jzLet & "IF((n_=0)+(p_>ps_),NA()," & Replace(f, "{C}", COL_IST_KUM) & "))"
     AddSpillName ws, PFX_V & "C_J_IST", "AH5"
-    SetF ws, "AI5", MjmSpalte(f, COL_FC_KUM)
+    SetF ws, "AI5", "LET(" & jzLet & "IF((n_=0)+(p_<ps_),NA()," & Replace(f, "{C}", COL_FC_KUM) & "))"
     AddSpillName ws, PFX_V & "C_J_FC", "AI5"
-    SetF ws, "AJ5", "LET(" & f & "z_," & MJV(COL_ZIEL_PT) & ",IFERROR(IF(z_="""",NA(),z_)+0*SORT(FILTER(p_,f_)),NA()))"
-    AddSpillName ws, PFX_V & "C_J_ZIEL", "AJ5"
-    SetF ws, "AK5", MjmSpalte(f, COL_SOLL_KUM)
-    AddSpillName ws, PFX_V & "C_J_SOLL", "AK5"
-    ws.Range("AG:AK").EntireColumn.Hidden = True
+    SetF ws, "AJ5", "LET(" & jzLet & "IF((n_=0)+(p_<ps_),NA()," & Replace(f, "{C}", COL_FC4_KUM) & "))"
+    AddSpillName ws, PFX_V & "C_J_FC4", "AJ5"
+    SetF ws, "AK5", "LET(" & jzLet & "IF(n_=0,NA()+p_,SUMIFS(" & TC(T_MA_JAHR, COL_ZIEL_PT) & "," & TC(T_MA_JAHR, COL_VERTRAG_ID) & _
+         "," & NAME_V_SEL & ")+0*p_))"
+    AddSpillName ws, PFX_V & "C_J_ZIEL", "AK5"
+    SetF ws, "AL5", "LET(" & jzLet & "IF(n_=0,NA()+p_," & Replace(f, "{C}", COL_SOLL_KUM) & "))"
+    AddSpillName ws, PFX_V & "C_J_SOLL", "AL5"
+    ws.Range("AG:AL").EntireColumn.Hidden = True
 
     Ueberschrift ws, "B92", modText.T("DB_V_JAHRESVERLAUF")
-    ' Kurztext: Name - Ziel / Hochrechnung (Quote), sonst Hinweis
-    SetF ws, "F92", "LET(m_," & ma & ",z_," & MJV(COL_ZIEL_PT) & ",n_," & MJV(COL_NAME) & ",fc_," & MJV(COL_FC_PT) & _
-         ",IF(m_=""""," & Q(modText.T("DB_V_KEINE_PERSON")) & ",IF(z_=""""," & Q(modText.T("DB_V_KEIN_JAHRESZIEL")) & _
-         ",n_&"": ""&TEXT(fc_,""#,##0.0"")&"" / ""&TEXT(z_,""#,##0.0"")&"" PT (""&IF(z_=0,""-"",TEXT(fc_/z_,""0%""))&"")"")))"
+    SetF ws, "F92", "LET(z_," & MJS(COL_ZIEL_PT) & ",fc_," & MJS(COL_FC_PT) & ",IF(z_=""""," & _
+         Q(modText.T("DB_V_KEIN_JAHRESZIEL")) & "," & Q(modText.T("DB_V_JAHR_KURZ") & " ") & _
+         "&TEXT(fc_,""#,##0.0"")&"" / ""&TEXT(z_,""#,##0.0"")&"" PT (""&IF(z_=0,""-"",TEXT(fc_/z_,""0%""))&"")""))"
     ws.Range("F92").Font.Bold = True
-    Feld ws, "B93", modText.T("DB_V_MJ_IST"), MJV(COL_IST_PT), "#,##0.0", PFX_V & "K_MJ_IST"
-    Feld ws, "E93", modText.T("DB_V_MJ_SOLL"), MJV(COL_SOLL_BIS_PT), "#,##0.0", PFX_V & "K_MJ_SOLL"
-    Feld ws, "H93", modText.T("DB_V_MJ_ABW"), MJV(COL_ABW_SOLL_PT), "+#,##0.0;-#,##0.0;0.0", PFX_V & "K_MJ_ABW"
-    Feld ws, "K93", modText.T("SP_BEDARF_PT_AT"), MJV(COL_BEDARF_PT_AT), "0.00", PFX_V & "K_MJ_BEDARF"
-    Feld ws, "B94", modText.T("LMJ_STICHTAG"), MJV(COL_STICHTAG), "dd.mm.yyyy"
-    Set ch = NewChart(ws, ws.Range("B95:M108"), "chtJahr", modText.T("DB_V_C_JAHR"))
+    Feld ws, "B93", modText.T("DB_V_MJ_IST"), MJS(COL_IST_PT), "#,##0.0", PFX_V & "K_MJ_IST"
+    Feld ws, "E93", modText.T("DB_V_MJ_SOLL"), MJS(COL_SOLL_BIS_PT), "#,##0.0", PFX_V & "K_MJ_SOLL"
+    Feld ws, "H93", modText.T("DB_V_MJ_ABW"), MJS(COL_ABW_SOLL_PT), "+#,##0.0;-#,##0.0;0.0", PFX_V & "K_MJ_ABW"
+    Feld ws, "K93", modText.T("SP_BEDARF_PT_AT"), MJS(COL_BEDARF_PT_AT), "0.00", PFX_V & "K_MJ_BEDARF"
+    Feld ws, "B94", modText.T("LMJ_STICHTAG"), "IF(COUNTIF(" & TC(T_MA_JAHR, COL_VERTRAG_ID) & "," & NAME_V_SEL & _
+         ")=0,"""",MAXIFS(" & TC(T_MA_JAHR, COL_STICHTAG) & "," & TC(T_MA_JAHR, COL_VERTRAG_ID) & "," & NAME_V_SEL & "))", _
+         "dd.mm.yyyy"
+    Feld ws, "E94", modText.T("LMJ_FC_4W"), MJS(COL_FC_4W_PT), "#,##0.0", PFX_V & "K_MJ_FC4"
+    Feld ws, "H94", modText.T("LMJ_OFFEN"), MJS(COL_OFFEN_PT), "#,##0.0", PFX_V & "K_MJ_OFFEN"
+    ' Tabelle je Person (hoechstens 6)
+    Kopfzeile ws, ws.Range("B96"), Array("SP_NAME", "SP_ZIEL_PT", "LMJ_IST", "LMJ_SOLL", "LMJ_ABW", "LMJ_FC_JAHR", _
+                                         "LMJ_FC_4W", "SP_AMPEL")
+    SetF ws, "B97", "LET(m_," & TC(T_MA_JAHR, COL_VERTRAG_ID) & "=" & NAME_V_SEL & ",IF(SUM(--m_)=0," & keine & _
+         ",TAKE(SORTBY(FILTER(HSTACK(" & TC(T_MA_JAHR, COL_NAME) & "&""""," & TC(T_MA_JAHR, COL_ZIEL_PT) & "," & _
+         TC(T_MA_JAHR, COL_IST_PT) & "," & Blank(TC(T_MA_JAHR, COL_SOLL_BIS_PT)) & "," & Blank(TC(T_MA_JAHR, COL_ABW_SOLL_PT)) & _
+         "," & TC(T_MA_JAHR, COL_FC_PT) & "," & TC(T_MA_JAHR, COL_FC_4W_PT) & "," & AmpelF(TC(T_MA_JAHR, COL_AMPEL)) & "),m_)," & _
+         "FILTER(" & TC(T_MA_JAHR, COL_NAME) & "&"""",m_),1),6)))", PFX_V & "TAB_MJ"
+    ws.Range("C97").Resize(6, 6).NumberFormat = "#,##0.0"
+    modListen.AmpelFormat ws.Range("I97").Resize(6, 1)
+    Set ch = NewChart(ws, ws.Range("B104:M118"), "chtJahr", modText.T("DB_V_C_JAHR"))
     AddSerie ch, modText.T("DB_V_S_IST"), PFX_V & "C_J_IST", PFX_V & "C_J_MONAT", RGB(31, 78, 121)
-    AddSerie ch, modText.T("DB_V_S_HOCHRECHNUNG"), PFX_V & "C_J_FC", PFX_V & "C_J_MONAT", RGB(68, 114, 196)
+    AddSerie ch, modText.T("LMJ_FC_JAHR"), PFX_V & "C_J_FC", PFX_V & "C_J_MONAT", RGB(68, 114, 196)
+    AddSerie ch, modText.T("LMJ_FC_4W"), PFX_V & "C_J_FC4", PFX_V & "C_J_MONAT", RGB(237, 125, 49)
     AddSerie ch, modText.T("DB_V_S_JAHRESZIEL"), PFX_V & "C_J_ZIEL", PFX_V & "C_J_MONAT", RGB(192, 0, 0)
     AddSerie ch, modText.T("DB_V_S_SOLL"), PFX_V & "C_J_SOLL", PFX_V & "C_J_MONAT", RGB(112, 173, 71)
     ch.ChartType = xlLine
     LinienStil ch, 2, msoLineDash
     LinienStil ch, 3, msoLineDash
-    LinienStil ch, 4, msoLineRoundDot
+    LinienStil ch, 4, msoLineDash
+    LinienStil ch, 5, msoLineRoundDot
     Achse ch, "#,##0"
-    ws.Range("B109").Value = modText.T("DB_V_JAHR_HINWEIS")
-    ws.Range("B109").Font.Size = 8
-    ws.Range("B109").Font.Color = RGB(118, 118, 118)
+    ws.Range("B119").Value = modText.T("DB_V_JAHR_HINWEIS")
+    ws.Range("B119").Font.Size = 8
+    ws.Range("B119").Font.Color = RGB(118, 118, 118)
 End Sub
-
-' Spalte aus tbl_MA_Jahr_Monat fuer die Person, nach Periode sortiert; leere Werte als #NV (Punkt nicht zeichnen)
-Private Function MjmSpalte(ByVal f As String, ByVal col As String) As String
-    MjmSpalte = "LET(" & f & "c_," & TC(T_MA_JAHR_MONAT, col) & ",IFERROR(SORTBY(FILTER(IF(c_="""",NA(),c_),f_)," & _
-                "FILTER(p_,f_),1),NA()))"
-End Function
 
 ' Korridor: i + (KUM_PT - i) x (Grenze - i) / (FC_PT_ENDE - i), nur an Forecast-Punkten
 Private Function Korridor(ByVal anschluss As String, ByVal grenzeCol As String) As String
@@ -1234,8 +1250,16 @@ Private Function AW(ByVal col As String) As String
     AW = WertF(T_MA_KENNZAHL, COL_MA_ID, col, MaId())
 End Function
 
+' Summe einer Spalte von tbl_MA_Jahr ueber die Vertraege der Person ("" ohne Jahresziel)
 Private Function MJ(ByVal col As String) As String
-    MJ = WertF(T_MA_JAHR, COL_MA_ID, col, MaId())
+    MJ = "IF(COUNTIF(" & TC(T_MA_JAHR, COL_MA_ID) & "," & MaId() & ")=0,"""",SUMIFS(" & TC(T_MA_JAHR, col) & "," & _
+         TC(T_MA_JAHR, COL_MA_ID) & "," & MaId() & "))"
+End Function
+
+' schlechteste Jahresziel-Ampel der Person
+Private Function MJAmpel() As String
+    MJAmpel = "LET(a_,IFERROR(FILTER(" & TC(T_MA_JAHR, COL_AMPEL) & "," & TC(T_MA_JAHR, COL_MA_ID) & "=" & MaId() & "),"""")," & _
+              "IF(OR(a_=""ROT""),""ROT"",IF(OR(a_=""GELB""),""GELB"",IF(OR(a_=""GRUEN""),""GRUEN"",IF(OR(a_=""NA""),""NA"","""")))))"
 End Function
 
 Private Function MW(ByVal col As String) As String
@@ -1286,8 +1310,9 @@ Private Sub MaKopf(ByVal ws As Worksheet, ByVal alt As String)
     Feld ws, "B10", modText.T("DB_A_MJ_ZIEL"), MJ(COL_ZIEL_PT), "#,##0.0", n & "MJ_ZIEL"
     Feld ws, "E10", modText.T("DB_A_MJ_IST"), MJ(COL_IST_PT), "#,##0.0", n & "MJ_IST"
     Feld ws, "H10", modText.T("DB_A_MJ_FC"), MJ(COL_FC_PT), "#,##0.0", n & "MJ_FC"
-    Feld ws, "K10", modText.T("SP_FC_QUOTE_ZIEL"), MJ(COL_QUOTE), "0%", n & "MJ_QUOTE"
-    SetF ws, "M10", AmpelF(MJ(COL_AMPEL))
+    Feld ws, "K10", modText.T("SP_FC_QUOTE_ZIEL"), "LET(z_," & MJ(COL_ZIEL_PT) & ",f_," & MJ(COL_FC_PT) & _
+         ",IF(OR(z_="""",z_=0),"""",f_/z_))", "0%", n & "MJ_QUOTE"
+    SetF ws, "M10", AmpelF(MJAmpel())
     modListen.AmpelFormat ws.Range("M10")
 End Sub
 

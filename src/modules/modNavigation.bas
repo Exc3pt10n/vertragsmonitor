@@ -59,7 +59,8 @@ Public Sub OnDoubleClick(ByVal sh As Object, ByVal target As Range, ByRef cancel
         Case modListen.SHEET_L_RISIKEN, modListen.SHEET_L_AUSLAUF: modUI.OpenVertragDashboard key   ' Auswertung
         Case modListen.SHEET_L_JAHRESZIELE: modUI.OpenJahresziel key
         Case modListen.SHEET_L_REGELN: modUI.OpenRegel key
-        Case modListen.SHEET_L_MA_JAHRESZIELE: modUI.OpenJahresziel key, True
+        Case modListen.SHEET_L_MA_JAHRESZIELE
+            modUI.OpenJahresziel key, CStr(sh.Cells(target.Row, tbl.Range.Column + modListen.LMJ_COL_MA - 1).Value)
     End Select
     Exit Sub
 EH:

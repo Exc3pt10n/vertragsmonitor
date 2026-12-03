@@ -180,27 +180,29 @@ Die Werte des Jahres von `D` stehen zusätzlich in `tbl_Kennzahl` (`JAHR`, `JAHR
 `L_Jahresziele` und das Vertrags-Dashboard. Der Forecast selbst bleibt unverändert (Tempo aus dem Ist); das
 Jahresziel ist der Maßstab, an dem er gemessen wird.
 
-### 13.12b Jahresziele je Mitarbeiter, täglich (Pilot-Erkenntnis 03.12.2026)
-Jede Person – intern oder extern – hat ein PT-Ziel je Kalenderjahr (`tbl_MA_Jahresziel`, Maske `frmJahresziel` im
-Modus Mitarbeiter). Ausgewertet wird **täglich** zum **Stichtag S = letzter Buchungstag in `tbl_CATS`** (höchstens
-heute), also einschließlich des laufenden Monats – unabhängig vom monatlichen Datenstand der übrigen Kennzahlen.
-Ergebnis `tbl_MA_Jahr` (Spezifikation `tools/reference_calc.py`, Funktion `ma_jahr`):
+### 13.12b Jahresziele je Vertrag und Person, täglich (Entscheidung 03.12.2026)
+Das Jahresziel hängt an **Vertrag + Person** (`tbl_Jahresziel`: `VERTRAG_ID`, `MA_ID`, `JAHR`, `ZIEL_PT`). Externe:
+eine Person je Bestellposition – Ziel des Vertrags = Ziel der Person. Interne: ein selbst angelegter Vertrag mit
+mehreren Personen, je Person ein Ziel; Ziel des Vertrags = Summe. Bei einem Folgevertrag hat jeder Vertrag sein
+eigenes Ziel für seinen Teil des Jahres. Ausgewertet wird **täglich** zum **Stichtag S = letzter Buchungstag in
+`tbl_CATS`** (höchstens heute), einschließlich des laufenden Monats. Ergebnis `tbl_MA_Jahr` je Vertrag und Person
+(Spezifikation `tools/reference_calc.py`, Funktion `ma_jahr`):
 
 | Größe | Definition |
 |---|---|
-| Zeitraum | max(01.01., Eintritt) bis min(31.12., Austritt) des Jahres von S |
-| `IST_PT` | PT aller CATS-Einzelbuchungen der Person (`MA_ID`) im Jahr bis S, auf allen Verträgen und offen, ohne `IGNORIEREN` |
-| `RATE_PT_AT` | `IST_PT` / Arbeitstage(Beginn … S) – bisheriges Tempo |
-| `FC_PT` | `IST_PT` + Tempo × Arbeitstage(S+1 … Ende) |
+| Zeitraum | max(01.01., Vertragsbeginn, Zuordnung ab, Eintritt) bis min(31.12., Vertragsende, Zuordnung bis, Austritt) |
+| `IST_PT` | PT der CATS-Buchungen **der Person auf diesem Vertrag** im Jahr bis S |
+| `RATE_PT_AT`, `RATE_4W_PT_AT` | Tempo seit Jahresbeginn: Ist / AT(Beginn … S); Tempo 4 Wochen: Ist(S−27 … S) / AT(max(Beginn, S−27) … S) |
+| `FC_PT`, `FC_4W_PT` | Ist + Tempo × AT(S+1 … Ende) – beide Hochrechnungen werden angezeigt |
 | `SOLL_BIS_PT`, `ABW_SOLL_PT` | Ziel × AT(Beginn … S) / AT(Beginn … Ende); Ist minus Soll (Vorsprung/Rückstand) |
-| `QUOTE`, `BEDARF_PT_AT` | `FC_PT` / Ziel; (Ziel − Ist) / AT(S+1 … Ende) |
-| `AMPEL` | schlechteres Ergebnis der Schwellen `JAHRESZIEL_UNTER` / `JAHRESZIEL_UEBER` für `QUOTE` |
+| `QUOTE`, `QUOTE_4W`, `BEDARF_PT_AT` | Hochrechnung / Ziel; (Ziel − Ist) / AT(S+1 … Ende) |
+| `OFFEN_PT` | offene (nicht zugeordnete) PT der Person im Jahr – zählen **nicht**, Hinweis zur Klärung |
+| `AMPEL` | schlechteres Ergebnis beider Hochrechnungen nach `JAHRESZIEL_UNTER` / `JAHRESZIEL_UEBER` (gleich streng) |
 
-Monatsverlauf `tbl_MA_Jahr_Monat` je Person und Monat m: `IST_KUM` bis min(Monatsende, S) für Monate, die bis S
-begonnen haben; `FC_KUM` = Ist + Tempo × AT(S+1 … min(Monatsende, Ende)) ab dem Monat von S; `SOLL_KUM` = Ziel ×
-AT(Beginn … min(Monatsende, Ende)) / AT(Beginn … Ende). Der laufende Monat ist vorläufig (noch nicht erfasste oder genehmigte Stunden fehlen). Interne Personen entfallen bei
-`INTERN_PERSONENBEZUG` = nein. Einzelbuchungen werden nur gelesen, wenn es Ziele für das Jahr von S gibt; nach der
-Verdichtung (Kap. 12.5) fehlen Einzelbuchungen älterer Jahre – für das laufende Jahr unkritisch.
+Monatsverlauf `tbl_MA_Jahr_Monat` je Vertrag, Person und Monat: `IST_KUM` (bis min(Monatsende, S)), `FC_KUM`/`FC4_KUM`
+(ab dem Monat von S), `SOLL_KUM`. Die Vertragsampel (`JAHRESZIEL_UEBER/UNTER`, Monatsende, Kap. 13.12a) rechnet mit der
+Summe der Ziele des Vertrags. Interne entfallen bei `INTERN_PERSONENBEZUG` = nein. Altbestand (Ziele nur je Vertrag bzw.
+nur je Person aus Version 0.20/0.21) übernimmt der Build (`modJahresziel.Migriere`), sofern eindeutig.
 
 ### 13.13 Forecastgüte (V2)
 Je Snapshot wird der Ein-Monats-Forecast (`FC_PT(D+1)`) mit dem später importierten Ist verglichen →

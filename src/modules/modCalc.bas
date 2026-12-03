@@ -155,48 +155,70 @@ Public Function LoadInputs() As Object
     cfg("FC_MIN") = modConfig.GetNum("FC_MIN_MONATE_IST", 3)
     cfg("UNTERAUSSCH") = modConfig.GetNum("UNTERAUSSCH_MIN_ZEIT_PCT", 0.25)
     cfg("STD") = modConfig.GetNum("STD_JE_PT_DEFAULT", 8)
-    Dim maZiele As Collection, einzel As Collection, stich As Date, z As Object, brauchtEinzel As Boolean
+    Dim ziele As Collection, einzel As Collection, stich As Date, z As Object, brauchtEinzel As Boolean
+    Set ziele = RecordsOf(T_JAHRESZIEL)
     Set LoadInputs = BuildInputs(RecordsOf(T_VERTRAG), RecordsOf(T_ZUORDNUNG), RecordsOf(T_MITARBEITER), _
                                  RecordsOf(T_PROJEKT), RecordsOf(T_CATS_MONAT), saison, cfg, _
-                                 RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT), _
-                                 RecordsOf(T_JAHRESZIEL))
-    ' Jahresziele je Mitarbeiter: Einzelbuchungen nur laden, wenn es Ziele fuer das Jahr des Stichtags gibt
+                                 RecordsOf(T_KONDITION), RecordsOf(T_FORECASTOVERRIDE), RecordsOf(T_SNAPSHOT), ziele)
+    ' Jahresziele je Vertrag und Person: Einzelbuchungen nur laden, wenn es Ziele fuer das Jahr des Stichtags gibt
     stich = CurrentStichtag()
-    Set maZiele = RecordsOf(T_MA_JAHRESZIEL)
-    For Each z In maZiele
-        If modMaint.IsNumberValue(z.Item(COL_JAHR)) Then
+    For Each z In ziele
+        If modMaint.IsNumberValue(z.Item(COL_JAHR)) And Len(CStr(z.Item(COL_MA_ID))) > 0 Then
             If CLng(z.Item(COL_JAHR)) = Year(stich) Then brauchtEinzel = True
         End If
     Next z
     If brauchtEinzel Then Set einzel = RecordsOf(T_CATS) Else Set einzel = New Collection
-    SetMaJahrInputs LoadInputs, maZiele, einzel, stich, modConfig.GetBool("INTERN_PERSONENBEZUG", True)
+    SetMaJahrInputs LoadInputs, ziele, einzel, stich, modConfig.GetBool("INTERN_PERSONENBEZUG", True)
 End Function
 
-' Eingaben der Jahresziele je Mitarbeiter: "MAJZ" (MA_ID -> Ziel PT, Jahr des Stichtags; erster Eintrag gilt),
-' "MAJIST" (MA_ID -> Ist PT im Jahr bis zum Stichtag, ohne IGNORIEREN), "STICHTAG", "INTERN_PB"
-Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal maZiele As Collection, ByVal einzel As Collection, _
+' Eingaben der Jahresziele je Vertrag und Person (Kap. 13.12b), Jahr des Stichtags:
+'   "MAJZ"    "VERTRAG_ID|MA_ID" -> Ziel PT (Zeilen mit Person, Vertrag wird berechnet; erster Eintrag gilt)
+'   "MAJIST"  "VERTRAG_ID|MA_ID" -> Ist PT bis zum Stichtag; "MAJIST4" dasselbe ab Stichtag - 27 Tage
+'   "MAJISTM" "VERTRAG_ID|MA_ID|Monat" -> Ist PT des Monats; "MAJOFFEN" MA_ID -> offene PT (OFFEN*) der Person
+'   "STICHTAG", "INTERN_PB"
+Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal ziele As Collection, ByVal einzel As Collection, _
                            ByVal stich As Date, ByVal internPersonenbezug As Boolean)
-    Dim d As Object, ist As Object, istM As Object, rec As Object, y As Long, j0 As Date, ma As String, dd As Variant
+    Dim d As Object, ist As Object, ist4 As Object, istM As Object, offen As Object, mas As Object, rec As Object
+    Dim y As Long, j0 As Date, s28 As Date, ma As String, vid As String, key As String, dd As Variant, pt As Double
     y = Year(stich)
     j0 = DateSerial(y, 1, 1)
+    s28 = stich - 27
     Set d = NewDict()
-    For Each rec In maZiele
-        If modMaint.IsNumberValue(rec.Item(COL_JAHR)) And modMaint.IsNumberValue(rec.Item(COL_ZIEL_PT)) Then
-            ma = CStr(rec.Item(COL_MA_ID))
-            If CLng(rec.Item(COL_JAHR)) = y And Not d.Exists(ma) Then d.Add ma, CDbl(rec.Item(COL_ZIEL_PT))
+    Set mas = NewDict()
+    For Each rec In ziele
+        ma = CStr(rec.Item(COL_MA_ID))
+        vid = CStr(rec.Item(COL_VERTRAG_ID))
+        If Len(ma) > 0 And modMaint.IsNumberValue(rec.Item(COL_JAHR)) And modMaint.IsNumberValue(rec.Item(COL_ZIEL_PT)) Then
+            If CLng(rec.Item(COL_JAHR)) = y And inp("IDS").Exists(vid) Then
+                key = vid & "|" & ma
+                If Not d.Exists(key) Then d.Add key, CDbl(rec.Item(COL_ZIEL_PT))
+                mas(ma) = True
+            End If
         End If
     Next rec
     Set ist = NewDict()
+    Set ist4 = NewDict()
     Set istM = NewDict()
+    Set offen = NewDict()
     If d.Count > 0 Then
         For Each rec In einzel
             ma = CStr(rec.Item(COL_MA_ID))
-            If d.Exists(ma) Then
+            If mas.Exists(ma) Then
                 dd = rec.Item(COL_DATUM)
                 If VarType(dd) = vbDate Then
-                    If dd >= j0 And dd <= stich And CStr(rec.Item(COL_VERTRAG_ID)) <> modCatsZuord.V_IGNORIEREN Then
-                        ist(ma) = ist(ma) + Num(rec.Item(COL_PT))
-                        istM(ma & "|" & Month(dd)) = istM(ma & "|" & Month(dd)) + Num(rec.Item(COL_PT))
+                    If dd >= j0 And dd <= stich Then
+                        vid = CStr(rec.Item(COL_VERTRAG_ID))
+                        pt = Num(rec.Item(COL_PT))
+                        If Left$(vid, Len(modCatsZuord.V_OFFEN)) = modCatsZuord.V_OFFEN Then
+                            offen(ma) = offen(ma) + pt
+                        Else
+                            key = vid & "|" & ma
+                            If d.Exists(key) Then
+                                ist(key) = ist(key) + pt
+                                istM(key & "|" & Month(dd)) = istM(key & "|" & Month(dd)) + pt
+                                If dd >= s28 Then ist4(key) = ist4(key) + pt
+                            End If
+                        End If
                     End If
                 End If
             End If
@@ -204,7 +226,9 @@ Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal maZiele As Collection, ByV
     End If
     Set inp("MAJZ") = d
     Set inp("MAJIST") = ist
+    Set inp("MAJIST4") = ist4
     Set inp("MAJISTM") = istM
+    Set inp("MAJOFFEN") = offen
     inp("STICHTAG") = stich
     inp("INTERN_PB") = internPersonenbezug
 End Sub
@@ -354,13 +378,13 @@ Public Function BuildInputs(ByVal vertraege As Collection, ByVal zuordnungen As 
         Next rec
     End If
     inp.Add "SNAP", d
-    ' Jahresziele: "VERTRAG_ID|JAHR" -> Ziel PT (bei doppelten Eintraegen gilt der erste)
+    ' Jahresziele: "VERTRAG_ID|JAHR" -> Summe der Ziel-PT (ueber die Personen des Vertrags)
     Set d = NewDict()
     If Not jahresziele Is Nothing Then
         For Each rec In jahresziele
             If modMaint.IsNumberValue(rec.Item(COL_JAHR)) And modMaint.IsNumberValue(rec.Item(COL_ZIEL_PT)) Then
                 key = CStr(rec.Item(COL_VERTRAG_ID)) & "|" & CLng(rec.Item(COL_JAHR))
-                If Not d.Exists(key) Then d.Add key, CDbl(rec.Item(COL_ZIEL_PT))
+                d(key) = d(key) + CDbl(rec.Item(COL_ZIEL_PT))     ' Summe ueber die Personen des Vertrags
             End If
         Next rec
     End If
@@ -550,14 +574,16 @@ Private Function CalcJahre(ByVal inp As Object, ByVal D As Date, ByVal vRes As O
     Set CalcJahre = res
 End Function
 
-' Jahresziele je Mitarbeiter zum Stichtag (docs Kap. 13.12b, Spezifikation reference_calc.ma_jahr).
-' Ergebnis: MA_ID -> Array (Feldreihenfolge MaJahrFelder); AMPEL setzt modAmpel.ApplyMaJahr.
-' Monatsverlauf in mon ("MA_ID|PERIODE" -> Array nach MaJahrMonatFelder).
+' Jahresziele je Vertrag und Person zum Stichtag (docs Kap. 13.12b, Spezifikation reference_calc.ma_jahr).
+' Ergebnis: "VERTRAG_ID|MA_ID" -> Array (Feldreihenfolge MaJahrFelder); AMPEL setzt modAmpel.ApplyMaJahr.
+' Monatsverlauf in mon ("VERTRAG_ID|MA_ID|PERIODE" -> Array nach MaJahrMonatFelder).
 Private Function CalcMaJahre(ByVal inp As Object, ByVal mon As Object) As Object
-    Dim res As Object, k As Variant, m As Object, S As Date, y As Long, j0 As Date, j1 As Date, von As Date, bis As Date
-    Dim ist As Double, atB As Double, atR As Double, atG As Double, tempo As Variant, fc As Double, ziel As Double
-    Dim soll As Variant, abw As Variant, bedarf As Variant, nm As String, art As String, s1 As Date
-    Dim mo As Long, m0 As Date, mEnde As Date, b As Date, ik As Variant, fk As Variant, sk As Variant, kum As Double
+    Dim res As Object, k As Variant, m As Object, v As Object, z As Object, S As Date, y As Long, j0 As Date, j1 As Date
+    Dim von As Date, bis As Date, ab As Date, zb As Date, hatZu As Boolean, p As Long, vid As String, ma As String
+    Dim ist As Double, ist4 As Double, atB As Double, atR As Double, atG As Double, at4 As Double, r0 As Date, v4 As Date
+    Dim tempo As Variant, tempo4 As Variant, fc As Double, fc4 As Double, ziel As Double, soll As Variant, abw As Variant
+    Dim bedarf As Variant, nm As String, art As String, mo As Long, m0 As Date, mEnde As Date, b As Date
+    Dim ik As Variant, fk As Variant, f4 As Variant, sk As Variant, kum As Double, rest As Double
     Set res = NewDict()
     If Not inp.Exists("MAJZ") Then
         Set CalcMaJahre = res
@@ -568,38 +594,63 @@ Private Function CalcMaJahre(ByVal inp As Object, ByVal mon As Object) As Object
     j0 = DateSerial(y, 1, 1)
     j1 = DateSerial(y, 12, 31)
     For Each k In inp("MAJZ").Keys
+        p = InStr(CStr(k), "|")
+        vid = Left$(CStr(k), p - 1)
+        ma = Mid$(CStr(k), p + 1)
+        Set v = inp("IDS")(vid)
         nm = ""
         art = ""
         von = j0
         bis = j1
-        If inp("MA").Exists(CStr(k)) Then
-            Set m = inp("MA")(CStr(k))
+        If VarType(v.Item(COL_START)) = vbDate Then von = MaxD(von, v.Item(COL_START))
+        If VarType(v.Item(COL_ENDE)) = vbDate Then bis = MinD(bis, v.Item(COL_ENDE))
+        If inp("MA").Exists(ma) Then
+            Set m = inp("MA")(ma)
             nm = modMitarbeiter.DisplayName(m.Item(COL_NACHNAME), m.Item(COL_VORNAME))
             art = CStr(m.Item(COL_MA_ART))
-            If VarType(m.Item(COL_EINTRITT)) = vbDate Then
-                If m.Item(COL_EINTRITT) > von Then von = m.Item(COL_EINTRITT)
-            End If
-            If VarType(m.Item(COL_AUSTRITT)) = vbDate Then
-                If m.Item(COL_AUSTRITT) < bis Then bis = m.Item(COL_AUSTRITT)
-            End If
+            If VarType(m.Item(COL_EINTRITT)) = vbDate Then von = MaxD(von, m.Item(COL_EINTRITT))
+            If VarType(m.Item(COL_AUSTRITT)) = vbDate Then bis = MinD(bis, m.Item(COL_AUSTRITT))
         End If
         If art = "INTERN" And Not inp("INTERN_PB") Then GoTo Naechster
+        ' Gueltigkeit der Zuordnung(en) von Vertrag und Person: fruehestes Ab, spaetestes Bis (leer = offen)
+        hatZu = False
+        ab = j1
+        zb = j0
+        If inp("ZU_V").Exists(vid) Then
+            For Each z In inp("ZU_V")(vid)
+                If CStr(z.Item(COL_MA_ID)) = ma And Not IsFalse(z.Item(COL_AKTIV)) Then
+                    hatZu = True
+                    If VarType(z.Item(COL_GUELTIG_AB)) = vbDate Then ab = MinD(ab, z.Item(COL_GUELTIG_AB)) Else ab = MinD(ab, j0)
+                    If VarType(z.Item(COL_GUELTIG_BIS)) = vbDate Then zb = MaxD(zb, z.Item(COL_GUELTIG_BIS)) Else zb = MaxD(zb, j1)
+                End If
+            Next z
+        End If
+        If hatZu Then
+            von = MaxD(von, ab)
+            bis = MinD(bis, zb)
+        End If
         ziel = inp("MAJZ")(k)
         ist = Num(inp("MAJIST")(k))
-        atB = 0: atR = 0: atG = 0
+        ist4 = Num(inp("MAJIST4")(k))
+        atB = 0: atR = 0: atG = 0: at4 = 0
         If S >= von Then atB = AT(von, S)
-        s1 = MaxD(S + 1, von)
-        If bis >= s1 Then atR = AT(s1, bis)
+        r0 = MaxD(S + 1, von)
+        If bis >= r0 Then atR = AT(r0, bis)
         If bis >= von Then atG = AT(von, bis)
+        v4 = MaxD(von, S - 27)
+        If S >= v4 Then at4 = AT(v4, S)
         If atB > 0 Then tempo = ist / atB Else tempo = Empty
+        If at4 > 0 Then tempo4 = ist4 / at4 Else tempo4 = Empty
         fc = ist + Num(tempo) * atR
+        fc4 = ist + Num(tempo4) * atR
         soll = Empty: abw = Empty: bedarf = Empty
         If atG > 0 Then
             soll = ziel * atB / atG
             abw = ist - soll
         End If
         If atR > 0 Then bedarf = (ziel - ist) / atR
-        res.Add CStr(k), Array(CStr(k), nm, art, y, S, ziel, ist, soll, abw, tempo, fc, Div(fc, ziel), bedarf, Empty)
+        res.Add CStr(k), Array(vid, ma, nm, art, y, S, ziel, ist, soll, abw, tempo, tempo4, fc, fc4, _
+                               Div(fc, ziel), Div(fc4, ziel), bedarf, Num(inp("MAJOFFEN")(ma)), Empty)
         ' Monatsverlauf (kumuliert)
         kum = 0
         For mo = 1 To 12
@@ -607,18 +658,20 @@ Private Function CalcMaJahre(ByVal inp As Object, ByVal mon As Object) As Object
             mEnde = DateSerial(y, mo + 1, 0)
             kum = kum + Num(inp("MAJISTM")(CStr(k) & "|" & mo))
             If m0 <= S Then ik = kum Else ik = Empty
-            fk = Empty
+            fk = Empty: f4 = Empty
             If mEnde >= S Then
                 b = MinD(mEnde, bis)
-                fk = ist
-                If b >= s1 Then fk = ist + Num(tempo) * AT(s1, b)
+                rest = 0
+                If b >= r0 Then rest = AT(r0, b)
+                fk = ist + Num(tempo) * rest
+                f4 = ist + Num(tempo4) * rest
             End If
             sk = Empty
             If atG > 0 Then
                 b = MinD(mEnde, bis)
                 If b >= von Then sk = ziel * AT(von, b) / atG Else sk = 0#
             End If
-            mon.Add CStr(k) & "|" & (y * 100 + mo), Array(CStr(k), y * 100 + mo, ik, fk, sk)
+            mon.Add CStr(k) & "|" & (y * 100 + mo), Array(vid, ma, y * 100 + mo, ik, fk, f4, sk)
         Next mo
 Naechster:
     Next k
@@ -627,13 +680,14 @@ End Function
 
 ' Feldreihenfolge der Zeilen von tbl_MA_Jahr_Monat
 Public Function MaJahrMonatFelder() As Variant
-    MaJahrMonatFelder = Array(COL_MA_ID, COL_PERIODE, COL_IST_KUM, COL_FC_KUM, COL_SOLL_KUM)
+    MaJahrMonatFelder = Array(COL_VERTRAG_ID, COL_MA_ID, COL_PERIODE, COL_IST_KUM, COL_FC_KUM, COL_FC4_KUM, COL_SOLL_KUM)
 End Function
 
 ' Feldreihenfolge der Zeilen von tbl_MA_Jahr (AMPEL zuletzt)
 Public Function MaJahrFelder() As Variant
-    MaJahrFelder = Array(COL_MA_ID, COL_NAME, COL_MA_ART, COL_JAHR, COL_STICHTAG, COL_ZIEL_PT, COL_IST_PT, COL_SOLL_BIS_PT, _
-                         COL_ABW_SOLL_PT, COL_RATE_PT_AT, COL_FC_PT, COL_QUOTE, COL_BEDARF_PT_AT, COL_AMPEL)
+    MaJahrFelder = Array(COL_VERTRAG_ID, COL_MA_ID, COL_NAME, COL_MA_ART, COL_JAHR, COL_STICHTAG, COL_ZIEL_PT, COL_IST_PT, _
+                         COL_SOLL_BIS_PT, COL_ABW_SOLL_PT, COL_RATE_PT_AT, COL_RATE_4W_PT_AT, COL_FC_PT, COL_FC_4W_PT, _
+                         COL_QUOTE, COL_QUOTE_4W, COL_BEDARF_PT_AT, COL_OFFEN_PT, COL_AMPEL)
 End Function
 
 ' Feldreihenfolge der Zeilen von tbl_Jahr_Kennzahl

@@ -242,6 +242,6 @@ Public Function CalcInputs(ByVal saison As Object) As Object
                                   Records("kondition"), Records("fcoverride"), Records("snapshot"), _
                                   Records("jahresziel"))
     ' Jahresziele je Mitarbeiter: Stichtag 14.10.2026 (Testdaten testdata_calc.MA_STICHTAG)
-    modCalc.SetMaJahrInputs inp, Records("ma_jahresziel"), Records("cats_einzel"), DateSerial(2026, 10, 14), True
+    modCalc.SetMaJahrInputs inp, Records("jahresziel"), Records("cats_einzel"), DateSerial(2026, 10, 14), True
     Set CalcInputs = inp
 End Function
