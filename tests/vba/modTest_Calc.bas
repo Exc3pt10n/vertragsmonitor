@@ -116,6 +116,9 @@ Private Sub TestVariant(ByVal variante As String, ByVal saisonAktiv As Boolean)
                 ElseIf art = "MA_MONAT" Then
                     CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MaMonatFelder(), feld), _
                                  art & " " & schluessel & " " & feld
+                ElseIf art = "MA_JAHR_MONAT" Then
+                    CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MaJahrMonatFelder(), feld), _
+                                 art & " " & schluessel & " " & feld
                 ElseIf art = "MA_JAHR" Then
                     CompareValue wert, modCalc.FieldValue(bereich(schluessel), modCalc.MaJahrFelder(), feld), _
                                  art & " " & schluessel & " " & feld

@@ -40,6 +40,7 @@ R_Snapshot;tbl_Snapshot;Historisierte Kennzahlen je Datenstand
 R_MaKennzahl;tbl_MA_Kennzahl;Aggregation je Mitarbeiter
 R_MaMonat;tbl_MA_Monat;Ist- und Soll-Stunden je Mitarbeiter und Monat (12 Monate)
 R_MaJahr;tbl_MA_Jahr;Jahresziel je Mitarbeiter: Ist bis zum letzten Buchungstag, Hochrechnung zum 31.12.
+R_MaJahrMonat;tbl_MA_Jahr_Monat;Jahresziel je Mitarbeiter: Monatsverlauf kumuliert (Ist, Hochrechnung, Soll)
 R_JahrKennzahl;tbl_Jahr_Kennzahl;Ziel, Ist und Forecast je Vertrag und Kalenderjahr
 R_ProjektKennzahl;tbl_Projekt_Kennzahl;Aggregation je Projekt
 S_Config;tbl_Config;Konfigurationsparameter

@@ -127,13 +127,15 @@ def calc(art, lief, verantw):
                 if lo <= rk <= hi:
                     kpi[key] += 1
 
-    # Jahresziele des Jahres von D: Summen ueber Vertraege mit Ziel, Anzahl gelb/rot je Richtung
-    J = [r for r in M if r.get("JAHR_ZIEL_PT") is not None]
-    kpi["JZ_ZIEL"] = sum(r["JAHR_ZIEL_PT"] for r in J)
-    kpi["JZ_FC"] = sum(n(r.get("JAHR_FC_PT")) for r in J)
+    # Jahresziele je Mitarbeiter (alle Personen mit Ziel, unabhaengig vom Filter), Kap. 13.12b
+    mj = C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz())
+    kpi["JZ_ZIEL"] = sum(o["ZIEL_PT"] for o in mj.values())
+    kpi["JZ_FC"] = sum(o["FC_PT"] for o in mj.values())
     kpi["JZ_QUOTE"] = kpi["JZ_FC"] / kpi["JZ_ZIEL"] if kpi["JZ_ZIEL"] else None
-    for key, ind in (("JZ_UNTER", "JAHRESZIEL_UNTER"), ("JZ_UEBER", "JAHRESZIEL_UEBER")):
-        kpi[key] = sum(1 for r in M if adet.get(r["VERTRAG_ID"] + "|" + ind, {}).get("ERGEBNIS") in ("GELB", "ROT"))
+    kpi["JZ_UNTER"] = sum(1 for o in mj.values() if o["AMPEL"] in ("GELB", "ROT") and o["QUOTE"] is not None
+                          and o["QUOTE"] < 1)
+    kpi["JZ_UEBER"] = sum(1 for o in mj.values() if o["AMPEL"] in ("GELB", "ROT") and o["QUOTE"] is not None
+                          and o["QUOTE"] > 1)
 
     top = {}
     ris = [r for r in M if r["AMPEL"] in ("ROT", "GELB", "GRAU")]
@@ -237,30 +239,23 @@ def dbv(vid, res, ist, fc, vout, detail):
             out.append("DBV_BURN;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
     out.append("DBV_COUNT;%s;AMPEL;;%d" % (vid, sum(1 for x in detail if x.startswith(vid + "|"))))
     out.append("DBV_COUNT;%s;KOND;;%d" % (vid, sum(1 for x in T.STAMM["kondition"] if x["VERTRAG_ID"] == vid)))
-    for f in ("JAHR_ZIEL_PT", "JAHR_FC_PT"):
-        out.append("DBV_KPI;%s;%s;;%s" % (vid, f, C.fmt(k.get(f))))
-    # Jahresverlauf (12 Monate des Jahres von D): kumuliert Ist bis D, Ist + Forecast ab D, Ziel, lineares Soll
-    y = k.get("JAHR") or T.DATENSTAND.year
-    pd_ = T.DATENSTAND.year * 100 + T.DATENSTAND.month
-    z = k.get("JAHR_ZIEL_PT")
-    S0, E0 = k.get("START"), k.get("ENDE")
-    ci = cf = 0.0
-    for m in range(1, 13):
-        p = y * 100 + m
-        me = monatsende(p)
-        ip = ist.get("%s|%d" % (vid, p), {}).get("PT") or 0.0
-        fp = fc.get("%s|%d" % (vid, p), {}).get("PT") or 0.0
-        ci += ip
-        cf += ip + fp
-        if z is None or S0 is None or E0 is None:
-            soll = None
-        else:
-            s_, e_ = max(dt.date(y, 1, 1), S0), min(dt.date(y, 12, 31), E0)
-            x = ((min(me, e_) - s_).days + 1) / ((e_ - s_).days + 1)
-            soll = z * min(1.0, max(0.0, x))
-        vals = {"ISTKUM": ci if p <= pd_ else None, "FCKUM": cf if p >= pd_ else None, "ZIEL": z, "SOLL": soll}
-        for f in ("ISTKUM", "FCKUM", "ZIEL", "SOLL"):
-            out.append("DBV_JAHR;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
+    # Jahresziel der Person des Vertrags (aktive Zuordnung mit spaetestem Beginn), Kap. 13.12b
+    zs = [z for z in T.STAMM["zuordnung"] if z["VERTRAG_ID"] == vid and z.get("AKTIV") is not False]
+    zs.sort(key=lambda z: z.get("GUELTIG_AB") or dt.date(1900, 1, 1), reverse=True)
+    ma = zs[0]["MA_ID"] if zs else None
+    mj = C.ma_jahr(T.STAMM, T.MA_STICHTAG, C.schwellen_jz())
+    o = mj.get(ma, {}) if ma else {}
+    for f, k_ in (("MJ_ZIEL", "ZIEL_PT"), ("MJ_FC", "FC_PT"), ("MJ_IST", "IST_PT"), ("MJ_SOLL", "SOLL_BIS_PT"),
+                  ("MJ_ABW", "ABW_SOLL_PT"), ("MJ_BEDARF", "BEDARF_PT_AT")):
+        out.append("DBV_KPI;%s;%s;;%s" % (vid, f, C.fmt(o.get(k_))))
+    if o:
+        y = o["JAHR"]
+        for mo in range(1, 13):
+            r = C.ma_jahr.monat["%s|%d" % (ma, y * 100 + mo)]
+            me = monatsende(y * 100 + mo)
+            vals = {"ISTKUM": r["IST_KUM"], "FCKUM": r["FC_KUM"], "ZIEL": o["ZIEL_PT"], "SOLL": r["SOLL_KUM"]}
+            for f in ("ISTKUM", "FCKUM", "ZIEL", "SOLL"):
+                out.append("DBV_JAHR;%s;%s;%s;%s" % (vid, me.isoformat(), f, C.fmt(vals[f])))
     out.append("DBV_COUNT;%s;JAHR;;%d" % (vid, min(8, sum(1 for x in C.calc_all.jahr if x.split("|")[0] == vid))))
     D = T.DATENSTAND
     snaps = [s for s in T.STAMM["snapshot"] if s["DATENSTAND"] != D and s["VERTRAG_ID"] == vid]

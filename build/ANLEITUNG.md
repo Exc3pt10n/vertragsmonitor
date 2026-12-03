@@ -504,3 +504,16 @@ es aus `schema/` erzeugt wird. Ohne Export überschreibt der nächste `Build_Run
 4. Mitarbeiter-Dashboard: Zeile 10 Jahresziel, Ist bis heute, Hochrechnung, Forecast/Ziel, Ampel.
 5. Neuen CATS-Export (z. B. von heute) importieren: Liste aktualisiert sich nach der automatischen Neuberechnung,
    Spalte „Letzter Buchungstag“ rückt vor.
+
+## Jahresziele nur je Person – Anzeige im Vertrags- und Management-Dashboard
+
+`modBootstrap` muss **nicht** neu importiert werden. Schema 14 (Blatt `R_MaJahrMonat`).
+
+1. `Build_Run`, kompilieren, `Test_RunAll`, `Test_Handtest` (Vertrag C01: Person M2 mit Ziel 30 PT, Kennzahlen Zeile 9/93,
+   Jahresverlauf; Management Zeile 12 aus den Personenzielen).
+2. Startseite: unter Pflegen „Jahresziele pflegen“ (Person wählen), unter Auswertungen „Jahresziele“ (Liste je Person).
+   Die bisherigen Vertrags-Jahresziele sind dort nicht mehr.
+3. Vertrags-Dashboard für einen Vertrag, dessen Person ein Ziel hat: Kopf „Jahresziel Person PT“ und „Hochrechnung 31.12.“;
+   Seite 3 Ist bis Stichtag, Soll, Vorsprung/Rückstand, nötig PT/AT, letzter Buchungstag (inkl. laufendem Monat) und
+   Diagramm. Button „Jahresziele“ öffnet die Pflege der Person. Vertrag ohne Person/Ziel: Hinweistext.
+4. Management-Dashboard Zeile 12: Summen über alle Personen mit Ziel.

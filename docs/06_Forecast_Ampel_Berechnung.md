@@ -196,7 +196,9 @@ Ergebnis `tbl_MA_Jahr` (Spezifikation `tools/reference_calc.py`, Funktion `ma_ja
 | `QUOTE`, `BEDARF_PT_AT` | `FC_PT` / Ziel; (Ziel − Ist) / AT(S+1 … Ende) |
 | `AMPEL` | schlechteres Ergebnis der Schwellen `JAHRESZIEL_UNTER` / `JAHRESZIEL_UEBER` für `QUOTE` |
 
-Der laufende Monat ist vorläufig (noch nicht erfasste oder genehmigte Stunden fehlen). Interne Personen entfallen bei
+Monatsverlauf `tbl_MA_Jahr_Monat` je Person und Monat m: `IST_KUM` bis min(Monatsende, S) für Monate, die bis S
+begonnen haben; `FC_KUM` = Ist + Tempo × AT(S+1 … min(Monatsende, Ende)) ab dem Monat von S; `SOLL_KUM` = Ziel ×
+AT(Beginn … min(Monatsende, Ende)) / AT(Beginn … Ende). Der laufende Monat ist vorläufig (noch nicht erfasste oder genehmigte Stunden fehlen). Interne Personen entfallen bei
 `INTERN_PERSONENBEZUG` = nein. Einzelbuchungen werden nur gelesen, wenn es Ziele für das Jahr von S gibt; nach der
 Verdichtung (Kap. 12.5) fehlen Einzelbuchungen älterer Jahre – für das laufende Jahr unkritisch.
 

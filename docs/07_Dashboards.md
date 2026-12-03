@@ -220,3 +220,14 @@ Spezifikation: `tools/reference_dashboard.py` (dbm), Test `modTest_Dashboard` (3
   (bis D), Ist + Forecast kumuliert (ab D), Jahresziel als Linie, lineares Soll (Ziel nach Kalendertagen der Laufzeit
   im Jahr); daneben im Text „Forecast 31.12.: x / y PT (z %)“. Die Tabelle je Kalenderjahr bleibt unten rechts auf
   Seite 2. Spezifikation `tools/reference_dashboard.py` (`DBV_JAHR`, `KPI … JZ_*`).
+
+## 16.13 Nur Jahresziele je Person (Entscheidung 03.12.2026)
+Jahresziele werden ausschließlich **je Mitarbeiter** gepflegt (ein Vertrag = eine Bestellposition = eine Person; eine
+Person kann aber mehrere Verträge nacheinander oder parallel haben, Interne haben keinen). Die Vertrags-Jahresziele
+(`tbl_Jahresziel`, Liste `L_Jahresziele`) bleiben technisch erhalten, sind aber nicht mehr auf der Startseite.
+- **Vertrags-Dashboard:** Person des Vertrags = aktive Zuordnung mit spätestem Beginn (Name `DB_V_MA`). Kopf: „Jahresziel
+  Person“ und „Hochrechnung 31.12.“; Seite 3: Ist bis Stichtag, Soll bis Stichtag, Vorsprung/Rückstand, nötige PT/AT,
+  letzter Buchungstag und Diagramm Jahresverlauf aus `tbl_MA_Jahr_Monat` (Ist kumuliert, Hochrechnung, Ziel, Soll).
+  Button „Jahresziele“ öffnet die Ziele dieser Person. Die Tabelle je Kalenderjahr zeigt Ist und Forecast des Vertrags.
+- **Management-Dashboard, Zeile 12:** „Jahresziele Mitarbeiter <Jahr>“ über alle Personen mit Ziel (nicht gefiltert):
+  Σ Ziel, Σ Hochrechnung, Quote, Anzahl gelb/rot unter bzw. über dem Ziel.

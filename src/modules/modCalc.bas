@@ -176,7 +176,7 @@ End Function
 ' "MAJIST" (MA_ID -> Ist PT im Jahr bis zum Stichtag, ohne IGNORIEREN), "STICHTAG", "INTERN_PB"
 Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal maZiele As Collection, ByVal einzel As Collection, _
                            ByVal stich As Date, ByVal internPersonenbezug As Boolean)
-    Dim d As Object, ist As Object, rec As Object, y As Long, j0 As Date, ma As String, dd As Variant
+    Dim d As Object, ist As Object, istM As Object, rec As Object, y As Long, j0 As Date, ma As String, dd As Variant
     y = Year(stich)
     j0 = DateSerial(y, 1, 1)
     Set d = NewDict()
@@ -187,6 +187,7 @@ Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal maZiele As Collection, ByV
         End If
     Next rec
     Set ist = NewDict()
+    Set istM = NewDict()
     If d.Count > 0 Then
         For Each rec In einzel
             ma = CStr(rec.Item(COL_MA_ID))
@@ -195,6 +196,7 @@ Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal maZiele As Collection, ByV
                 If VarType(dd) = vbDate Then
                     If dd >= j0 And dd <= stich And CStr(rec.Item(COL_VERTRAG_ID)) <> modCatsZuord.V_IGNORIEREN Then
                         ist(ma) = ist(ma) + Num(rec.Item(COL_PT))
+                        istM(ma & "|" & Month(dd)) = istM(ma & "|" & Month(dd)) + Num(rec.Item(COL_PT))
                     End If
                 End If
             End If
@@ -202,6 +204,7 @@ Public Sub SetMaJahrInputs(ByVal inp As Object, ByVal maZiele As Collection, ByV
     End If
     Set inp("MAJZ") = d
     Set inp("MAJIST") = ist
+    Set inp("MAJISTM") = istM
     inp("STICHTAG") = stich
     inp("INTERN_PB") = internPersonenbezug
 End Sub
@@ -468,7 +471,9 @@ Public Function CalcAll(ByVal inp As Object, ByVal D As Date) As Object
     t = Lap("Mitarbeiter", t)
     res.Add "PROJEKT", CalcProjekte(inp, D, vRes)
     t = Lap("Projekte", t)
-    res.Add "MA_JAHR", CalcMaJahre(inp)
+    Set maMon = NewDict()
+    res.Add "MA_JAHR", CalcMaJahre(inp, maMon)
+    res.Add "MA_JAHR_MONAT", maMon
     t = Lap("Jahresziele Mitarbeiter", t)
     Set CalcAll = res
 End Function
@@ -547,10 +552,12 @@ End Function
 
 ' Jahresziele je Mitarbeiter zum Stichtag (docs Kap. 13.12b, Spezifikation reference_calc.ma_jahr).
 ' Ergebnis: MA_ID -> Array (Feldreihenfolge MaJahrFelder); AMPEL setzt modAmpel.ApplyMaJahr.
-Private Function CalcMaJahre(ByVal inp As Object) As Object
+' Monatsverlauf in mon ("MA_ID|PERIODE" -> Array nach MaJahrMonatFelder).
+Private Function CalcMaJahre(ByVal inp As Object, ByVal mon As Object) As Object
     Dim res As Object, k As Variant, m As Object, S As Date, y As Long, j0 As Date, j1 As Date, von As Date, bis As Date
     Dim ist As Double, atB As Double, atR As Double, atG As Double, tempo As Variant, fc As Double, ziel As Double
     Dim soll As Variant, abw As Variant, bedarf As Variant, nm As String, art As String, s1 As Date
+    Dim mo As Long, m0 As Date, mEnde As Date, b As Date, ik As Variant, fk As Variant, sk As Variant, kum As Double
     Set res = NewDict()
     If Not inp.Exists("MAJZ") Then
         Set CalcMaJahre = res
@@ -593,9 +600,34 @@ Private Function CalcMaJahre(ByVal inp As Object) As Object
         End If
         If atR > 0 Then bedarf = (ziel - ist) / atR
         res.Add CStr(k), Array(CStr(k), nm, art, y, S, ziel, ist, soll, abw, tempo, fc, Div(fc, ziel), bedarf, Empty)
+        ' Monatsverlauf (kumuliert)
+        kum = 0
+        For mo = 1 To 12
+            m0 = DateSerial(y, mo, 1)
+            mEnde = DateSerial(y, mo + 1, 0)
+            kum = kum + Num(inp("MAJISTM")(CStr(k) & "|" & mo))
+            If m0 <= S Then ik = kum Else ik = Empty
+            fk = Empty
+            If mEnde >= S Then
+                b = MinD(mEnde, bis)
+                fk = ist
+                If b >= s1 Then fk = ist + Num(tempo) * AT(s1, b)
+            End If
+            sk = Empty
+            If atG > 0 Then
+                b = MinD(mEnde, bis)
+                If b >= von Then sk = ziel * AT(von, b) / atG Else sk = 0#
+            End If
+            mon.Add CStr(k) & "|" & (y * 100 + mo), Array(CStr(k), y * 100 + mo, ik, fk, sk)
+        Next mo
 Naechster:
     Next k
     Set CalcMaJahre = res
+End Function
+
+' Feldreihenfolge der Zeilen von tbl_MA_Jahr_Monat
+Public Function MaJahrMonatFelder() As Variant
+    MaJahrMonatFelder = Array(COL_MA_ID, COL_PERIODE, COL_IST_KUM, COL_FC_KUM, COL_SOLL_KUM)
 End Function
 
 ' Feldreihenfolge der Zeilen von tbl_MA_Jahr (AMPEL zuletzt)
@@ -1528,6 +1560,7 @@ Public Sub WriteAll(ByVal res As Object, ByVal det As Object, ByVal D As Date)
     WriteRows T_MA_MONAT, res("MA_MONAT"), MaMonatFelder()
     If res.Exists("JAHR") Then WriteRows T_JAHR_KENNZAHL, res("JAHR"), JahrFelder()
     If res.Exists("MA_JAHR") Then WriteRows T_MA_JAHR, res("MA_JAHR"), MaJahrFelder()
+    If res.Exists("MA_JAHR_MONAT") Then WriteRows T_MA_JAHR_MONAT, res("MA_JAHR_MONAT"), MaJahrMonatFelder()
     WriteResult T_PROJEKT_KENNZAHL, res("PROJEKT"), COL_PROJEKT_ID
     ' Auswertungslisten (L_Vertraege, L_Risiken, L_Auslauf) zeigen den neuen Stand; Dashboards rechnen per Formel
     modListen.RefreshAuswertungen

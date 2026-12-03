@@ -592,6 +592,9 @@ def bewerte_jz(q, sw):
     return best
 
 
+MA_JAHR_MONAT_FELDER = ("IST_KUM", "FC_KUM", "SOLL_KUM")
+
+
 def ma_jahr(stamm, S, sw, intern_personenbezug=True):
     """Jahresziele je Mitarbeiter (docs Kap. 13.12b), taeglich zum Stichtag S (letzter importierter CATS-Tag).
     Jahr y = Jahr von S; Zeitraum der Person: max(01.01., Eintritt) .. min(31.12., Austritt).
@@ -603,6 +606,7 @@ def ma_jahr(stamm, S, sw, intern_personenbezug=True):
     y = S.year
     j0, j1 = dt.date(y, 1, 1), dt.date(y, 12, 31)
     mas = {m["MA_ID"]: m for m in stamm["mitarbeiter"]}
+    ma_jahr.monat = {}
     out = {}
     for z in stamm.get("ma_jahresziel", []):
         if z["JAHR"] != y or z["MA_ID"] in out:
@@ -624,6 +628,22 @@ def ma_jahr(stamm, S, sw, intern_personenbezug=True):
         ziel = z["ZIEL_PT"]
         soll = ziel * at_bisher / at_ges if at_ges else None
         q = div(fc, ziel)
+        # Monatsverlauf (Vertrags-/Mitarbeiter-Dashboard): kumuliert je Monatsende me des Jahres
+        #   IST_KUM bis min(me, S) fuer Monate, die bis S begonnen haben; FC_KUM = IST + Tempo x AT(S+1 .. min(me, Ende))
+        #   fuer Monate mit me >= S; SOLL_KUM = Ziel x AT(Beginn .. min(me, Ende)) / AT(Beginn .. Ende)
+        for mo in range(1, 13):
+            m0 = dt.date(y, mo, 1)
+            me = (dt.date(y + (mo == 12), mo % 12 + 1, 1) - dt.timedelta(days=1))
+            ik = sum(r["PT"] for r in stamm.get("cats_einzel", []) if r["MA_ID"] == ma
+                     and r["VERTRAG_ID"] != "IGNORIEREN" and j0 <= r["DATUM"] <= min(me, S)) if m0 <= S else None
+            if me >= S:
+                b = min(me, bis)
+                fk = ist + (rate or 0.0) * (at(max(s1, von), b) if b >= max(s1, von) else 0.0)
+            else:
+                fk = None
+            b = min(me, bis)
+            sk = ziel * (at(von, b) if b >= von else 0.0) / at_ges if at_ges else None
+            ma_jahr.monat["%s|%d" % (ma, y * 100 + mo)] = {"IST_KUM": ik, "FC_KUM": fk, "SOLL_KUM": sk}
         out[ma] = {"JAHR": y, "STICHTAG": S, "ZIEL_PT": ziel, "IST_PT": ist, "SOLL_BIS_PT": soll,
                    "ABW_SOLL_PT": ist - soll if soll is not None else None, "RATE_PT_AT": rate, "FC_PT": fc,
                    "QUOTE": q, "BEDARF_PT_AT": (ziel - ist) / at_rest if at_rest else None,
@@ -653,8 +673,9 @@ def build():
         mm = ma_monat(T.STAMM, T.DATENSTAND, mas)
         jr = calc_all.jahr
         mj = ma_jahr(T.STAMM, T.MA_STICHTAG, schwellen_jz())
+        mjm = ma_jahr.monat
         for name, d in (("VERTRAG", res), ("IST", ist), ("FC", fc), ("MA", mas), ("PROJEKT", prs), ("MA_MONAT", mm),
-                        ("JAHR", jr), ("MA_JAHR", mj)):
+                        ("JAHR", jr), ("MA_JAHR", mj), ("MA_JAHR_MONAT", mjm)):
             out.append("COUNT;%s;%s;;%d" % (var, name, len(d)))
         for k in sorted(res):
             for f in VERTRAG_FELDER:
@@ -680,6 +701,9 @@ def build():
         for k in sorted(mj):
             for f in MA_JAHR_FELDER:
                 out.append("MA_JAHR;%s;%s;%s;%s" % (var, k, f, q(fmt(mj[k][f]))))
+        for k in sorted(mjm):
+            for f in MA_JAHR_MONAT_FELDER:
+                out.append("MA_JAHR_MONAT;%s;%s;%s;%s" % (var, k, f, fmt(mjm[k][f])))
     return "\n".join(out) + "\n"
 
 

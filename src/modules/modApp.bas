@@ -8,7 +8,7 @@ Attribute VB_Name = "modApp"
 '==============================================================================
 Option Explicit
 
-Public Const APP_VERSION As String = "0.20.0"
+Public Const APP_VERSION As String = "0.21.0"
 
 ' Blattschutz verhindert versehentliche Eingaben. Er ist KEINE Sicherheitsgrenze
 ' (siehe docs Kap. 19, R3). Muss identisch mit SHEET_PWD in modBootstrap sein.

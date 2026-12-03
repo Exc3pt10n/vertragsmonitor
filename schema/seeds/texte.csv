@@ -670,8 +670,8 @@ SP_BEDARF_PT_AT;Nötig PT/AT
 BTN_JAHRESZIELE;Jahresziele
 BTN_JAHRESZIELE_PFLEGEN;Jahresziele pflegen
 BTN_LISTE_JAHRESZIELE;Liste Jahresziele
-DB_V_JAHRESZIEL;Jahresziel PT
-DB_V_JAHR_FC;Forecast 31.12.
+DB_V_JAHRESZIEL;Jahresziel Person PT
+DB_V_JAHR_FC;Hochrechnung 31.12.
 DB_V_JAHRESZIELE;Jahresziele (PT je Kalenderjahr)
 DB_V_SP_FC_JAHR;Forecast PT
 UE_TITEL;Datenübernahme aus alter Version
@@ -730,21 +730,21 @@ KL_GRUND_REGEL;Pflege einer Zuordnungsregel
 KL_INFO_AENDERN;Regel {0} wird beim Speichern geändert.
 KL_INFO_NEU;Neue Regel: Ziel, Zeitraum und Begründung eingeben.
 KL_GEAENDERT;Regel {0} geändert.{n}{n}{1}
-DB_V_JAHRESVERLAUF;Jahresziel – Verlauf im Kalenderjahr
-DB_V_KEIN_JAHRESZIEL;Kein Jahresziel gepflegt (Button „Jahresziele“ oben)
+DB_V_JAHRESVERLAUF;Jahresziel der Person – Verlauf im Kalenderjahr (Stand letzter Buchungstag)
+DB_V_KEIN_JAHRESZIEL;Für die Person ist kein Jahresziel gepflegt (Button „Jahresziele“ oben)
 DB_V_JAHR_KURZ;Forecast 31.12.
-DB_V_C_JAHR;Jahresverlauf: Ist und Forecast kumuliert gegenüber Jahresziel (PT)
+DB_V_C_JAHR;Jahresverlauf der Person: Ist und Hochrechnung kumuliert gegenüber Ziel (PT)
 DB_V_S_JAHRESZIEL;Jahresziel
-DB_V_JAHR_HINWEIS;Liegt die Forecast-Linie am Jahresende unter dem Ziel, verfällt der Rest – über dem Ziel wird es überschritten. Soll = Ziel gleichmäßig über die Laufzeit im Jahr verteilt.
-DB_JZ_TITEL;Jahresziele
+DB_V_JAHR_HINWEIS;Ist = alle CATS-Buchungen der Person im Jahr (alle Verträge, ohne ignorierte) bis zum letzten Buchungstag, laufender Monat vorläufig. Hochrechnung mit dem bisherigen Tempo, Soll = Ziel nach Arbeitstagen.
+DB_JZ_TITEL;Jahresziele Mitarbeiter
 DB_JZ_UNTER;Unterverbrauch
 DB_JZ_UEBER;Überschreitung
 FRM_MA_JAHRESZIEL;Jahresziele des Mitarbeiters (PT je Jahr)
 JZ_MA_KOPF;Jahr | Ziel PT | Ist PT bis letzter Buchungstag | Hochrechnung 31.12. | Abweichung | Bemerkung
 JZ_MA_HINWEIS;Ist zählt alle CATS-Buchungen der Person im Jahr (auf allen Verträgen und Kontierungen, ohne ignorierte), Hochrechnung mit dem bisherigen Tempo – nach Änderungen neu berechnen.
 JZ_ERR_BESCHAEFTIGUNG;Jahr {0} liegt außerhalb von Eintritt und Austritt des Mitarbeiters.
-BTN_MA_JAHRESZIELE_PFLEGEN;Jahresziele Mitarbeiter pflegen
-BTN_LISTE_MA_JAHRESZIELE;Jahresziele Mitarbeiter
+BTN_MA_JAHRESZIELE_PFLEGEN;Jahresziele pflegen
+BTN_LISTE_MA_JAHRESZIELE;Jahresziele
 LISTE_MA_JAHRESZIELE;Jahresziele je Mitarbeiter – Ist bis zum letzten Buchungstag, Hochrechnung zum 31.12.
 LMJ_IST;Ist PT
 LMJ_SOLL;Soll bis Stichtag
@@ -756,3 +756,8 @@ DB_A_MJ_ZIEL;Jahresziel PT
 DB_A_MJ_IST;Ist bis heute
 DB_A_MJ_FC;Hochrechnung 31.12.
 IMP_HINWEIS_MEHRERE_PERSONEN;Bestellposition {0} hat {1} Personen – erwartet ist genau eine Person je Position. Bitte in SAP prüfen – die Mengen werden addiert.
+DB_V_KEINE_PERSON;Dem Vertrag ist keine Person zugeordnet.
+DB_V_MJ_IST;Ist bis Stichtag
+DB_V_MJ_SOLL;Soll bis Stichtag
+DB_V_MJ_ABW;Vorsprung/Rückstand
+DB_V_S_HOCHRECHNUNG;Hochrechnung

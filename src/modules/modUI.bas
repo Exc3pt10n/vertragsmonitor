@@ -385,7 +385,13 @@ Public Sub Btn_JahreszielAusDashboard()
         MsgBox modText.T("DB_KEINE_AUSWAHL"), vbInformation, modText.T("APP_TITEL")
         Exit Sub
     End If
-    OpenJahresziel id
+    ' Jahresziele gelten je Person: Person des Vertrags (Name DB_V_MA im Vertrags-Dashboard)
+    id = modDashboard.Auswahl("DB_V_MA")
+    If Len(id) = 0 Then
+        MsgBox modText.T("DB_V_KEINE_PERSON"), vbInformation, modText.T("APP_TITEL")
+        Exit Sub
+    End If
+    OpenJahresziel id, True
     Exit Sub
 EH:
     modErr.Handle "modUI", "Btn_JahreszielAusDashboard"
@@ -839,7 +845,6 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         Array("btnListeRisiken", "BTN_LISTE_RISIKEN", "modUI.Btn_ListeRisiken"), _
         Array("btnListeAuslauf", "BTN_LISTE_AUSLAUF", "modUI.Btn_ListeAuslauf"), _
         Array("btnListeMaJahresziele", "BTN_LISTE_MA_JAHRESZIELE", "modUI.Btn_ListeMaJahresziele"), _
-        Array("btnListeJahresziele", "BTN_LISTE_JAHRESZIELE", "modUI.Btn_ListeJahresziele"), _
         Array("btnMaDashboard", "BTN_MA_DASHBOARD", "modUI.Btn_MaDashboard"), _
         Array("btnMassnahmen", "BTN_LISTE_MASSNAHMEN", "modUI.Btn_ListeMassnahmen"), _
         Array("btnDashboardPdf", "BTN_DASHBOARD_PDF", "modUI.Btn_DashboardPdf")))
@@ -847,7 +852,6 @@ Public Sub BuildStartButtons(ByVal ws As Worksheet)
         Array("btnVertragNeu", "BTN_VERTRAG_NEU", "modUI.Btn_VertragNeu"), _
         Array("btnVertragBearbeiten", "BTN_VERTRAG_BEARBEITEN", "modUI.Btn_VertragBearbeiten"), _
         Array("btnVerlaengerung", "BTN_VERLAENGERUNG", "modUI.Btn_Verlaengerung"), _
-        Array("btnJahresziele", "BTN_JAHRESZIELE_PFLEGEN", "modUI.Btn_Jahresziele"), _
         Array("btnMaJahresziele", "BTN_MA_JAHRESZIELE_PFLEGEN", "modUI.Btn_MaJahresziele"), _
         Array("btnFcOverride", "BTN_FC_OVERRIDE", "modUI.Btn_FcOverride"), _
         Array("btnRegeln", "BTN_REGELN", "modUI.Btn_ListeRegeln"), _

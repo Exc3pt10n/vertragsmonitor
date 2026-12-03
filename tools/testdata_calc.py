@@ -219,13 +219,15 @@ CATS_EINZEL = (
     [{"MA_ID": "M3", "DATUM": D(2025, 12, 29), "PT": 3.0, "VERTRAG_ID": "C11"},   # Vorjahr: zaehlt nicht
      {"MA_ID": "M3", "DATUM": D(2026, 10, 20), "PT": 3.0, "VERTRAG_ID": "C11"},   # nach dem Stichtag
      {"MA_ID": "M1", "DATUM": D(2026, 3, 3), "PT": 2.0, "VERTRAG_ID": "IGNORIEREN"}] +  # ignoriert
-    _wochen("M5", D(2026, 1, 6), D(2026, 10, 13), 1.5, vid="C17")            # Austritt 30.11.2026
+    _wochen("M5", D(2026, 1, 6), D(2026, 10, 13), 1.5, vid="C17") +         # Austritt 30.11.2026
+    _wochen("M2", D(2026, 4, 1), D(2026, 10, 14), 0.8)                      # ab April (C01 ab 01.04.)
 )
 
 MA_JAHRESZIEL = [
     {"MA_ID": "M1", "JAHR": 2026, "ZIEL_PT": 60.0},     # Unterverbrauch
     {"MA_ID": "M3", "JAHR": 2026, "ZIEL_PT": 20.0},
     {"MA_ID": "M5", "JAHR": 2026, "ZIEL_PT": 60.0},
+    {"MA_ID": "M2", "JAHR": 2026, "ZIEL_PT": 30.0},
     {"MA_ID": "M2", "JAHR": 2025, "ZIEL_PT": 50.0},      # anderes Jahr: keine Zeile
 ]
 

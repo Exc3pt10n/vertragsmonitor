@@ -324,6 +324,11 @@ tbl_MA_Jahr;FC_PT;ZAHL;0;C;0;Hochrechnung zum 31.12. bzw. Austritt
 tbl_MA_Jahr;QUOTE;PROZENT;0;C;0;Hochrechnung geteilt durch Ziel
 tbl_MA_Jahr;BEDARF_PT_AT;ZAHL;0;C;0;Nötige PT je verbleibendem Arbeitstag
 tbl_MA_Jahr;AMPEL;TEXT;0;C;0;Ampel nach den Schwellen JAHRESZIEL_UNTER/UEBER
+tbl_MA_Jahr_Monat;MA_ID;TEXT;1;C;1;Mitarbeiter
+tbl_MA_Jahr_Monat;PERIODE;GANZZAHL;1;C;1;Monat JJJJMM
+tbl_MA_Jahr_Monat;IST_KUM;ZAHL;0;C;0;Ist PT kumuliert bis Monatsende bzw. letzter Buchungstag
+tbl_MA_Jahr_Monat;FC_KUM;ZAHL;0;C;0;Hochrechnung kumuliert ab dem Monat des letzten Buchungstags
+tbl_MA_Jahr_Monat;SOLL_KUM;ZAHL;0;C;0;Ziel anteilig nach Arbeitstagen kumuliert
 tbl_Jahr_Kennzahl;VERTRAG_ID;TEXT;1;C;1;Vertrag
 tbl_Jahr_Kennzahl;JAHR;GANZZAHL;1;C;1;Kalenderjahr
 tbl_Jahr_Kennzahl;ZIEL_PT;ZAHL;0;C;0;Jahresziel PT (leer = nicht gepflegt)
