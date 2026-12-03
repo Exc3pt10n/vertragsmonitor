@@ -755,4 +755,4 @@ LMJ_HINWEIS;Laufender Monat vorläufig (nicht genehmigte Stunden fehlen ggf.) �
 DB_A_MJ_ZIEL;Jahresziel PT
 DB_A_MJ_IST;Ist bis heute
 DB_A_MJ_FC;Hochrechnung 31.12.
-IMP_HINWEIS_MEHRERE_PERSONEN;Bestellposition {0} hat {1} Personen – erwartet ist genau eine Person je Position. Bitte in SAP prüfen; die Mengen werden addiert.
+IMP_HINWEIS_MEHRERE_PERSONEN;Bestellposition {0} hat {1} Personen – erwartet ist genau eine Person je Position. Bitte in SAP prüfen – die Mengen werden addiert.
