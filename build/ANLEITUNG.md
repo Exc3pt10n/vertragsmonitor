@@ -133,8 +133,8 @@ Spalten-Mapping nicht übernommen. Danach `Build_Run` und `Test_RunAll`.
    Beispielwert. Die Spalten „Telefon Dienstleister“ und „E-Mail DL“ werden ignoriert.
 4. **Weiter → Schritt 3:** Zusammenfassung 3 Lieferanten, 6 Mitarbeiter, 6 Verträge, 5 Tagessätze,
    7 Zuordnungen neu; 1 Fehler (Zeile 8 ohne Personalnummer) und 8 Hinweise: Zeile 9 Datum 31.02.2026 unlesbar
-   (Feld bleibt leer), Zeile 11 „Gültig bis“ unlesbar, Zeile 12 doppelt, gleiche Menge bei zwei Personen auf
-   4500000001/10, Währung CHF und Ende 31.12.9999 (unbefristet) bei 4500000005/10, Person mit Löschkennzeichen,
+   (Feld bleibt leer), Zeile 11 „Gültig bis“ unlesbar, Zeile 12 doppelt, zwei Personen auf der Position
+   4500000001/10 (erwartet: eine), Währung CHF und Ende 31.12.9999 (unbefristet) bei 4500000005/10, Person mit Löschkennzeichen,
    in SAP gelöschte Personenzuordnung in Zeile 13.
 5. **Importieren:** Es kommt die Rückfrage wegen der hohen Fehlerquote (1 von 10 Zeilen) → **Ja**.
    Schritt 4 zeigt die Import-ID und die Zusammenfassung.

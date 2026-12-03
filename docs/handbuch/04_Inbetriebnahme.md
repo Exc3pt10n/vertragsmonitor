@@ -21,7 +21,7 @@ Stand: Version 0.18. Abhaken vor dem produktiven Einsatz; offene Punkte mit Vera
 | B2 | Zuordnungsquote nach Pflege von Projekten/Kontierungen | ≥ 95 % der Stunden (17.3-2), Importhistorie |
 | B3 | Stichprobe: 2–3 Verträge von Hand nachrechnen (Ist PT, Rest, Forecast, Jahresziel) | ± 0,01 PT (17.3-3) |
 | B4 | Gleiche Datei zweimal importieren ändert keine Kennzahl | 17.3-6 |
-| B5 | Offene Klärungen K3 (Vertrag = Position?), K11, F4 (Menge je Person?), F5 entschieden und im Konzept nachgezogen | `docs/05` |
+| B5 | Offene Klärungen K3 (Vertrag = Position? – eine Person je Position bestätigt), K11, F5 entschieden und im Konzept nachgezogen | `docs/05` |
 | B6 | Jahresziele für alle mehrjährigen Verträge gepflegt | Liste „Jahresziele“ |
 | B7 | Ampel-Schwellen mit dem Fachbereich abgestimmt (insbesondere Jahresziel ± und Forecast) | Konfiguration |
 

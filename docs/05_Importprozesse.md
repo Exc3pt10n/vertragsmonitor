@@ -188,7 +188,7 @@ Dann verlassen die übrigen Daten SAP gar nicht erst; das erleichtert die Abstim
 | F1 | Welche Personalnummer steht in CATS? | ✅ „Personalnr“ |
 | F2 | „GültBeginn/GültigEnde“ = Laufzeit der Position, „Gültig ab/bis“ = Einsatz der Person? | ✅ vermutlich ja – mit Beispieldaten prüfen |
 | F3 | Einheit der BME? | ✅ STD (Stunde); Bestellnettopreis = Stundensatz |
-| F4 | Bestellmenge je Person oder je Position? | ◐ vermutlich je Person – Schalter `FLM_MENGE_JE_PERSON`, Gegenprobe s. o. |
+| F4 | Bestellmenge je Person oder je Position? | ✅ jede Bestellposition gehört genau einer Person (Fachbereich, 03.12.2026) – Menge der Position = Menge der Person; mehrere Personen auf einer Position erzeugen einen Hinweis |
 | F5 | Transaktionsname der FLM-Auswertung? | ⏳ offen, nur zur Dokumentation |
 
 **Abgleich mit den echten Exporten (01.12.2026).** Die ersten Mappings beruhten auf gekürzten Spaltennamen aus einem

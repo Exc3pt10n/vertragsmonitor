@@ -243,7 +243,7 @@ End Sub
 
 Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal state As Object, ByVal plan As clsImportPlan, _
                            ByVal stdJePT As Double, ByVal mengeJePerson As Boolean)
-    Dim v As Object, r As Object, qty As Double, q As Double, allSame As Boolean, firstQty As Variant
+    Dim v As Object, r As Object, qty As Double, q As Double
     Dim price As Variant, unitText As String, isHours As Boolean, unitOk As Boolean, startD As Variant, endD As Variant
     Dim kd As Object, z As Object, pk As String, ab As Variant, bis As Variant, existing As Object, vid As String
     Dim kondInfo As Variant, maId As String, zk As String, f As Variant
@@ -266,8 +266,6 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
     End If
 
     Set v = modMaint.NewRecord()
-    allSame = True
-    firstQty = Empty
     For Each r In rows
         For Each f In Array(COL_BEZEICHNUNG, COL_LIEFERANT_ID, COL_KONTIERUNG)
             If Not v.Exists(f) Then
@@ -297,20 +295,15 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
             q = r.Item("MENGE")
             hasQty = True
         End If
-        If IsEmpty(firstQty) Then
-            firstQty = q
-        ElseIf q <> firstQty Then
-            allSame = False
-        End If
         If mengeJePerson Then
             qty = qty + q
         ElseIf q > qty Then
             qty = q
         End If
     Next r
-    If mengeJePerson And rows.Count >= 2 And allSame Then
-        plan.AddMessage "", "MENGE", CStr(firstQty), "WARNUNG", _
-            modText.T("IMP_HINWEIS_MENGE_GLEICH", vk, CStr(rows.Count), modUI.FormatUserNumber(firstQty))
+    ' fachlich gehoert zu jeder Bestellposition genau eine Person (F4) - mehrere sind auffaellig
+    If AnzahlPersonen(rows) >= 2 Then
+        plan.AddMessage "", COL_PERNR, "", "WARNUNG", modText.T("IMP_HINWEIS_MEHRERE_PERSONEN", vk, CStr(AnzahlPersonen(rows)))
     End If
 
     If Len(fremd) > 0 Then
@@ -410,6 +403,19 @@ Private Sub AnalyzeVertrag(ByVal vk As String, ByVal rows As Collection, ByVal s
         End If
     Next r
 End Sub
+
+' Anzahl verschiedener Personalnummern der Zeilen einer Bestellposition
+Private Function AnzahlPersonen(ByVal rows As Collection) As Long
+    Dim r As Object, seen As String, pk As String
+    seen = "|"
+    For Each r In rows
+        pk = modParse.NormKey(r.Item(COL_PERNR))
+        If InStr(seen, "|" & pk & "|") = 0 Then
+            seen = seen & pk & "|"
+            AnzahlPersonen = AnzahlPersonen + 1
+        End If
+    Next r
+End Function
 
 ' Fuegt einen Eintrag hinzu: NEU, wenn stateKey nicht im Bestand, sonst AENDERN/GLEICH nach Feldvergleich.
 ' Bei vorhandenen Datensaetzen werden die Schluesselfelder (keepCols) aus dem Bestand uebernommen,

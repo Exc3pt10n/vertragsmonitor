@@ -20,7 +20,7 @@ Regeln (docs Kap. 11.5):
               Stunden: Budget PT = Menge / 8, Tagessatz = Preis * 8; Tage: Budget PT = Menge, Tagessatz = Preis;
               Budget EUR = Menge * Preis (ohne jede Menge: Budget bleibt leer). Neu: EXTERN_DL, ENTWURF.
               Hinweise: Ende ab Jahr 2100 (SAP 31.12.9999) = offen, Ende vor Beginn, Waehrung nicht EUR.
-              Hinweis, wenn >= 2 Zeilen und alle Mengen gleich (Menge evtl. je Position statt je Person).
+              Hinweis, wenn eine Position mehr als eine Person hat (fachlich: genau eine Person je Position, F4).
   Mitarbeiter Schluessel Personalnummer ohne fuehrende Nullen; erste nicht leere Werte; Sperr- oder
               Loeschkennzeichen wahr (true/wahr/x/ja/1) -> STATUS INAKTIV + Hinweis, sonst AKTIV; neu: EXTERN, CATS-relevant
   Lieferant   ID -> erster nicht leerer Name
@@ -241,8 +241,8 @@ def analyze(records):
         qtys = [x.get("MENGE") or 0.0 for x in rows]
         has_qty = any(x.get("MENGE") is not None for x in rows)
         qty = sum(qtys) if MENGE_JE_PERSON else max(qtys)
-        if MENGE_JE_PERSON and len(rows) >= 2 and len(set(qtys)) == 1:
-            hints += 1
+        if len({norm_key(x.get("PERNR")) for x in rows}) >= 2:
+            hints += 1          # mehrere Personen auf einer Bestellposition (erwartet: genau eine, F4)
         if any((x.get("WAEHRUNG") or "EUR").upper() != "EUR" for x in rows):
             hints += 1          # Fremdwaehrung: Betraege werden als EUR gelesen
         price = first("PREIS")

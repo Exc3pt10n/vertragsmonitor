@@ -204,7 +204,6 @@ IMP_DATEI_INFO;{0}{n}Größe {1} KB, geändert am {2}
 IMP_DATEI_SCHON_IMPORTIERT;Diese Datei wurde bereits am {0} importiert ({1}). Ein erneuter Import ändert nur, was sich seitdem geändert hat.
 IMP_DATEI_WAEHLEN;Bitte zuerst eine Datei wählen.
 IMP_HINWEIS_INAKTIV;Mitarbeiter {0} ({1}) hat ein Sperr- oder Löschkennzeichen und wird auf INAKTIV gesetzt.
-IMP_HINWEIS_MENGE_GLEICH;Bestellposition {0}: Alle {1} Personenzeilen haben dieselbe Menge ({2}). Prüfen, ob die Menge je Person oder je Position gilt (Schalter FLM_MENGE_JE_PERSON).
 IMP_HINWEIS_EINHEIT;Bestellposition {0}: Mengeneinheit „{1}“ unbekannt, wird als Stunden behandelt.
 IMP_HINWEIS_SATZ_ABWEICHEND;Vertrag {0}: Der Preis aus SAP ergibt einen Tagessatz von {1}, im Tool hinterlegt ist {2}. Tagessätze werden nicht automatisch geändert.
 IMP_HINWEIS_FEHLT_IM_EXPORT;Vertrag {0}: {1} Zuordnung(en) im Tool fehlen im Export (werden nicht gelöscht).
@@ -756,3 +755,4 @@ LMJ_HINWEIS;Laufender Monat vorläufig (nicht genehmigte Stunden fehlen ggf.) �
 DB_A_MJ_ZIEL;Jahresziel PT
 DB_A_MJ_IST;Ist bis heute
 DB_A_MJ_FC;Hochrechnung 31.12.
+IMP_HINWEIS_MEHRERE_PERSONEN;Bestellposition {0} hat {1} Personen – erwartet ist genau eine Person je Position. Bitte in SAP prüfen; die Mengen werden addiert.
